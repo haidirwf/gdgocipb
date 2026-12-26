@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Bot,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -57,6 +58,7 @@ export function ProcurementPage() {
     createManualPO,
     receiveGoods,
     setActiveSection,
+    delegateToAgent,
   } = useOpsMate();
 
   const [newPoOpen, setNewPoOpen] = useState(false);
@@ -151,9 +153,14 @@ export function ProcurementPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => setActiveSection("ai-workspace")}
+            onClick={() =>
+              delegateToAgent(
+                "Pastikan seluruh stok bisnis cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian."
+              )
+            }
           >
-            Otomasi via AI Agent
+            <Bot />
+            Jalankan Pengadaan via Agent
           </Button>
           <Button onClick={() => setNewPoOpen(true)}>
             <Plus />

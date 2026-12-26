@@ -7,9 +7,11 @@ import {
   Building2,
   ClipboardList,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Package,
+  Send,
   Settings,
   ShieldCheck,
   ShoppingCart,
@@ -28,20 +30,20 @@ interface NavItem {
   id: NavSection;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  group: "Operasional" | "Kecerdasan & Kontrol";
+  group: "Pusat Kendali Agent" | "Operasional Bisnis" | "Audit & Konfigurasi";
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard, group: "Operasional" },
-  { id: "inventory", label: "Inventory", icon: Package, group: "Operasional" },
-  { id: "sales", label: "Sales", icon: ShoppingCart, group: "Operasional" },
-  { id: "procurement", label: "Procurement", icon: ClipboardList, group: "Operasional" },
-  { id: "suppliers", label: "Suppliers", icon: Truck, group: "Operasional" },
-  { id: "finance", label: "Finance", icon: Wallet, group: "Operasional" },
-  { id: "analytics", label: "Analytics", icon: BarChart3, group: "Kecerdasan & Kontrol" },
-  { id: "ai-workspace", label: "AI Workspace", icon: Bot, group: "Kecerdasan & Kontrol" },
-  { id: "activity-logs", label: "Activity Logs", icon: Activity, group: "Kecerdasan & Kontrol" },
-  { id: "settings", label: "Settings", icon: Settings, group: "Kecerdasan & Kontrol" },
+  { id: "ai-workspace", label: "AI Command Center", icon: Bot, group: "Pusat Kendali Agent" },
+  { id: "overview", label: "Overview", icon: LayoutDashboard, group: "Operasional Bisnis" },
+  { id: "inventory", label: "Inventory", icon: Package, group: "Operasional Bisnis" },
+  { id: "sales", label: "Sales", icon: ShoppingCart, group: "Operasional Bisnis" },
+  { id: "procurement", label: "Procurement", icon: ClipboardList, group: "Operasional Bisnis" },
+  { id: "suppliers", label: "Suppliers", icon: Truck, group: "Operasional Bisnis" },
+  { id: "finance", label: "Finance", icon: Wallet, group: "Operasional Bisnis" },
+  { id: "analytics", label: "Analytics", icon: BarChart3, group: "Operasional Bisnis" },
+  { id: "activity-logs", label: "Activity Logs", icon: Activity, group: "Audit & Konfigurasi" },
+  { id: "settings", label: "Settings", icon: Settings, group: "Audit & Konfigurasi" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -54,11 +56,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     switchRole,
     logout,
     isLiveSupabase,
+    isAgentRunning,
+    delegateToAgent,
     markAllNotificationsRead,
   } = useOpsMate();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [quickPrompt, setQuickPrompt] = useState("");
 
   const pendingApprovals = dataset.approvals.filter(
     (a) => a.status === "pending"
@@ -69,6 +74,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const unreadNotifs = dataset.notifications.filter((n) => !n.isRead).length;
 
   const businessList = Object.values(state.businesses).map((b) => b.business);
+
+  const handleGlobalCommand = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickPrompt.trim() || isAgentRunning) return;
+    const text = quickPrompt;
+    setQuickPrompt("");
+    await delegateToAgent(text);
+  };
 
   const renderNavContent = () => (
     <div className="flex h-full flex-col">
@@ -83,7 +96,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               OpsMate
             </span>
             <span className="text-[11px] font-medium text-[var(--on-surface-variant)]">
-              AI Operations Assistant
+              Agentic Operations OS
             </span>
           </div>
         </div>
@@ -118,7 +131,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Navigation Links */}
       <nav className="flex-1 overflow-y-auto px-3 py-3">
-        {(["Operasional", "Kecerdasan & Kontrol"] as const).map((group) => (
+        {(
+          [
+            "Pusat Kendali Agent",
+            "Operasional Bisnis",
+            "Audit & Konfigurasi",
+          ] as const
+        ).map((group) => (
           <div key={group} className="mb-4 last:mb-0">
             <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--outline)]">
               {group}
@@ -127,6 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {NAV_ITEMS.filter((i) => i.group === group).map((item) => {
                 const Icon = item.icon;
                 const isActive = activeSection === item.id;
+                const isCommandCenter = item.id === "ai-workspace";
                 return (
                   <button
                     key={item.id}
@@ -138,16 +158,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn(
                       "flex w-full items-center justify-between rounded-[10px] px-2.5 py-2 text-[13px] font-semibold motion-state cursor-pointer",
                       isActive
-                        ? "bg-[var(--primary-container)] text-[var(--primary)]"
-                        : "text-[var(--on-surface-variant)] hover:bg-[var(--surface-container)] hover:text-[var(--on-surface)]"
+                        ? isCommandCenter
+                          ? "bg-[var(--primary)] text-white shadow-xs"
+                          : "bg-[var(--primary-container)] text-[var(--primary)]"
+                        : isCommandCenter
+                          ? "border border-[var(--primary)]/25 bg-[var(--primary-container)]/40 text-[var(--on-primary-container)] hover:bg-[var(--primary-container)]"
+                          : "text-[var(--on-surface-variant)] hover:bg-[var(--surface-container)] hover:text-[var(--on-surface)]"
                     )}
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon className="size-4 shrink-0" />
                       <span>{item.label}</span>
                     </span>
-                    {item.id === "ai-workspace" && pendingApprovals > 0 && (
-                      <Badge variant="warning" className="font-mono-data">
+                    {isCommandCenter && pendingApprovals > 0 && (
+                      <Badge
+                        variant={isActive ? "neutral" : "warning"}
+                        className="font-mono-data"
+                      >
                         {pendingApprovals}
                       </Badge>
                     )}
@@ -244,9 +271,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]/95 px-4 lg:px-6 backdrop-blur-xs">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Top Bar with Persistent Global Agent Command Bar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]/95 px-4 lg:px-6 backdrop-blur-xs">
+          <div className="flex items-center gap-3 min-w-0 shrink-0">
             <Button
               variant="outline"
               size="icon"
@@ -257,30 +284,66 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="size-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="font-display text-[18px] font-bold leading-tight text-[var(--on-surface)] truncate">
-                {currentNav?.label ?? "Overview"}
+              <h1 className="font-display text-[17px] font-bold leading-tight text-[var(--on-surface)] truncate">
+                {currentNav?.label ?? "AI Command Center"}
               </h1>
-              <p className="text-[12px] text-[var(--on-surface-variant)] truncate">
+              <p className="text-[11px] text-[var(--on-surface-variant)] truncate">
                 {dataset.business.name}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <Badge variant={isLiveSupabase ? "success" : "neutral"} className="hidden sm:inline-flex">
+          {/* Always-On Global Agent Command Bar when browsing operational modules */}
+          {activeSection !== "ai-workspace" && (
+            <form
+              onSubmit={handleGlobalCommand}
+              className="hidden md:flex flex-1 max-w-lg items-center gap-1.5 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] px-2.5 py-1 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15"
+            >
+              <Bot className="size-4 text-[var(--primary)] shrink-0" />
+              <input
+                type="text"
+                value={quickPrompt}
+                onChange={(e) => setQuickPrompt(e.target.value)}
+                placeholder="Perintahkan OpsMate Agent (mis. Restock stok 10 hari)..."
+                disabled={isAgentRunning}
+                className="flex-1 bg-transparent text-[13px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:outline-none"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                className="h-7 px-2.5 text-[11px]"
+                disabled={isAgentRunning || !quickPrompt.trim()}
+              >
+                {isAgentRunning ? (
+                  <Loader2 className="size-3 animate-spin" />
+                ) : (
+                  <Send className="size-3" />
+                )}
+                Jalankan
+              </Button>
+            </form>
+          )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Badge
+              variant={isLiveSupabase ? "success" : "neutral"}
+              className="hidden xl:inline-flex"
+            >
               <ShieldCheck className="size-3" />
-              {isLiveSupabase ? "Supabase Live RLS" : "Mode Sandbox Lokal"}
+              {isLiveSupabase ? "Supabase Live RLS" : "Sandbox Lokal"}
             </Badge>
 
-            {pendingApprovals > 0 && (
+            {pendingApprovals > 0 && activeSection !== "ai-workspace" && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setActiveSection("ai-workspace")}
                 className="border-[#F59E0B]/40 bg-[var(--warning-container)]/60 text-[var(--on-warning-container)] hover:bg-[var(--warning-container)]"
               >
-                <span className="font-mono-data font-bold">{pendingApprovals}</span>
-                <span className="hidden md:inline">Menunggu Persetujuan</span>
+                <span className="font-mono-data font-bold">
+                  {pendingApprovals}
+                </span>
+                <span className="hidden sm:inline">Approval</span>
               </Button>
             )}
 
@@ -303,14 +366,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] shadow-lg motion-surface">
                   <div className="flex items-center justify-between border-b border-[var(--outline-variant)] px-4 py-3">
                     <span className="font-display text-[14px] font-bold">
-                      Notifikasi Operasional
+                      Notifikasi & Radar Autopilot
                     </span>
                     <button
                       type="button"
                       onClick={markAllNotificationsRead}
                       className="text-[12px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                     >
-                      Tandai semua dibaca
+                      Tandai dibaca
                     </button>
                   </div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-[var(--outline-variant)]">
@@ -358,15 +421,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               )}
             </div>
-
-            <Button
-              size="sm"
-              onClick={() => setActiveSection("ai-workspace")}
-              className="hidden sm:inline-flex"
-            >
-              <Bot />
-              Buka AI Agent
-            </Button>
           </div>
         </header>
 

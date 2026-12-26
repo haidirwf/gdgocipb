@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownUp,
+  Bot,
   CheckCircle2,
   FolderPlus,
   History,
@@ -49,6 +50,7 @@ export function InventoryPage() {
     addCategory,
     deleteProduct,
     adjustInventory,
+    delegateToAgent,
   } = useOpsMate();
 
   const [query, setQuery] = useState("");
@@ -170,6 +172,17 @@ export function InventoryPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              delegateToAgent(
+                "Pastikan seluruh stok bisnis cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian."
+              )
+            }
+          >
+            <Bot />
+            Minta Agent Restock
+          </Button>
           <Button variant="outline" onClick={() => setCatOpen(true)}>
             <FolderPlus />
             Tambah Kategori
@@ -299,6 +312,20 @@ export function InventoryPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="inline-flex items-center gap-1">
+                            {isLow && (
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() =>
+                                  delegateToAgent(
+                                    `Cari supplier terbaik dan siapkan PO restock untuk ${p.name} (${p.sku}) agar aman untuk 10 hari ke depan.`
+                                  )
+                                }
+                              >
+                                <Bot />
+                                Restock Agent
+                              </Button>
+                            )}
                             <Button
                               variant="outline"
                               size="sm"

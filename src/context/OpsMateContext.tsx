@@ -8,6 +8,8 @@ import React, {
 } from "react";
 import { toast } from "sonner";
 import type {
+  AgentTask,
+  AgentToolLog,
   AppState,
   ApprovalRecord,
   Business,
@@ -25,7 +27,7 @@ import type {
   UserRole,
 } from "@/types/opsmate";
 import { createInitialAppState } from "@/data/seed";
-import { runDeterministicAgentWorkflow } from "@/lib/agentRuntime";
+import { executeAgentMissionStream } from "@/lib/agentRuntime";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { computePayloadHash, formatIDR, generateId } from "@/lib/utils";
 
@@ -56,6 +58,10 @@ interface OpsMateContextValue {
   setActiveSection: (s: NavSection) => void;
   isLiveSupabase: boolean;
   isAgentRunning: boolean;
+  liveTask: AgentTask | null;
+  liveToolLogs: AgentToolLog[];
+  autopilotEnabled: boolean;
+  setAutopilotEnabled: (v: boolean) => void;
 
   // Auth & Workspace
   loginDemo: (email: string, fullName?: string) => void;
@@ -85,11 +91,7 @@ interface OpsMateContextValue {
   ) => void;
   updateProduct: (id: string, patch: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
-  adjustInventory: (
-    productId: string,
-    delta: number,
-    notes: string
-  ) => void;
+  adjustInventory: (productId: string, delta: number, notes: string) => void;
 
   // Sales
   recordSale: (input: {
@@ -129,6 +131,7 @@ interface OpsMateContextValue {
 
   // AI Agent & Approvals
   runAgentInstruction: (instruction: string) => Promise<void>;
+  delegateToAgent: (instruction: string) => Promise<void>;
   decideApproval: (
     approvalId: string,
     decision: "approve" | "reject",
@@ -144,7 +147,11 @@ function loadState(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialAppState();
     const parsed = JSON.parse(raw) as AppState;
-    if (!parsed.businesses || !parsed.activeBusinessId || !parsed.businesses[parsed.activeBusinessId]) {
+    if (
+      !parsed.businesses ||
+      !parsed.activeBusinessId ||
+      !parsed.businesses[parsed.activeBusinessId]
+    ) {
       return createInitialAppState();
     }
     return parsed;
@@ -155,14 +162,18 @@ function loadState(): AppState {
 
 export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(loadState);
-  const [activeSection, setActiveSection] = useState<NavSection>("overview");
+  // Agent-First default surface: AI Command Center
+  const [activeSection, setActiveSection] = useState<NavSection>("ai-workspace");
   const [isAgentRunning, setIsAgentRunning] = useState(false);
+  const [liveTask, setLiveTask] = useState<AgentTask | null>(null);
+  const [liveToolLogs, setLiveToolLogs] = useState<AgentToolLog[]>([]);
+  const [autopilotEnabled, setAutopilotEnabled] = useState(true);
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota issues
     }
   }, [state]);
 
@@ -201,7 +212,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         phone: "+62 812-8899-0011",
       },
     }));
-    toast.success("Berhasil masuk ke workspace OpsMate.");
+    setActiveSection("ai-workspace");
+    toast.success("Berhasil masuk ke AI Command Center OpsMate.");
   }, []);
 
   const registerWorkspace = useCallback(
@@ -267,7 +279,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             id: generateId("CHAT"),
             businessId: bizId,
             role: "assistant",
-            content: `Workspace ${input.businessName} aktif dan terisolasi penuh. Mulai dengan menambahkan produk, stok awal, dan supplier Anda.`,
+            content: `OpsMate AI Agent aktif untuk ${input.businessName}. Tambahkan katalog produk dan supplier Anda agar saya bisa mulai memantau stok dan mengotomatisasi pengadaan.`,
             createdAt: now,
           },
         ],
@@ -285,6 +297,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         activeBusinessId: bizId,
         businesses: { ...prev.businesses, [bizId]: newDataset },
       }));
+      setActiveSection("ai-workspace");
       toast.success(`Workspace "${input.businessName}" berhasil dibuat.`);
     },
     []
@@ -300,6 +313,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       if (!prev.businesses[businessId]) return prev;
       return { ...prev, activeBusinessId: businessId };
     });
+    setLiveTask(null);
+    setLiveToolLogs([]);
     toast.success("Berpindah workspace bisnis (isolasi multi-tenant aktif).");
   }, []);
 
@@ -362,7 +377,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             id: generateId("CHAT"),
             businessId: bizId,
             role: "assistant",
-            content: `Workspace baru "${input.name}" siap digunakan.`,
+            content: `Workspace baru "${input.name}" siap dioperasikan oleh AI Agent.`,
             createdAt: now,
           },
         ],
@@ -429,6 +444,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   const resetDemoData = useCallback(() => {
     const fresh = createInitialAppState();
     setState(fresh);
+    setLiveTask(null);
+    setLiveToolLogs([]);
     toast.success("Data demo berhasil dikembalikan ke kondisi awal.");
   }, []);
 
@@ -516,7 +533,6 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
 
       const newQty = Math.max(0, product.stockQty + delta);
 
-      // Sensitive adjustment guard for Staff role (PRD 4.3: Making sensitive inventory adjustments requires approval)
       if (state.activeRole === "staff" && Math.abs(delta) >= 10) {
         const snapshot = {
           productId,
@@ -580,7 +596,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     [dataset, state.activeRole, state.currentUser, updateActiveBusiness]
   );
 
-  // --- Sales ---
+  // --- Sales (with Proactive Autopilot Stockout Detection!) ---
   const recordSale = useCallback(
     (input: {
       customerName: string;
@@ -592,7 +608,6 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
 
-      // Validate stock availability upfront
       for (const item of input.items) {
         const prod = dataset.products.find((p) => p.id === item.productId);
         if (!prod) {
@@ -614,6 +629,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       const now = new Date().toISOString();
       const saleId = generateId("SALE");
       const invNumber = `INV-${now.slice(0, 10).replace(/-/g, "")}-${String(dataset.sales.length + 1).padStart(3, "0")}`;
+      const newlyLowSkus: string[] = [];
 
       updateActiveBusiness((prev) => {
         const nextProducts = [...prev.products];
@@ -627,6 +643,10 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           const prod = nextProducts[idx];
           const newQty = prod.stockQty - reqItem.quantity;
           nextProducts[idx] = { ...prod, stockQty: newQty, updatedAt: now };
+
+          if (newQty <= prod.minStockThreshold) {
+            newlyLowSkus.push(`${prod.name} (sisa ${newQty} ${prod.unit})`);
+          }
 
           const subtotal = reqItem.quantity * reqItem.unitPrice;
           totalRevenue += subtotal;
@@ -672,18 +692,54 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           notes: input.notes,
         };
 
+        const extraNotifications =
+          autopilotEnabled && newlyLowSkus.length > 0
+            ? [
+                {
+                  id: generateId("NOT"),
+                  businessId: prev.business.id,
+                  type: "low_stock" as const,
+                  title: `Autopilot Radar: Stok Menipis Pasca ${invNumber}`,
+                  message: `${newlyLowSkus.join(", ")} melewati batas minimum. Buka AI Command Center untuk otorisasi restock.`,
+                  severity: "critical" as const,
+                  isRead: false,
+                  createdAt: now,
+                },
+              ]
+            : [];
+
+        const extraChat =
+          autopilotEnabled && newlyLowSkus.length > 0
+            ? [
+                {
+                  id: generateId("CHAT"),
+                  businessId: prev.business.id,
+                  role: "assistant" as const,
+                  content: `[Autopilot Monitor] Transaksi ${invNumber} baru saja menurunkan stok di bawah batas aman: ${newlyLowSkus.join(", ")}. Saya siap mencari supplier terbaik dan menyiapkan draft PO jika Anda instruksikan.`,
+                  createdAt: now,
+                },
+              ]
+            : [];
+
         return {
           ...prev,
           products: nextProducts,
           stockMovements: newMovements,
           sales: [sale, ...prev.sales],
+          notifications: [...extraNotifications, ...prev.notifications],
+          chatMessages: [...prev.chatMessages, ...extraChat],
         };
       });
 
       toast.success(`Transaksi ${invNumber} berhasil dicatat dan stok otomatis dikurangi.`);
+      if (autopilotEnabled && newlyLowSkus.length > 0) {
+        toast.warning(
+          `OpsMate Autopilot mendeteksi stok menipis: ${newlyLowSkus[0]}`
+        );
+      }
       return true;
     },
-    [dataset, state.currentUser, updateActiveBusiness]
+    [autopilotEnabled, dataset, state.currentUser, updateActiveBusiness]
   );
 
   const importSalesBatch = useCallback(
@@ -1160,13 +1216,14 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     [state.activeRole, updateActiveBusiness]
   );
 
-  // --- AI Agent & Human-in-the-Loop Approvals ---
+  // --- Live Streaming AI Agent Execution ---
   const runAgentInstruction = useCallback(
     async (instruction: string) => {
       const trimmed = instruction.trim();
       if (!trimmed || isAgentRunning) return;
 
       setIsAgentRunning(true);
+      setLiveToolLogs([]);
       const userMsgId = generateId("CHAT");
       updateActiveBusiness((prev) => ({
         ...prev,
@@ -1183,7 +1240,6 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       }));
 
       try {
-        // Attempt live Supabase Edge Function if configured & authenticated
         if (isSupabaseConfigured && supabase) {
           const { data: sessionData } = await supabase.auth.getSession();
           if (sessionData.session) {
@@ -1196,10 +1252,14 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Brief realistic orchestration delay for step visibility
-        await new Promise((r) => setTimeout(r, 450));
-
-        const result = runDeterministicAgentWorkflow(dataset, trimmed);
+        const result = await executeAgentMissionStream(dataset, trimmed, {
+          onTaskProgress: (taskSnapshot, latestLog) => {
+            setLiveTask(taskSnapshot);
+            if (latestLog) {
+              setLiveToolLogs((prev) => [...prev, latestLog]);
+            }
+          },
+        });
 
         updateActiveBusiness((prev) => ({
           ...prev,
@@ -1234,7 +1294,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
                     id: generateId("NOT"),
                     businessId: prev.business.id,
                     type: "agent_completed" as const,
-                    title: "Tugas AI Agent Selesai",
+                    title: "Misi AI Agent Selesai",
                     message: result.task.summary,
                     severity: "success" as const,
                     isRead: false,
@@ -1259,8 +1319,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
 
         toast.success(
           result.newApprovals.length > 0
-            ? `AI Agent menyiapkan ${result.newApprovals.length} tindakan untuk persetujuan Anda.`
-            : "AI Agent menyelesaikan tugas operasional."
+            ? `Agent menjeda misi di Gerbang Persetujuan (${result.newApprovals.length} item).`
+            : "Misi AI Agent selesai dieksekusi."
         );
       } catch (err) {
         toast.error(
@@ -1268,11 +1328,22 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         );
       } finally {
         setIsAgentRunning(false);
+        setLiveTask(null);
+        setLiveToolLogs([]);
       }
     },
     [dataset, isAgentRunning, updateActiveBusiness]
   );
 
+  const delegateToAgent = useCallback(
+    async (instruction: string) => {
+      setActiveSection("ai-workspace");
+      await runAgentInstruction(instruction);
+    },
+    [runAgentInstruction]
+  );
+
+  // --- Human-in-the-Loop Decision + Autonomous Mission Continuation ---
   const decideApproval = useCallback(
     async (
       approvalId: string,
@@ -1290,7 +1361,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       if (!approval) return;
 
       if (approval.status !== "pending") {
-        toast.error("Tindakan persetujuan ini sudah diproses sebelumnya (idempotency guard).");
+        toast.error("Persetujuan ini sudah diproses sebelumnya (idempotency guard).");
         return;
       }
 
@@ -1305,12 +1376,9 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // Verify payload hash integrity (PRD Section 4.3)
       const currentHash = computePayloadHash(approval.payloadSnapshot);
       if (currentHash !== approval.payloadHash) {
-        toast.error(
-          "Detail payload berubah sejak diajukan. Persetujuan dibatalkan demi keamanan."
-        );
+        toast.error("Detail payload berubah sejak diajukan. Diperlukan persetujuan baru.");
         return;
       }
 
@@ -1340,26 +1408,43 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
                     : po
                 )
               : prev.purchaseOrders,
+          chatMessages: [
+            ...prev.chatMessages,
+            {
+              id: generateId("CHAT"),
+              businessId: prev.business.id,
+              role: "assistant",
+              content: `Tindakan "${approval.title}" dibatalkan atas keputusan ${actor}. Tidak ada komitmen eksternal yang dikirim.`,
+              taskId: approval.taskId,
+              createdAt: now,
+            },
+          ],
         }));
         toast.info("Tindakan ditolak dan draft terkait dibatalkan.");
         return;
       }
 
-      // Approved execution
+      // Approved execution + Agent autonomous continuation
       const dispatchChannelNote = isSupabaseConfigured
         ? "Terkirim via Supabase Edge Function (terverifikasi)."
-        : "Mode Sandbox Lokal: PO dikonfirmasi & disimulasikan terkirim (hubungkan Resend/Webhook di Settings untuk pengiriman eksternal live).";
+        : "Mode Sandbox Lokal: Eksekusi terverifikasi secara lokal (hubungkan Resend/Webhook di Settings untuk pengiriman eksternal live).";
+
+      let continuationMessage = "";
+      let executedToolName: AgentToolLog["toolName"] = "submit_purchase_order";
 
       updateActiveBusiness((prev) => {
         let nextPOs = prev.purchaseOrders;
         let nextProducts = prev.products;
         let nextMovements = prev.stockMovements;
         let nextMessages = prev.supplierMessages;
+        let nextPayments = prev.payments;
+        let nextReceipts = prev.goodsReceipts;
 
         if (
           approval.actionType === "submit_purchase_order" &&
           approval.targetEntityId
         ) {
+          executedToolName = "submit_purchase_order";
           const targetPo = prev.purchaseOrders.find(
             (p) => p.id === approval.targetEntityId
           );
@@ -1402,11 +1487,96 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
               },
               ...prev.supplierMessages,
             ];
+            continuationMessage = `[Misi Dilanjutkan] ${targetPo.poNumber} berhasil dieksekusi oleh submit_purchase_order() untuk ${sup.name} (${formatIDR(targetPo.totalAmount)}). Nomor pelacakan: ${trackingCode}, ETA ${targetPo.expectedDeliveryDate}.\n\nLangkah berikutnya: Saat barang tiba, instruksikan "Konfirmasi penerimaan barang ${targetPo.poNumber}" agar saya menyinkronkan inventory.`;
+          }
+        } else if (approval.actionType === "record_payment") {
+          executedToolName = "record_payment";
+          const refNo = `TRF-${Date.now().toString().slice(-6)}`;
+          const snap = approval.payloadSnapshot;
+          nextPayments = [
+            {
+              id: generateId("PAY"),
+              businessId: prev.business.id,
+              purchaseOrderId: String(snap.purchaseOrderId ?? ""),
+              poNumber: String(snap.poNumber ?? ""),
+              supplierId: String(snap.supplierId ?? ""),
+              supplierName: String(snap.supplierName ?? approval.supplierName ?? "Supplier"),
+              amount: approval.amount,
+              paymentMethod: "bank_transfer",
+              status: "confirmed",
+              paidAt: now,
+              referenceNumber: refNo,
+              createdAt: now,
+            },
+            ...prev.payments,
+          ];
+          continuationMessage = `[Misi Dilanjutkan] Pembayaran ${formatIDR(approval.amount)} kepada ${approval.supplierName} untuk ${String(snap.poNumber ?? "")} berhasil dicatat oleh record_payment() dengan referensi ${refNo}. Arus kas dan saldo kewajiban supplier telah diperbarui otomatis.`;
+        } else if (
+          approval.actionType === "inventory_adjustment" &&
+          approval.payloadSnapshot.mode === "goods_receipt" &&
+          approval.targetEntityId
+        ) {
+          executedToolName = "receive_inventory";
+          const targetPo = prev.purchaseOrders.find(
+            (p) => p.id === approval.targetEntityId
+          );
+          if (targetPo) {
+            const receivedLines: string[] = [];
+            nextPOs = prev.purchaseOrders.map((order) => {
+              if (order.id !== targetPo.id) return order;
+              const updatedItems = order.items.map((item) => {
+                const remain = Math.max(0, item.quantityOrdered - item.quantityReceived);
+                if (remain <= 0) return item;
+                const pIdx = nextProducts.findIndex((p) => p.id === item.productId);
+                if (pIdx >= 0) {
+                  const after = nextProducts[pIdx].stockQty + remain;
+                  nextProducts[pIdx] = { ...nextProducts[pIdx], stockQty: after, updatedAt: now };
+                  nextMovements = [
+                    {
+                      id: generateId("SM"),
+                      businessId: prev.business.id,
+                      productId: item.productId,
+                      movementType: "purchase_receipt",
+                      quantityDelta: remain,
+                      quantityAfter: after,
+                      referenceType: "purchase_order",
+                      referenceId: targetPo.id,
+                      notes: `Penerimaan terverifikasi via AI Agent (${targetPo.poNumber})`,
+                      actorName: actor,
+                      createdAt: now,
+                    },
+                    ...nextMovements,
+                  ];
+                }
+                nextReceipts = [
+                  {
+                    id: generateId("GRN"),
+                    businessId: prev.business.id,
+                    purchaseOrderId: targetPo.id,
+                    poNumber: targetPo.poNumber,
+                    productId: item.productId,
+                    productName: item.productName,
+                    quantityExpected: remain,
+                    quantityReceived: remain,
+                    discrepancyQty: 0,
+                    conditionNotes: "Terverifikasi via AI Command Center",
+                    receivedBy: actor,
+                    receivedAt: now,
+                  },
+                  ...nextReceipts,
+                ];
+                receivedLines.push(`+${remain} ${item.unit} ${item.productName}`);
+                return { ...item, quantityReceived: item.quantityOrdered };
+              });
+              return { ...order, items: updatedItems, status: "received" as const };
+            });
+            continuationMessage = `[Misi Dilanjutkan] Penerimaan ${targetPo.poNumber} selesai dieksekusi oleh receive_inventory(): ${receivedLines.join(", ")}. Inventory dan buku besar stok telah tersinkronisasi penuh.`;
           }
         } else if (
           approval.actionType === "inventory_adjustment" &&
           approval.targetEntityId
         ) {
+          executedToolName = "update_inventory";
           const delta = Number(approval.payloadSnapshot.delta ?? 0);
           const prod = prev.products.find(
             (p) => p.id === approval.targetEntityId
@@ -1430,6 +1600,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
               },
               ...prev.stockMovements,
             ];
+            continuationMessage = `[Misi Dilanjutkan] Koreksi stok ${prod.name} (${delta > 0 ? `+${delta}` : delta} ${prod.unit}) telah diterapkan. Saldo akhir: ${after} ${prod.unit}.`;
           }
         }
 
@@ -1446,7 +1617,6 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             : a
         );
 
-        // Complete parent agent task if all its approvals are resolved
         const nextTasks = prev.agentTasks.map((t) => {
           if (t.id !== approval.taskId) return t;
           const remaining = nextApprovals.filter(
@@ -1457,22 +1627,28 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             ...t,
             status: "completed" as const,
             completedAt: now,
-            planSteps: t.planSteps.map((s) =>
-              s.status === "awaiting_approval"
-                ? { ...s, status: "completed" as const }
-                : s
-            ),
+            planSteps: [
+              ...t.planSteps.map((s) =>
+                s.status === "awaiting_approval"
+                  ? { ...s, status: "completed" as const }
+                  : s
+              ),
+              {
+                id: `st-exec-${Date.now()}`,
+                title: `Eksekusi pasca-persetujuan (${executedToolName})`,
+                toolName: executedToolName,
+                status: "completed" as const,
+                detail: `Disetujui oleh ${actor} dan dieksekusi sukses.`,
+              },
+            ],
           };
         });
 
-        const execLog = {
+        const execLog: AgentToolLog = {
           id: generateId("LOG"),
           businessId: prev.business.id,
           taskId: approval.taskId ?? "MANUAL-APPROVAL",
-          toolName:
-            approval.actionType === "submit_purchase_order"
-              ? ("submit_purchase_order" as const)
-              : ("update_inventory" as const),
+          toolName: executedToolName,
           inputPayload: {
             approval_id: approval.id,
             payload_hash: approval.payloadHash,
@@ -1482,8 +1658,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             status: "executed",
             channel_note: dispatchChannelNote,
           },
-          status: "success" as const,
-          durationMs: 84,
+          status: "success",
+          durationMs: 76,
           createdAt: now,
         };
 
@@ -1493,15 +1669,30 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           products: nextProducts,
           stockMovements: nextMovements,
           supplierMessages: nextMessages,
+          payments: nextPayments,
+          goodsReceipts: nextReceipts,
           approvals: nextApprovals,
           agentTasks: nextTasks,
           agentToolLogs: [execLog, ...prev.agentToolLogs],
+          chatMessages: continuationMessage
+            ? [
+                ...prev.chatMessages,
+                {
+                  id: generateId("CHAT"),
+                  businessId: prev.business.id,
+                  role: "assistant",
+                  content: continuationMessage,
+                  taskId: approval.taskId,
+                  createdAt: now,
+                },
+              ]
+            : prev.chatMessages,
           notifications: [
             {
               id: generateId("NOT"),
               businessId: prev.business.id,
               type: "po_update",
-              title: `Tindakan Disetujui: ${approval.title}`,
+              title: `Dieksekusi: ${approval.title}`,
               message: dispatchChannelNote,
               severity: "success",
               isRead: false,
@@ -1531,6 +1722,10 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     setActiveSection,
     isLiveSupabase: isSupabaseConfigured,
     isAgentRunning,
+    liveTask,
+    liveToolLogs,
+    autopilotEnabled,
+    setAutopilotEnabled,
     loginDemo,
     registerWorkspace,
     logout,
@@ -1556,6 +1751,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     addExpense,
     recordPayment,
     runAgentInstruction,
+    delegateToAgent,
     decideApproval,
     markAllNotificationsRead,
   };

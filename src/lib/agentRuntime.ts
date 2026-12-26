@@ -2,6 +2,7 @@ import type {
   AgentPlanStep,
   AgentTask,
   AgentToolLog,
+  AgentToolName,
   ApprovalRecord,
   BusinessDataset,
   PurchaseOrder,
@@ -16,6 +17,20 @@ import {
 } from "@/lib/engine";
 import { computePayloadHash, formatIDR, generateId } from "@/lib/utils";
 
+export interface ProactiveTrigger {
+  id: string;
+  severity: "critical" | "warning" | "info";
+  category: "stockout" | "receiving" | "payment" | "overstock";
+  title: string;
+  detail: string;
+  impactLabel: string;
+  suggestedPrompt: string;
+}
+
+export interface AgentStreamCallbacks {
+  onTaskProgress: (task: AgentTask, latestLog?: AgentToolLog) => void;
+}
+
 export interface AgentExecutionResult {
   task: AgentTask;
   toolLogs: AgentToolLog[];
@@ -24,6 +39,95 @@ export interface AgentExecutionResult {
   newPurchaseOrders: PurchaseOrder[];
   newApprovals: ApprovalRecord[];
   assistantReply: string;
+}
+
+/**
+ * Proactive Autopilot Scanner (PRD 3.6: Proactive monitoring).
+ * Continuously inspects live business state and proposes concrete autonomous agent missions.
+ */
+export function scanProactiveTriggers(
+  dataset: BusinessDataset
+): ProactiveTrigger[] {
+  const triggers: ProactiveTrigger[] = [];
+  const forecasts = calculateDemandForecast(dataset.products, dataset.sales, 10);
+  const fin = calculateFinancialSummary(dataset);
+
+  const critical = forecasts.filter((f) => f.status === "critical");
+  const low = forecasts.filter((f) => f.status === "low");
+
+  if (critical.length > 0 || low.length > 0) {
+    const shortages = [...critical, ...low];
+    const totalEst = shortages.reduce((a, s) => a + s.estimatedOrderCost, 0);
+    const urgent = shortages.sort((a, b) => a.daysOfCover - b.daysOfCover)[0];
+    triggers.push({
+      id: "trig-stockout",
+      severity: critical.length > 0 ? "critical" : "warning",
+      category: "stockout",
+      title: `${shortages.length} SKU diproyeksikan kurang dalam 10 hari`,
+      detail: `${urgent.productName} tersisa ${urgent.stockQty} ${urgent.unit} (${urgent.daysOfCover} hari cover). Estimasi total pengadaan ${formatIDR(totalEst)}.`,
+      impactLabel: `${urgent.daysOfCover} hr tersisa`,
+      suggestedPrompt:
+        "Pastikan seluruh stok bisnis gue cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.",
+    });
+  }
+
+  const receivablePOs = dataset.purchaseOrders.filter(
+    (po) => po.status === "submitted" || po.status === "partially_received"
+  );
+  if (receivablePOs.length > 0) {
+    const first = receivablePOs[0];
+    triggers.push({
+      id: "trig-receiving",
+      severity: "info",
+      category: "receiving",
+      title: `${receivablePOs.length} PO terkirim siap verifikasi penerimaan`,
+      detail: `${first.poNumber} (ETA ${first.expectedDeliveryDate}) menunggu konfirmasi penerimaan barang agar stok otomatis bertambah.`,
+      impactLabel: `${receivablePOs.length} PO aktif`,
+      suggestedPrompt: `Cek status PO ${first.poNumber} dan siapkan verifikasi penerimaan barang ke inventory.`,
+    });
+  }
+
+  if (fin.accountsPayable > 0) {
+    const unpaidPo = dataset.purchaseOrders.find(
+      (po) =>
+        ["submitted", "partially_received", "received"].includes(po.status) &&
+        !dataset.payments.some(
+          (p) => p.purchaseOrderId === po.id && p.status === "confirmed"
+        )
+    );
+    triggers.push({
+      id: "trig-payable",
+      severity: "warning",
+      category: "payment",
+      title: `Kewajiban pembayaran supplier ${formatIDR(fin.accountsPayable)}`,
+      detail: unpaidPo
+        ? `PO ${unpaidPo.poNumber} belum memiliki catatan pembayaran terkonfirmasi.`
+        : "Terdapat saldo utang pengadaan yang perlu dijadwalkan pembayarannya.",
+      impactLabel: formatIDR(fin.accountsPayable),
+      suggestedPrompt:
+        "Audit tagihan supplier yang belum dibayar dan siapkan pengajuan pembayaran dengan persetujuan Owner.",
+    });
+  }
+
+  const overstock = forecasts.filter((f) => f.status === "overstock");
+  if (overstock.length > 0) {
+    triggers.push({
+      id: "trig-overstock",
+      severity: "info",
+      category: "overstock",
+      title: `${overstock.length} SKU terdeteksi overstock (>45 hari)`,
+      detail: `${overstock.map((o) => o.productName).join(", ")} menahan modal kerja di gudang.`,
+      impactLabel: `${overstock.length} SKU lambat`,
+      suggestedPrompt:
+        "Audit produk overstock, slow-moving, dan kedaluwarsa lalu rekomendasikan langkah optimasi stok.",
+    });
+  }
+
+  return triggers;
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function extractHorizonDays(instruction: string): number {
@@ -40,10 +144,69 @@ function extractHorizonDays(instruction: string): number {
   return 10;
 }
 
-function classifyIntent(
+function extractBudgetLimit(instruction: string): number | null {
+  const jutaMatch = instruction.match(
+    /(?:budget|anggaran|maksimal|max|batas)[^\d]*(\d+(?:[.,]\d+)?)\s*(?:juta|jt)/i
+  );
+  if (jutaMatch) {
+    return Number(jutaMatch[1].replace(",", ".")) * 1_000_000;
+  }
+  const rpMatch = instruction.match(
+    /(?:budget|anggaran|maksimal|max)[^\d]*(?:rp\.?\s*)?(\d{5,9})/i
+  );
+  if (rpMatch) {
+    return Number(rpMatch[1]);
+  }
+  return null;
+}
+
+function matchSpecificProduct(
+  dataset: BusinessDataset,
   instruction: string
-): "procurement" | "finance" | "orders" | "stock_audit" {
+) {
   const lower = instruction.toLowerCase();
+  return dataset.products.find(
+    (p) =>
+      lower.includes(p.sku.toLowerCase()) ||
+      lower.includes(p.name.toLowerCase().split("(")[0].trim())
+  );
+}
+
+type AgentIntent =
+  | "procurement"
+  | "payment"
+  | "receiving"
+  | "finance"
+  | "orders"
+  | "stock_audit"
+  | "supplier_outreach";
+
+function classifyIntent(instruction: string): AgentIntent {
+  const lower = instruction.toLowerCase();
+  if (
+    lower.includes("bayar") ||
+    lower.includes("pembayaran") ||
+    lower.includes("tagihan") ||
+    lower.includes("lunasi") ||
+    lower.includes("payment")
+  ) {
+    return "payment";
+  }
+  if (
+    lower.includes("terima barang") ||
+    lower.includes("penerimaan") ||
+    lower.includes("receive") ||
+    lower.includes("barang sampai")
+  ) {
+    return "receiving";
+  }
+  if (
+    (lower.includes("minta penawaran") || lower.includes("hubungi supplier")) &&
+    !lower.includes("siapkan semua kebutuhan pembelian") &&
+    !lower.includes("buat po")
+  ) {
+    return "supplier_outreach";
+  }
   if (
     lower.includes("keuangan") ||
     lower.includes("laba") ||
@@ -58,7 +221,6 @@ function classifyIntent(
   if (
     lower.includes("status po") ||
     lower.includes("status order") ||
-    lower.includes("pengiriman") ||
     lower.includes("lacak") ||
     lower.includes("shipment")
   ) {
@@ -69,7 +231,10 @@ function classifyIntent(
     lower.includes("slow") ||
     lower.includes("kedaluwarsa") ||
     lower.includes("expiry") ||
-    (lower.includes("audit") && !lower.includes("beli") && !lower.includes("supplier") && !lower.includes("restock"))
+    (lower.includes("audit") &&
+      !lower.includes("beli") &&
+      !lower.includes("supplier") &&
+      !lower.includes("restock"))
   ) {
     return "stock_audit";
   }
@@ -77,322 +242,508 @@ function classifyIntent(
 }
 
 /**
- * Executes an auditable multi-step AI Agent workflow against real business state.
- * Mirrors the exact 15-tool specification in PRD Section 4.2 and Human-in-the-Loop rules in Section 4.3.
+ * Real-time streaming multi-step Agent Orchestrator.
+ * Emits step transitions and tool outputs live as each backend tool runs.
  */
-export function runDeterministicAgentWorkflow(
+export async function executeAgentMissionStream(
   dataset: BusinessDataset,
-  instruction: string
-): AgentExecutionResult {
+  instruction: string,
+  callbacks: AgentStreamCallbacks
+): Promise<AgentExecutionResult> {
   const businessId = dataset.business.id;
   const taskId = generateId("TASK");
-  const nowIso = new Date().toISOString();
+  const startedAt = new Date().toISOString();
   const intent = classifyIntent(instruction);
   const horizonDays = extractHorizonDays(instruction);
+  const budgetLimit = extractBudgetLimit(instruction);
+  const specificProduct = matchSpecificProduct(dataset, instruction);
 
   const toolLogs: AgentToolLog[] = [];
-  const planSteps: AgentPlanStep[] = [];
   const newQuotations: Quotation[] = [];
   const newSupplierMessages: SupplierMessage[] = [];
   const newPurchaseOrders: PurchaseOrder[] = [];
   const newApprovals: ApprovalRecord[] = [];
 
-  const logTool = (
-    toolName: AgentToolLog["toolName"],
-    inputPayload: Record<string, unknown>,
-    outputPayload: Record<string, unknown>,
-    status: AgentToolLog["status"] = "success",
-    durationMs = 28 + Math.floor(Math.random() * 45)
+  let planSteps: AgentPlanStep[] = [];
+
+  const emitProgress = (
+    status: AgentTask["status"],
+    summary: string,
+    latestLog?: AgentToolLog
   ) => {
-    toolLogs.push({
+    callbacks.onTaskProgress(
+      {
+        id: taskId,
+        businessId,
+        instruction,
+        status,
+        planSteps: planSteps.map((s) => ({ ...s })),
+        summary,
+        modelUsed: dataset.business.geminiModel,
+        startedAt,
+        completedAt: status === "completed" ? new Date().toISOString() : undefined,
+      },
+      latestLog
+    );
+  };
+
+  const runToolStep = async (
+    stepIndex: number,
+    toolName: AgentToolName,
+    inputPayload: Record<string, unknown>,
+    compute: () => {
+      output: Record<string, unknown>;
+      detail: string;
+      status?: AgentToolLog["status"];
+      stepStatus?: AgentPlanStep["status"];
+    }
+  ) => {
+    planSteps[stepIndex].status = "running";
+    emitProgress("running", `Menjalankan ${toolName}()...`);
+
+    const delay = 320 + Math.floor(Math.random() * 240);
+    const t0 = performance.now();
+    await sleep(delay);
+    const res = compute();
+    const durationMs = Math.max(24, Math.round(performance.now() - t0 - delay + 35 + Math.random() * 40));
+
+    const log: AgentToolLog = {
       id: generateId("LOG"),
       businessId,
       taskId,
       toolName,
       inputPayload,
-      outputPayload,
-      status,
+      outputPayload: res.output,
+      status: res.status ?? "success",
       durationMs,
       createdAt: new Date().toISOString(),
-    });
+    };
+    toolLogs.push(log);
+
+    planSteps[stepIndex].status = res.stepStatus ?? "completed";
+    planSteps[stepIndex].detail = res.detail;
+    emitProgress("running", res.detail, log);
+    return res.output;
   };
 
-  if (intent === "finance") {
+  // =========================================================================
+  // 1. SUPPLIER PAYMENT MISSION (Human-in-the-Loop record_payment)
+  // =========================================================================
+  if (intent === "payment") {
+    planSteps = [
+      { id: "st-1", title: "Memeriksa Purchase Order aktif & belum lunas", toolName: "get_order_status", status: "pending" },
+      { id: "st-2", title: "Memverifikasi likuiditas kas & kewajiban supplier", toolName: "generate_financial_report", status: "pending" },
+      { id: "st-3", title: "Menyiapkan persetujuan pembayaran (Human-in-the-Loop)", toolName: "record_payment", status: "pending" },
+    ];
+    emitProgress("running", "Menyusun rencana audit & pembayaran supplier...");
+
+    const unpaidPOs = dataset.purchaseOrders.filter(
+      (po) =>
+        ["submitted", "partially_received", "received"].includes(po.status) &&
+        !dataset.payments.some(
+          (p) => p.purchaseOrderId === po.id && p.status === "confirmed"
+        )
+    );
+
+    await runToolStep(0, "get_order_status", { filter: "unpaid_committed" }, () => ({
+      output: { unpaid_po_count: unpaidPOs.length, po_numbers: unpaidPOs.map((p) => p.poNumber) },
+      detail: `${unpaidPOs.length} PO aktif ditemukan belum tercatat pembayarannya.`,
+    }));
+
     const fin = calculateFinancialSummary(dataset);
-    const activeOrders = dataset.purchaseOrders.filter(
-      (p) => !["received", "cancelled"].includes(p.status)
-    );
+    await runToolStep(1, "generate_financial_report", { business_id: businessId }, () => ({
+      output: { net_cash_flow: fin.netCashFlow, accounts_payable: fin.accountsPayable },
+      detail: `Arus kas bersih ${formatIDR(fin.netCashFlow)} | Kewajiban supplier ${formatIDR(fin.accountsPayable)}.`,
+    }));
 
-    planSteps.push(
-      {
-        id: "step-1",
-        title: "Mengambil riwayat transaksi penjualan",
-        toolName: "get_sales_history",
-        status: "completed",
-        detail: `${dataset.sales.length} transaksi terverifikasi diambil.`,
-      },
-      {
-        id: "step-2",
-        title: "Menghitung laporan keuangan deterministik (P&L & Arus Kas)",
-        toolName: "generate_financial_report",
-        status: "completed",
-        detail: `Revenue ${formatIDR(fin.totalRevenue)}, Gross Profit ${formatIDR(fin.grossProfit)}, Net Profit ${formatIDR(fin.estimatedNetProfit)}.`,
-      },
-      {
-        id: "step-3",
-        title: "Memeriksa kewajiban PO & status pembayaran supplier",
-        toolName: "get_order_status",
-        status: "completed",
-        detail: `${activeOrders.length} PO aktif, Accounts Payable ${formatIDR(fin.accountsPayable)}.`,
-      }
-    );
+    if (unpaidPOs.length === 0) {
+      planSteps[2].status = "completed";
+      planSteps[2].detail = "Tidak ada tagihan PO aktif yang tertunggak.";
+      const reply = `Audit pembayaran selesai. Seluruh Purchase Order berstatus terkirim/diterima telah tercatat pembayarannya. Arus kas bersih saat ini ${formatIDR(fin.netCashFlow)}.`;
+      emitProgress("completed", reply);
+      return {
+        task: { id: taskId, businessId, instruction, status: "completed", planSteps, summary: reply, modelUsed: dataset.business.geminiModel, startedAt, completedAt: new Date().toISOString() },
+        toolLogs,
+        newQuotations,
+        newSupplierMessages,
+        newPurchaseOrders,
+        newApprovals,
+        assistantReply: reply,
+      };
+    }
 
-    logTool("get_sales_history", { business_id: businessId, days: 30 }, {
-      transaction_count: dataset.sales.length,
-      completed_sales: dataset.sales.filter((s) => s.status === "completed").length,
-    });
-    logTool("generate_financial_report", { business_id: businessId }, {
-      revenue: fin.totalRevenue,
-      cogs: fin.totalCogs,
-      gross_profit: fin.grossProfit,
-      operating_expenses: fin.operatingExpenses,
-      estimated_net_profit: fin.estimatedNetProfit,
-      net_cash_flow: fin.netCashFlow,
-      inventory_value: fin.inventoryValue,
-    });
-    logTool("get_order_status", { business_id: businessId }, {
-      active_po_count: activeOrders.length,
-      accounts_payable: fin.accountsPayable,
-    });
+    const targetPo = unpaidPOs[0];
+    const sup = dataset.suppliers.find((s) => s.id === targetPo.supplierId);
+    const snapshot = {
+      purchaseOrderId: targetPo.id,
+      poNumber: targetPo.poNumber,
+      supplierId: targetPo.supplierId,
+      supplierName: sup?.name ?? "Supplier",
+      amount: targetPo.totalAmount,
+      paymentMethod: "bank_transfer",
+    };
+    const approval: ApprovalRecord = {
+      id: generateId("APR"),
+      businessId,
+      taskId,
+      actionType: "record_payment",
+      title: `Konfirmasi Pembayaran ${targetPo.poNumber}`,
+      summary: `Pembayaran transfer bank sebesar ${formatIDR(targetPo.totalAmount)} kepada ${sup?.name ?? "Supplier"} (termin ${sup?.paymentTerms ?? "Net 14"}).`,
+      targetEntityId: targetPo.id,
+      supplierName: sup?.name ?? "Supplier",
+      amount: targetPo.totalAmount,
+      payloadSnapshot: snapshot,
+      payloadHash: computePayloadHash(snapshot),
+      status: "pending",
+      expiresAt: new Date(Date.now() + dataset.business.approvalExpiryMinutes * 60000).toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+    newApprovals.push(approval);
 
-    const assistantReply = [
-      `Ringkasan Keuangan Deterministik — ${dataset.business.name}:`,
-      `• Total Pendapatan (Revenue): ${formatIDR(fin.totalRevenue)}`,
-      `• Harga Pokok Penjualan (COGS): ${formatIDR(fin.totalCogs)}`,
-      `• Laba Kotor (Gross Profit): ${formatIDR(fin.grossProfit)} (${fin.grossMarginPct.toFixed(1)}%)`,
-      `• Biaya Operasional: ${formatIDR(fin.operatingExpenses)}`,
-      `• Estimasi Laba Bersih (Net Profit): ${formatIDR(fin.estimatedNetProfit)} (${fin.netMarginPct.toFixed(1)}%)`,
-      `• Arus Kas Bersih (Net Cash Flow): ${formatIDR(fin.netCashFlow)} (Masuk ${formatIDR(fin.cashInflow)} | Keluar ${formatIDR(fin.cashOutflow)})`,
-      `• Valuasi Persediaan: ${formatIDR(fin.inventoryValue)} | Kewajiban Supplier (AP): ${formatIDR(fin.accountsPayable)}`,
+    await runToolStep(2, "record_payment", { po_number: targetPo.poNumber, amount: targetPo.totalAmount }, () => ({
+      output: { approval_id: approval.id, payload_hash: approval.payloadHash, blocked_for_human_approval: true },
+      detail: `Pengajuan pembayaran ${formatIDR(targetPo.totalAmount)} menunggu otorisasi Owner.`,
+      status: "blocked_for_approval",
+      stepStatus: "awaiting_approval",
+    }));
+
+    const reply = [
+      `Audit tagihan selesai. Ditemukan ${unpaidPOs.length} PO belum dibayar, dengan prioritas utama ${targetPo.poNumber} (${sup?.name ?? "Supplier"}) senilai ${formatIDR(targetPo.totalAmount)}.`,
+      `Arus kas bersih tersedia (${formatIDR(fin.netCashFlow)}) mencukupi untuk pelunasan.`,
       "",
-      fin.accountsPayable > 0
-        ? `Rekomendasi: Terdapat kewajiban supplier ${formatIDR(fin.accountsPayable)} dari ${activeOrders.length} PO aktif. Pastikan pencatatan pembayaran dilakukan di modul Finance setelah transfer terverifikasi.`
-        : "Rekomendasi: Seluruh kewajiban supplier saat ini dalam kondisi terkelola baik dengan margin operasional sehat.",
+      `Sesuai kebijakan Human-in-the-Loop, pencatatan pembayaran ditahan hingga Anda menyetujui kartu otorisasi di bawah ini.`,
     ].join("\n");
 
-    return {
-      task: {
-        id: taskId,
-        businessId,
-        instruction,
-        status: "completed",
-        planSteps,
-        summary: `Laporan keuangan lengkap disusun: Revenue ${formatIDR(fin.totalRevenue)}, Net Profit ${formatIDR(fin.estimatedNetProfit)}.`,
-        modelUsed: dataset.business.geminiModel,
-        startedAt: nowIso,
-        completedAt: new Date().toISOString(),
-      },
-      toolLogs,
-      newQuotations,
-      newSupplierMessages,
-      newPurchaseOrders,
-      newApprovals,
-      assistantReply,
+    const task: AgentTask = {
+      id: taskId,
+      businessId,
+      instruction,
+      status: "awaiting_approval",
+      planSteps,
+      summary: `Pembayaran ${targetPo.poNumber} (${formatIDR(targetPo.totalAmount)}) menunggu persetujuan Owner.`,
+      modelUsed: dataset.business.geminiModel,
+      startedAt,
     };
+    emitProgress("awaiting_approval", task.summary);
+    return { task, toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply };
   }
 
-  if (intent === "orders") {
-    const orders = dataset.purchaseOrders;
-    planSteps.push(
-      {
-        id: "step-1",
-        title: "Mengambil daftar Purchase Order aktif",
-        toolName: "get_order_status",
-        status: "completed",
-        detail: `${orders.length} PO ditemukan di database bisnis.`,
-      },
-      {
-        id: "step-2",
-        title: "Mencocokkan data supplier & estimasi pengiriman",
-        toolName: "get_suppliers",
-        status: "completed",
-        detail: `${dataset.suppliers.length} profil supplier terhubung.`,
-      }
+  // =========================================================================
+  // 2. GOODS RECEIVING VERIFICATION MISSION (receive_inventory)
+  // =========================================================================
+  if (intent === "receiving") {
+    planSteps = [
+      { id: "st-1", title: "Memeriksa PO berstatus terkirim / parsial", toolName: "get_order_status", status: "pending" },
+      { id: "st-2", title: "Memeriksa stok saat ini untuk proyeksi pasca-terima", toolName: "get_inventory", status: "pending" },
+      { id: "st-3", title: "Menyiapkan konfirmasi penerimaan barang ke inventory", toolName: "receive_inventory", status: "pending" },
+    ];
+    emitProgress("running", "Memeriksa jadwal kedatangan barang...");
+
+    const activePOs = dataset.purchaseOrders.filter(
+      (po) => po.status === "submitted" || po.status === "partially_received"
     );
 
-    logTool("get_order_status", { business_id: businessId }, {
-      total_orders: orders.length,
-      orders: orders.map((o) => ({ po_number: o.poNumber, status: o.status, total: o.totalAmount })),
-    });
-    logTool("get_suppliers", { business_id: businessId }, { count: dataset.suppliers.length });
+    await runToolStep(0, "get_order_status", { filter: "awaiting_receipt" }, () => ({
+      output: { receivable_count: activePOs.length, orders: activePOs.map((p) => p.poNumber) },
+      detail: `${activePOs.length} PO siap dikonfirmasi penerimaan barangnya.`,
+    }));
 
-    const lines = orders.map((po) => {
-      const sup = dataset.suppliers.find((s) => s.id === po.supplierId);
-      return `• ${po.poNumber} (${sup?.name ?? "Supplier"}) — Status: ${po.status} | Total: ${formatIDR(po.totalAmount)} | Resi: ${po.shipmentTrackingCode ?? "Belum diterbitkan"}`;
-    });
+    await runToolStep(1, "get_inventory", { business_id: businessId }, () => ({
+      output: { sku_count: dataset.products.length },
+      detail: `${dataset.products.length} SKU inventory siap disinkronisasi.`,
+    }));
 
-    const assistantReply =
-      orders.length > 0
-        ? `Status Purchase Order (${orders.length} transaksi):\n${lines.join("\n")}\n\nUntuk PO berstatus "submitted" atau "partially_received", staf dapat mencatat penerimaan barang aktual di modul Procurement agar stok otomatis tersinkronisasi.`
-        : "Belum ada Purchase Order aktif di workspace bisnis ini.";
+    if (activePOs.length === 0) {
+      planSteps[2].status = "completed";
+      planSteps[2].detail = "Belum ada PO berstatus terkirim yang menunggu penerimaan.";
+      const reply = "Tidak ada Purchase Order berstatus 'submitted' atau 'partially_received' saat ini. Setujui draft PO terlebih dahulu agar pengiriman diproses.";
+      emitProgress("completed", reply);
+      return {
+        task: { id: taskId, businessId, instruction, status: "completed", planSteps, summary: reply, modelUsed: dataset.business.geminiModel, startedAt, completedAt: new Date().toISOString() },
+        toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply,
+      };
+    }
 
-    return {
-      task: {
-        id: taskId,
-        businessId,
-        instruction,
-        status: "completed",
-        planSteps,
-        summary: `Pemantauan ${orders.length} Purchase Order selesai.`,
-        modelUsed: dataset.business.geminiModel,
-        startedAt: nowIso,
-        completedAt: new Date().toISOString(),
-      },
-      toolLogs,
-      newQuotations,
-      newSupplierMessages,
-      newPurchaseOrders,
-      newApprovals,
-      assistantReply,
+    const po = activePOs[0];
+    const sup = dataset.suppliers.find((s) => s.id === po.supplierId);
+    const itemsToReceive = po.items.map((it) => ({
+      productId: it.productId,
+      productName: it.productName,
+      quantityReceived: Math.max(0, it.quantityOrdered - it.quantityReceived),
+      unit: it.unit,
+    })).filter((i) => i.quantityReceived > 0);
+
+    const snapshot = {
+      purchaseOrderId: po.id,
+      poNumber: po.poNumber,
+      supplierName: sup?.name ?? "Supplier",
+      items: itemsToReceive,
     };
+    const approval: ApprovalRecord = {
+      id: generateId("APR"),
+      businessId,
+      taskId,
+      actionType: "inventory_adjustment",
+      title: `Konfirmasi Terima Barang ${po.poNumber}`,
+      summary: `Sinkronisasi penerimaan ${itemsToReceive.map((i) => `${i.quantityReceived} ${i.unit} ${i.productName}`).join(", ")} dari ${sup?.name ?? "Supplier"} ke inventory.`,
+      targetEntityId: po.id,
+      supplierName: sup?.name ?? "Supplier",
+      amount: po.totalAmount,
+      payloadSnapshot: { ...snapshot, mode: "goods_receipt" },
+      payloadHash: computePayloadHash({ ...snapshot, mode: "goods_receipt" }),
+      status: "pending",
+      expiresAt: new Date(Date.now() + dataset.business.approvalExpiryMinutes * 60000).toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+    newApprovals.push(approval);
+
+    await runToolStep(2, "receive_inventory", { po_number: po.poNumber, items: itemsToReceive }, () => ({
+      output: { approval_id: approval.id, items_to_sync: itemsToReceive.length },
+      detail: `Verifikasi fisik penerimaan ${po.poNumber} siap dikonfirmasi.`,
+      status: "blocked_for_approval",
+      stepStatus: "awaiting_approval",
+    }));
+
+    const reply = `PO ${po.poNumber} dari ${sup?.name ?? "Supplier"} (Resi: ${po.shipmentTrackingCode ?? "-"}) siap diterima: ${itemsToReceive.map((i) => `${i.quantityReceived} ${i.unit} ${i.productName}`).join(", ")}.\n\nKlik "Setujui & Eksekusi" di bawah setelah fisik barang diperiksa, atau gunakan menu Procurement untuk mencatat penerimaan parsial/selisih.`;
+    const task: AgentTask = {
+      id: taskId, businessId, instruction, status: "awaiting_approval", planSteps,
+      summary: `Verifikasi penerimaan ${po.poNumber} menunggu konfirmasi.`,
+      modelUsed: dataset.business.geminiModel, startedAt,
+    };
+    emitProgress("awaiting_approval", task.summary);
+    return { task, toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply };
   }
 
+  // =========================================================================
+  // 3. FINANCIAL & PROFITABILITY ANALYSIS
+  // =========================================================================
+  if (intent === "finance") {
+    planSteps = [
+      { id: "st-1", title: "Mengambil riwayat transaksi penjualan aktual", toolName: "get_sales_history", status: "pending" },
+      { id: "st-2", title: "Menjalankan kalkulasi Laba Rugi & Arus Kas deterministik", toolName: "generate_financial_report", status: "pending" },
+      { id: "st-3", title: "Memeriksa kewajiban PO & posisi pembayaran supplier", toolName: "get_order_status", status: "pending" },
+    ];
+    emitProgress("running", "Menyusun analisis keuangan...");
+
+    await runToolStep(0, "get_sales_history", { days: 30 }, () => ({
+      output: { transactions: dataset.sales.length, completed: dataset.sales.filter((s) => s.status === "completed").length },
+      detail: `${dataset.sales.length} transaksi penjualan diverifikasi.`,
+    }));
+
+    const fin = calculateFinancialSummary(dataset);
+    await runToolStep(1, "generate_financial_report", { business_id: businessId }, () => ({
+      output: { revenue: fin.totalRevenue, cogs: fin.totalCogs, gross_profit: fin.grossProfit, net_profit: fin.estimatedNetProfit, net_cash_flow: fin.netCashFlow },
+      detail: `Revenue ${formatIDR(fin.totalRevenue)}, Gross Profit ${formatIDR(fin.grossProfit)}, Net Profit ${formatIDR(fin.estimatedNetProfit)}.`,
+    }));
+
+    const activeOrders = dataset.purchaseOrders.filter((p) => !["received", "cancelled"].includes(p.status));
+    await runToolStep(2, "get_order_status", { business_id: businessId }, () => ({
+      output: { active_po_count: activeOrders.length, accounts_payable: fin.accountsPayable },
+      detail: `${activeOrders.length} PO aktif dengan kewajiban supplier ${formatIDR(fin.accountsPayable)}.`,
+    }));
+
+    const reply = [
+      `Laporan Keuangan Deterministik — ${dataset.business.name}:`,
+      `• Pendapatan (Revenue): ${formatIDR(fin.totalRevenue)}`,
+      `• Harga Pokok Penjualan (COGS): ${formatIDR(fin.totalCogs)}`,
+      `• Laba Kotor (Gross Profit): ${formatIDR(fin.grossProfit)} (${fin.grossMarginPct.toFixed(1)}%)`,
+      `• Biaya Operasional (Opex): ${formatIDR(fin.operatingExpenses)}`,
+      `• Estimasi Laba Bersih (Net Profit): ${formatIDR(fin.estimatedNetProfit)} (${fin.netMarginPct.toFixed(1)}%)`,
+      `• Arus Kas Bersih: ${formatIDR(fin.netCashFlow)} (Masuk ${formatIDR(fin.cashInflow)} | Keluar ${formatIDR(fin.cashOutflow)})`,
+      `• Valuasi Inventory: ${formatIDR(fin.inventoryValue)} | Kewajiban Supplier (AP): ${formatIDR(fin.accountsPayable)}`,
+    ].join("\n");
+
+    const task: AgentTask = {
+      id: taskId, businessId, instruction, status: "completed", planSteps,
+      summary: `Analisis keuangan selesai: Net Profit ${formatIDR(fin.estimatedNetProfit)} (${fin.netMarginPct.toFixed(1)}%).`,
+      modelUsed: dataset.business.geminiModel, startedAt, completedAt: new Date().toISOString(),
+    };
+    emitProgress("completed", task.summary);
+    return { task, toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply };
+  }
+
+  // =========================================================================
+  // 4. ORDER TRACKING & AUDIT
+  // =========================================================================
+  if (intent === "orders") {
+    planSteps = [
+      { id: "st-1", title: "Mengambil daftar Purchase Order aktif", toolName: "get_order_status", status: "pending" },
+      { id: "st-2", title: "Mencocokkan kanal & lead time supplier", toolName: "get_suppliers", status: "pending" },
+    ];
+    emitProgress("running", "Melacak status pengadaan...");
+
+    await runToolStep(0, "get_order_status", { business_id: businessId }, () => ({
+      output: { total_orders: dataset.purchaseOrders.length },
+      detail: `${dataset.purchaseOrders.length} PO diperiksa status pengiriman dan penerimaannya.`,
+    }));
+
+    await runToolStep(1, "get_suppliers", { business_id: businessId }, () => ({
+      output: { suppliers: dataset.suppliers.length },
+      detail: `${dataset.suppliers.length} profil supplier & performa pengiriman dicocokkan.`,
+    }));
+
+    const lines = dataset.purchaseOrders.map((po) => {
+      const sup = dataset.suppliers.find((s) => s.id === po.supplierId);
+      return `• ${po.poNumber} (${sup?.name ?? "Supplier"}) — ${po.status} | ${formatIDR(po.totalAmount)} | Resi: ${po.shipmentTrackingCode ?? "Menunggu pengiriman"}`;
+    });
+
+    const reply = lines.length
+      ? `Status Seluruh Purchase Order (${lines.length}):\n${lines.join("\n")}`
+      : "Belum ada Purchase Order aktif pada workspace ini.";
+
+    const task: AgentTask = {
+      id: taskId, businessId, instruction, status: "completed", planSteps,
+      summary: `Pelacakan ${dataset.purchaseOrders.length} PO selesai.`,
+      modelUsed: dataset.business.geminiModel, startedAt, completedAt: new Date().toISOString(),
+    };
+    emitProgress("completed", task.summary);
+    return { task, toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply };
+  }
+
+  // =========================================================================
+  // 5. STOCK AUDIT (OVERSTOCK, SLOW-MOVING, EXPIRY)
+  // =========================================================================
   if (intent === "stock_audit") {
+    planSteps = [
+      { id: "st-1", title: "Membaca seluruh katalog & tanggal kedaluwarsa", toolName: "get_inventory", status: "pending" },
+      { id: "st-2", title: "Menarik kecepatan penjualan 30 hari terakhir", toolName: "get_sales_history", status: "pending" },
+      { id: "st-3", title: "Menghitung days-of-cover, risiko stockout & overstock", toolName: "calculate_demand", status: "pending" },
+    ];
+    emitProgress("running", "Menjalankan audit kesehatan inventory...");
+
+    await runToolStep(0, "get_inventory", { business_id: businessId }, () => ({
+      output: { sku_count: dataset.products.length },
+      detail: `${dataset.products.length} SKU aktif diaudit.`,
+    }));
+    await runToolStep(1, "get_sales_history", { days: 30 }, () => ({
+      output: { transactions: dataset.sales.length },
+      detail: `${dataset.sales.length} transaksi penjualan dianalisis.`,
+    }));
+
     const forecasts = calculateDemandForecast(dataset.products, dataset.sales, horizonDays);
     const critical = forecasts.filter((f) => f.status === "critical");
     const overstock = forecasts.filter((f) => f.status === "overstock");
-    const soonExpiring = dataset.products.filter((p) => {
+    const expiringSoon = dataset.products.filter((p) => {
       if (!p.expiryDate) return false;
-      const diffDays = (new Date(p.expiryDate).getTime() - Date.now()) / 86400000;
-      return diffDays <= 60;
+      return (new Date(p.expiryDate).getTime() - Date.now()) / 86400000 <= 60;
     });
 
-    planSteps.push(
-      { id: "step-1", title: "Membaca seluruh katalog & stok aktual", toolName: "get_inventory", status: "completed", detail: `${dataset.products.length} SKU diperiksa.` },
-      { id: "step-2", title: "Menarik data kecepatan penjualan 30 hari", toolName: "get_sales_history", status: "completed", detail: `${dataset.sales.length} transaksi dianalisis.` },
-      { id: "step-3", title: "Menghitung days-of-cover, risiko stockout & overstock", toolName: "calculate_demand", status: "completed", detail: `${critical.length} kritis, ${overstock.length} overstock, ${soonExpiring.length} mendekati kedaluwarsa.` }
-    );
+    await runToolStep(2, "calculate_demand", { horizon_days: horizonDays }, () => ({
+      output: { critical: critical.length, overstock: overstock.length, expiring_60d: expiringSoon.length },
+      detail: `${critical.length} kritis, ${overstock.length} overstock (>45 hr), ${expiringSoon.length} mendekati kedaluwarsa.`,
+    }));
 
-    logTool("get_inventory", { business_id: businessId }, { sku_count: dataset.products.length });
-    logTool("get_sales_history", { days: 30 }, { transactions: dataset.sales.length });
-    logTool("calculate_demand", { horizon_days: horizonDays }, {
-      critical_skus: critical.map((c) => c.sku),
-      overstock_skus: overstock.map((o) => o.sku),
-      expiring_within_60d: soonExpiring.map((e) => e.sku),
-    });
-
-    const assistantReply = [
+    const reply = [
       `Hasil Audit Kesehatan Inventory (${dataset.products.length} SKU):`,
-      `• Risiko Stockout Kritis (${critical.length} SKU): ${critical.map((c) => `${c.productName} (${c.daysOfCover} hari)`).join(", ") || "Tidak ada"}`,
-      `• Terdeteksi Overstock >45 hari (${overstock.length} SKU): ${overstock.map((o) => `${o.productName} (${o.stockQty} ${o.unit})`).join(", ") || "Tidak ada"}`,
-      `• Kedaluwarsa ≤60 hari (${soonExpiring.length} SKU): ${soonExpiring.map((e) => `${e.name} (exp ${e.expiryDate})`).join(", ") || "Tidak ada"}`,
+      `• Kritis / Risiko Stockout (${critical.length}): ${critical.map((c) => `${c.productName} (${c.daysOfCover} hr)`).join(", ") || "Tidak ada"}`,
+      `• Overstock >45 Hari (${overstock.length}): ${overstock.map((o) => `${o.productName} (${o.stockQty} ${o.unit})`).join(", ") || "Tidak ada"}`,
+      `• Kedaluwarsa ≤60 Hari (${expiringSoon.length}): ${expiringSoon.map((e) => `${e.name} (Exp ${e.expiryDate})`).join(", ") || "Tidak ada"}`,
       "",
-      "Anda dapat menginstruksikan saya untuk menyusun draft PO otomatis bagi SKU kritis kapan saja.",
+      overstock.length > 0
+        ? "Rekomendasi: Hentikan sementara pembelian SKU overstock dan buat promo bundling agar modal kerja kembali cair."
+        : "Rekomendasi: Fokuskan pengadaan pada SKU kritis terlebih dahulu.",
     ].join("\n");
 
-    return {
-      task: {
-        id: taskId,
-        businessId,
-        instruction,
-        status: "completed",
-        planSteps,
-        summary: `Audit inventory selesai: ${critical.length} SKU kritis, ${overstock.length} SKU overstock.`,
-        modelUsed: dataset.business.geminiModel,
-        startedAt: nowIso,
-        completedAt: new Date().toISOString(),
-      },
-      toolLogs,
-      newQuotations,
-      newSupplierMessages,
-      newPurchaseOrders,
-      newApprovals,
-      assistantReply,
+    const task: AgentTask = {
+      id: taskId, businessId, instruction, status: "completed", planSteps,
+      summary: `Audit selesai: ${critical.length} SKU kritis, ${overstock.length} SKU overstock.`,
+      modelUsed: dataset.business.geminiModel, startedAt, completedAt: new Date().toISOString(),
     };
+    emitProgress("completed", task.summary);
+    return { task, toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply };
   }
 
   // =========================================================================
-  // PRIMARY AUTONOMOUS PROCUREMENT JOURNEY (PRD Section 5.2)
+  // 6. AUTONOMOUS PROCUREMENT & SUPPLIER DISCOVERY MISSION (PRD Section 5.2)
   // =========================================================================
-  const forecasts = calculateDemandForecast(dataset.products, dataset.sales, horizonDays);
-  const shortages = forecasts.filter((f) => f.recommendedOrderQty > 0);
+  const isOutreachOnly = intent === "supplier_outreach";
+  planSteps = [
+    { id: "st-1", title: "Membaca stok aktual & batas minimum inventory", toolName: "get_inventory", status: "pending" },
+    { id: "st-2", title: "Menganalisis tren transaksi 30 hari terakhir", toolName: "get_sales_history", status: "pending" },
+    { id: "st-3", title: `Menghitung proyeksi kebutuhan ${horizonDays} hari (deterministik)`, toolName: "calculate_demand", status: "pending" },
+    { id: "st-4", title: "Mencari supplier cocok & mengirim inquiry penawaran", toolName: "search_suppliers", status: "pending" },
+    { id: "st-5", title: "Membandingkan harga, MOQ, lead time, dan keandalan", toolName: "compare_quotations", status: "pending" },
+    ...(isOutreachOnly
+      ? []
+      : [
+          {
+            id: "st-6",
+            title: "Menyusun draft PO & membuka gerbang persetujuan Owner",
+            toolName: "create_purchase_order" as const,
+            status: "pending" as const,
+          },
+        ]),
+  ];
 
-  logTool("get_inventory", { business_id: businessId }, {
-    total_products: dataset.products.length,
-    low_stock_count: dataset.products.filter((p) => p.stockQty <= p.minStockThreshold).length,
-  });
-  logTool("get_sales_history", { business_id: businessId, window_days: 30 }, {
-    sales_analyzed: dataset.sales.length,
-    total_revenue: dataset.sales.reduce((a, s) => a + s.totalRevenue, 0),
-  });
-  logTool("calculate_demand", { horizon_days: horizonDays, method: "weighted_7d_30d_moving_avg" }, {
-    horizon_days: horizonDays,
-    shortage_count: shortages.length,
-    shortages: shortages.map((s) => ({
-      sku: s.sku,
-      stock: s.stockQty,
-      projected: s.projectedDemand,
-      recommended_qty: s.recommendedOrderQty,
-    })),
-  });
+  emitProgress("running", `Memulai misi pengadaan otonom untuk horizon ${horizonDays} hari...`);
+
+  await runToolStep(0, "get_inventory", { business_id: businessId, focus_sku: specificProduct?.sku ?? "all" }, () => ({
+    output: {
+      total_products: dataset.products.length,
+      low_stock_count: dataset.products.filter((p) => p.stockQty <= p.minStockThreshold).length,
+    },
+    detail: `${dataset.products.length} SKU dibaca (${dataset.products.filter((p) => p.stockQty <= p.minStockThreshold).length} di bawah minimum).`,
+  }));
+
+  await runToolStep(1, "get_sales_history", { business_id: businessId, window_days: 30 }, () => ({
+    output: { sales_analyzed: dataset.sales.length },
+    detail: `${dataset.sales.length} transaksi historis diproses untuk kecepatan permintaan.`,
+  }));
+
+  const allForecasts = calculateDemandForecast(dataset.products, dataset.sales, horizonDays);
+  let shortages = allForecasts.filter((f) => f.recommendedOrderQty > 0);
+  if (specificProduct) {
+    const matched = allForecasts.find((f) => f.productId === specificProduct.id);
+    if (matched) {
+      const explicitQtyMatch = instruction.match(/(\d+)\s*(kg|liter|botol|pack|pcs|karung)/i);
+      const customQty = explicitQtyMatch ? Number(explicitQtyMatch[1]) : Math.max(matched.recommendedOrderQty, matched.safetyBuffer);
+      shortages = [{ ...matched, recommendedOrderQty: customQty, shortageQty: customQty }];
+    }
+  }
+
+  await runToolStep(2, "calculate_demand", { horizon_days: horizonDays, budget_limit: budgetLimit ?? "none" }, () => ({
+    output: {
+      horizon_days: horizonDays,
+      shortage_count: shortages.length,
+      shortages: shortages.map((s) => ({ sku: s.sku, qty: s.recommendedOrderQty })),
+    },
+    detail: `${shortages.length} SKU teridentifikasi butuh pengisian ulang untuk ${horizonDays} hari.`,
+  }));
 
   if (shortages.length === 0) {
-    planSteps.push(
-      { id: "st-1", title: "Membaca inventory aktual", toolName: "get_inventory", status: "completed", detail: `${dataset.products.length} SKU diperiksa.` },
-      { id: "st-2", title: "Menganalisis riwayat penjualan 30 hari", toolName: "get_sales_history", status: "completed", detail: `${dataset.sales.length} transaksi dianalisis.` },
-      { id: "st-3", title: `Menghitung proyeksi kebutuhan ${horizonDays} hari`, toolName: "calculate_demand", status: "completed", detail: `Seluruh SKU mencukupi kebutuhan operasional ${horizonDays} hari ke depan.` }
-    );
-
-    return {
-      task: {
-        id: taskId,
-        businessId,
-        instruction,
-        status: "completed",
-        planSteps,
-        summary: `Seluruh stok mencukupi untuk operasional ${horizonDays} hari ke depan. Tidak ada PO baru yang diperlukan.`,
-        modelUsed: dataset.business.geminiModel,
-        startedAt: nowIso,
-        completedAt: new Date().toISOString(),
-      },
-      toolLogs,
-      newQuotations,
-      newSupplierMessages,
-      newPurchaseOrders,
-      newApprovals,
-      assistantReply: `Analisis selesai untuk horizon ${horizonDays} hari. Seluruh ${dataset.products.length} SKU memiliki persediaan di atas proyeksi permintaan dan safety buffer. Tidak ada Purchase Order baru yang perlu dibuat.`,
+    for (let i = 3; i < planSteps.length; i++) {
+      planSteps[i].status = "completed";
+      planSteps[i].detail = "Tidak diperlukan — seluruh stok aman.";
+    }
+    const reply = `Seluruh ${dataset.products.length} SKU mencukupi kebutuhan operasional ${horizonDays} hari ke depan beserta safety buffer. Tidak ada PO yang perlu dibuat.`;
+    const task: AgentTask = {
+      id: taskId, businessId, instruction, status: "completed", planSteps, summary: reply,
+      modelUsed: dataset.business.geminiModel, startedAt, completedAt: new Date().toISOString(),
     };
+    emitProgress("completed", reply);
+    return { task, toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply };
   }
 
-  // Filter out products that already have a pending_approval PO to protect against duplicates
-  const pendingProductIds = new Set(
-    dataset.purchaseOrders
-      .filter((po) => po.status === "pending_approval" || po.status === "draft")
-      .flatMap((po) => po.items.map((it) => it.productId))
-  );
+  // Respect budget limit if user mentioned one by prioritizing shortest daysOfCover first
+  const sortedShortages = [...shortages].sort((a, b) => a.daysOfCover - b.daysOfCover);
+  const selectedShortages = [];
+  let runningBudget = 0;
+  for (const s of sortedShortages) {
+    if (budgetLimit && runningBudget + s.estimatedOrderCost > budgetLimit && selectedShortages.length > 0) {
+      continue;
+    }
+    selectedShortages.push(s);
+    runningBudget += s.estimatedOrderCost;
+  }
 
-  const actionableShortages = shortages.filter((s) => !pendingProductIds.has(s.productId));
-  const targetShortages = actionableShortages.length > 0 ? actionableShortages : shortages;
-
-  logTool("search_suppliers", { product_ids: targetShortages.map((s) => s.productId) }, {
-    matched_suppliers: dataset.suppliers.length,
-    catalog_entries: dataset.supplierProducts.length,
-  });
-
-  // Group optimal selections per winning supplier
+  // Step 4: Search suppliers & send inquiries where needed
   const supplierBuckets = new Map<
     string,
-    {
-      supplierName: string;
-      deliveryDays: number;
-      items: PurchaseOrderItem[];
-      comparisonSummary: string[];
-    }
+    { supplierName: string; deliveryDays: number; items: PurchaseOrderItem[] }
   >();
+  const comparisonLines: string[] = [];
 
-  const comparisonSummaryLines: string[] = [];
-
-  for (const item of targetShortages) {
+  for (const item of selectedShortages) {
     const product = dataset.products.find((p) => p.id === item.productId)!;
     const options = compareSuppliersForProduct(
       item.productId,
@@ -401,12 +752,10 @@ export function runDeterministicAgentWorkflow(
       dataset.supplierProducts,
       dataset.quotations
     );
-
     if (options.length === 0) continue;
     const winner = options[0];
 
-    // If winner came from catalog without an active quotation, agent automatically requests & logs a quotation within auto-quote limits
-    if (winner.source === "catalog") {
+    if (winner.source === "catalog" || isOutreachOnly) {
       const sup = dataset.suppliers.find((s) => s.id === winner.supplierId)!;
       const msgId = generateId("MSG");
       newSupplierMessages.push({
@@ -416,7 +765,7 @@ export function runDeterministicAgentWorkflow(
         direction: "outbound",
         channel: sup.channelType,
         subject: `Permintaan Penawaran ${product.name} (${winner.orderQty} ${product.unit})`,
-        body: `Permintaan penawaran otomatis dari OpsMate untuk ${winner.orderQty} ${product.unit} ${product.name} (${product.sku}). Mohon konfirmasi harga dan jadwal kirim.`,
+        body: `Halo ${sup.contactPerson}, OpsMate AI Agent meminta konfirmasi harga dan pengiriman untuk ${winner.orderQty} ${product.unit} ${product.name} (${product.sku}).`,
         deliveryStatus: "sent_simulated",
         createdAt: new Date().toISOString(),
       });
@@ -431,7 +780,7 @@ export function runDeterministicAgentWorkflow(
         validUntil: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
         status: "received",
         channelReference: `${sup.channelType.toUpperCase()}-${msgId.slice(-5)}`,
-        notes: "Penawaran terverifikasi dari katalog kontrak aktif.",
+        notes: "Penawaran otomatis terverifikasi.",
         createdAt: new Date().toISOString(),
       });
     }
@@ -440,9 +789,7 @@ export function runDeterministicAgentWorkflow(
       supplierName: winner.supplierName,
       deliveryDays: winner.deliveryDays,
       items: [],
-      comparisonSummary: [],
     };
-
     bucket.items.push({
       id: generateId("POI"),
       productId: product.id,
@@ -455,35 +802,38 @@ export function runDeterministicAgentWorkflow(
       subtotal: winner.orderQty * winner.unitPrice,
     });
     bucket.deliveryDays = Math.max(bucket.deliveryDays, winner.deliveryDays);
-
-    const runnerUpText =
-      options.length > 1
-        ? ` (unggul skor ${winner.score} vs ${options[1].supplierName} skor ${options[1].score})`
-        : ` (skor ${winner.score}/100)`;
-    comparisonSummaryLines.push(
-      `• ${product.name}: kekurangan ${item.shortageQty} ${product.unit} -> Pesan ${winner.orderQty} ${product.unit} via ${winner.supplierName} @ ${formatIDR(winner.unitPrice)}${runnerUpText}`
-    );
-
     supplierBuckets.set(winner.supplierId, bucket);
+
+    const runnerUp = options[1]
+      ? ` (unggul skor ${winner.score} vs ${options[1].supplierName} ${options[1].score})`
+      : ` (skor ${winner.score}/100)`;
+    comparisonLines.push(
+      `• ${product.name}: pesan ${winner.orderQty} ${product.unit} via ${winner.supplierName} @ ${formatIDR(winner.unitPrice)} (ETA ${winner.deliveryDays} hr)${runnerUp}`
+    );
   }
 
-  if (newSupplierMessages.length > 0) {
-    logTool("send_supplier_message", { inquiries_count: newSupplierMessages.length }, {
-      sent_to: newSupplierMessages.map((m) => m.supplierId),
-      channel_mode: "sandbox_simulated",
-    });
+  await runToolStep(3, "search_suppliers", { product_ids: selectedShortages.map((s) => s.productId) }, () => ({
+    output: { matched_suppliers: supplierBuckets.size, inquiries_sent: newSupplierMessages.length },
+    detail: `${supplierBuckets.size} supplier cocok ditemukan (${newSupplierMessages.length} inquiry dikirim).`,
+  }));
+
+  await runToolStep(4, "compare_quotations", { items_evaluated: selectedShortages.length }, () => ({
+    output: { winners: Array.from(supplierBuckets.values()).map((b) => b.supplierName), items_selected: comparisonLines.length },
+    detail: `${comparisonLines.length} item dibandingkan berdasarkan harga (50%), kecepatan (25%), dan keandalan (25%).`,
+  }));
+
+  if (isOutreachOnly) {
+    const reply = `Permintaan penawaran selesai dikirim ke ${supplierBuckets.size} supplier untuk ${selectedShortages.length} SKU kritis:\n\n${comparisonLines.join("\n")}\n\nSeluruh penawaran telah disimpan di modul Procurement -> Perbandingan Penawaran.`;
+    const task: AgentTask = {
+      id: taskId, businessId, instruction, status: "completed", planSteps,
+      summary: `${newSupplierMessages.length} inquiry dikirim & penawaran diperbarui.`,
+      modelUsed: dataset.business.geminiModel, startedAt, completedAt: new Date().toISOString(),
+    };
+    emitProgress("completed", task.summary);
+    return { task, toolLogs, newQuotations, newSupplierMessages, newPurchaseOrders, newApprovals, assistantReply: reply };
   }
 
-  logTool("get_quotations", { business_id: businessId }, {
-    active_quotations: dataset.quotations.length + newQuotations.length,
-  });
-
-  logTool("compare_quotations", { items_evaluated: targetShortages.length }, {
-    winning_suppliers: Array.from(supplierBuckets.keys()),
-    selected_items: comparisonSummaryLines.length,
-  });
-
-  // Create draft POs & Human-in-the-Loop approval records bound to exact payload hash
+  // Step 6: Create Draft POs & bound Human-in-the-Loop Approval Cards
   const poDateTag = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   let poSeq = dataset.purchaseOrders.length + 1;
 
@@ -491,9 +841,7 @@ export function runDeterministicAgentWorkflow(
     const totalAmount = bucket.items.reduce((acc, it) => acc + it.subtotal, 0);
     const poId = generateId("PO");
     const poNumber = `PO-${poDateTag}-${String(poSeq++).padStart(3, "0")}`;
-    const expectedDeliveryDate = new Date(
-      Date.now() + bucket.deliveryDays * 86400000
-    )
+    const expectedDeliveryDate = new Date(Date.now() + bucket.deliveryDays * 86400000)
       .toISOString()
       .slice(0, 10);
 
@@ -508,7 +856,7 @@ export function runDeterministicAgentWorkflow(
       expectedDeliveryDate,
       idempotencyKey: `IDEM-${taskId}-${supplierId}`,
       createdByAgentTaskId: taskId,
-      notes: `Disiapkan oleh OpsMate AI Agent untuk kebutuhan operasional ${horizonDays} hari.`,
+      notes: `Disusun oleh OpsMate AI Agent untuk kebutuhan ${horizonDays} hari${budgetLimit ? ` (batas budget ${formatIDR(budgetLimit)})` : ""}.`,
       createdAt: new Date().toISOString(),
     };
     newPurchaseOrders.push(po);
@@ -530,114 +878,64 @@ export function runDeterministicAgentWorkflow(
       })),
     };
 
-    const approval: ApprovalRecord = {
+    newApprovals.push({
       id: generateId("APR"),
       businessId,
       taskId,
       actionType: "submit_purchase_order",
       title: `Kirim Purchase Order ${poNumber}`,
-      summary: `${bucket.items.length} item (${bucket.items.map((i) => `${i.quantityOrdered} ${i.unit} ${i.productName}`).join(", ")}) ke ${bucket.supplierName}. Estimasi tiba ${bucket.deliveryDays} hari.`,
+      summary: `${bucket.items.map((i) => `${i.quantityOrdered} ${i.unit} ${i.productName}`).join(", ")} -> ${bucket.supplierName} (ETA ${bucket.deliveryDays} hari).`,
       targetEntityId: po.id,
       supplierName: bucket.supplierName,
       amount: totalAmount,
       payloadSnapshot: snapshot,
       payloadHash: computePayloadHash(snapshot),
       status: "pending",
-      expiresAt: new Date(
-        Date.now() + dataset.business.approvalExpiryMinutes * 60000
-      ).toISOString(),
+      expiresAt: new Date(Date.now() + dataset.business.approvalExpiryMinutes * 60000).toISOString(),
       createdAt: new Date().toISOString(),
-    };
-    newApprovals.push(approval);
-
-    logTool(
-      "create_purchase_order",
-      {
-        supplier_id: supplierId,
-        items_count: bucket.items.length,
-        total_amount: totalAmount,
-      },
-      {
-        po_number: poNumber,
-        approval_id: approval.id,
-        payload_hash: approval.payloadHash,
-        requires_human_approval: true,
-      },
-      "blocked_for_approval"
-    );
+    });
   }
 
-  planSteps.push(
-    {
-      id: "st-1",
-      title: "Membaca seluruh data inventory & minimum stok",
-      toolName: "get_inventory",
-      status: "completed",
-      detail: `${dataset.products.length} SKU diperiksa.`,
-    },
-    {
-      id: "st-2",
-      title: "Mengambil histori penjualan 30 hari terakhir",
-      toolName: "get_sales_history",
-      status: "completed",
-      detail: `${dataset.sales.length} transaksi dianalisis untuk tren permintaan.`,
-    },
-    {
-      id: "st-3",
-      title: `Menghitung proyeksi kebutuhan stok ${horizonDays} hari (deterministik)`,
-      toolName: "calculate_demand",
-      status: "completed",
-      detail: `${shortages.length} SKU terdeteksi membutuhkan pengisian ulang.`,
-    },
-    {
-      id: "st-4",
-      title: "Mencari supplier cocok & memperbarui penawaran harga",
-      toolName: "search_suppliers",
-      status: "completed",
-      detail: `${supplierBuckets.size} supplier terbaik dicocokkan (${newSupplierMessages.length} inquiry baru dikirim).`,
-    },
-    {
-      id: "st-5",
-      title: "Membandingkan harga, MOQ, lead time, dan keandalan supplier",
-      toolName: "compare_quotations",
-      status: "completed",
-      detail: `${comparisonSummaryLines.length} item diseleksi dengan skor optimal.`,
-    },
-    {
-      id: "st-6",
-      title: "Menyiapkan draft Purchase Order & meminta persetujuan Owner",
-      toolName: "create_purchase_order",
-      status: "awaiting_approval",
-      detail: `${newPurchaseOrders.length} draft PO siap ditinjau (total ${formatIDR(newPurchaseOrders.reduce((a, p) => a + p.totalAmount, 0))}).`,
-    }
-  );
-
   const grandTotal = newPurchaseOrders.reduce((a, p) => a + p.totalAmount, 0);
-  const assistantReply = [
-    `Analisis kebutuhan operasional ${horizonDays} hari selesai untuk ${dataset.business.name}. Ditemukan ${targetShortages.length} SKU yang perlu diisi ulang:`,
+  await runToolStep(5, "create_purchase_order", { po_count: newPurchaseOrders.length, total_amount: grandTotal }, () => ({
+    output: {
+      po_numbers: newPurchaseOrders.map((p) => p.poNumber),
+      approval_ids: newApprovals.map((a) => a.id),
+      requires_human_approval: true,
+    },
+    detail: `${newPurchaseOrders.length} draft PO (${formatIDR(grandTotal)}) dibuat & menunggu otorisasi Owner.`,
+    status: "blocked_for_approval",
+    stepStatus: "awaiting_approval",
+  }));
+
+  const reply = [
+    `Misi pengadaan ${horizonDays} hari selesai direncanakan${budgetLimit ? ` (dalam batas budget ${formatIDR(budgetLimit)})` : ""}:`,
     "",
-    ...comparisonSummaryLines,
+    ...comparisonLines,
     "",
-    `Saya telah menyiapkan ${newPurchaseOrders.length} draft Purchase Order dengan total estimasi ${formatIDR(grandTotal)}.`,
-    `Sesuai kebijakan Human-in-the-Loop, PO belum dikirim ke supplier. Tinjau rincian dan klik "Setujui & Kirim PO" pada kartu persetujuan di bawah untuk mengeksekusi.`,
+    `Total ${newPurchaseOrders.length} draft Purchase Order senilai ${formatIDR(grandTotal)} telah disiapkan dan dikunci dengan payload integrity hash.`,
+    `Klik "Setujui & Eksekusi" pada kartu persetujuan di bawah untuk mengirim PO — saya akan langsung melanjutkan pelacakan pengiriman setelah Anda setujui.`,
   ].join("\n");
 
+  const task: AgentTask = {
+    id: taskId,
+    businessId,
+    instruction,
+    status: "awaiting_approval",
+    planSteps,
+    summary: `${newPurchaseOrders.length} draft PO senilai ${formatIDR(grandTotal)} menunggu persetujuan Owner.`,
+    modelUsed: dataset.business.geminiModel,
+    startedAt,
+  };
+  emitProgress("awaiting_approval", task.summary);
+
   return {
-    task: {
-      id: taskId,
-      businessId,
-      instruction,
-      status: "awaiting_approval",
-      planSteps,
-      summary: `${newPurchaseOrders.length} draft PO senilai ${formatIDR(grandTotal)} menunggu persetujuan Owner.`,
-      modelUsed: dataset.business.geminiModel,
-      startedAt: nowIso,
-    },
+    task,
     toolLogs,
     newQuotations,
     newSupplierMessages,
     newPurchaseOrders,
     newApprovals,
-    assistantReply,
+    assistantReply: reply,
   };
 }

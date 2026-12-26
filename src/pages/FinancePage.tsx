@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
+  Bot,
   CheckCircle2,
   Download,
   Plus,
@@ -47,7 +48,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate, formatIDR, formatPercent } from "@/lib/utils";
 
 export function FinancePage() {
-  const { dataset, addExpense, recordPayment } = useOpsMate();
+  const { dataset, addExpense, recordPayment, delegateToAgent } = useOpsMate();
   const fin = useMemo(() => calculateFinancialSummary(dataset), [dataset]);
 
   const [expOpen, setExpOpen] = useState(false);
@@ -140,6 +141,17 @@ export function FinancePage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              delegateToAgent(
+                "Audit tagihan supplier yang belum dibayar dan siapkan pengajuan pembayaran dengan persetujuan Owner."
+              )
+            }
+          >
+            <Bot />
+            Audit & Bayar via Agent
+          </Button>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download />
             Ekspor CSV
