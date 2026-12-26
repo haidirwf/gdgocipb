@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+:root {
+  /* OpsMate Official Design System Tokens (from DESIGN.md) */
+  --canvas: #F8FAFC;
+  --surface: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container: #F1F5F9;
+  --surface-container-high: #E2E8F0;
+
+  --ink: #0B1C30;
+  --on-surface: #0B1C30;
+  --on-surface-variant: #505F76;
+  --outline: #8292AA;
+  --outline-variant: #E2E8F0;
+  --hairline: #E2E8F0;
+
+  --primary: #2563EB;
+  --on-primary: #FFFFFF;
+  --primary-container: #EEF0FF;
+  --on-primary-container: #002A78;
+
+  --secondary: #0D9488;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #B3FFF3;
+  --on-secondary-container: #003732;
+
+  --amber-due: #F59E0B;
+  --warning: #855300;
+  --on-warning: #FFFFFF;
+  --warning-container: #FFEEDE;
+  --on-warning-container: #472A00;
+
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #410002;
+
+  /* shadcn/ui semantic bindings */
+  --background: var(--surface);
+  --foreground: var(--on-surface);
+  --card: var(--surface-card);
+  --card-foreground: var(--on-surface);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--on-surface);
+  --primary-foreground: var(--on-primary);
+  --secondary-foreground: var(--on-secondary);
+  --muted: var(--surface-container);
+  --muted-foreground: var(--on-surface-variant);
+  --accent: var(--primary-container);
+  --accent-foreground: var(--on-primary-container);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --border: var(--outline-variant);
+  --input: var(--outline-variant);
+  --ring: var(--primary);
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --font-display: "Mulish", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    border-color: var(--outline-variant);
+  }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface);
+    color: var(--on-surface);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--on-surface);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-surface {
+  background-color: var(--surface-card);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(11, 28, 48, 0.04), 0 4px 12px rgba(11, 28, 48, 0.03);
+}
+
+.motion-state {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+
+.motion-surface {
+  animation: surface-enter 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

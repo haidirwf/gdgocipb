@@ -1,0 +1,224 @@
+import React, { useState } from "react";
+import { Bot, Building2, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
+import { useOpsMate } from "@/context/OpsMateContext";
+import type { BusinessSegment } from "@/types/opsmate";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input, Label, SelectNative } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export function AuthPage() {
+  const { loginDemo, registerWorkspace } = useOpsMate();
+  const [loginEmail, setLoginEmail] = useState("raka@kopinusantara.id");
+  const [loginName, setLoginName] = useState("Raka Pratama");
+
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [bizName, setBizName] = useState("");
+  const [segment, setSegment] = useState<BusinessSegment>("fnb");
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    loginDemo(loginEmail, loginName);
+  };
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regName.trim() || !regEmail.trim() || !bizName.trim()) return;
+    registerWorkspace({
+      fullName: regName.trim(),
+      email: regEmail.trim(),
+      businessName: bizName.trim(),
+      segment,
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--surface)] flex flex-col lg:flex-row">
+      {/* Left Value Proposition Column */}
+      <div className="flex-1 flex flex-col justify-between p-8 lg:p-14 border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] bg-[var(--surface-card)]">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-[12px] bg-[var(--primary)] text-white">
+            <Bot className="size-6" />
+          </div>
+          <div>
+            <p className="font-display text-[20px] font-extrabold tracking-[-0.02em]">
+              OpsMate
+            </p>
+            <p className="text-[12px] text-[var(--on-surface-variant)]">
+              Your AI Business Operations Assistant
+            </p>
+          </div>
+        </div>
+
+        <div className="my-10 max-w-xl flex flex-col gap-5">
+          <h1 className="font-display text-[32px] lg:text-[36px] font-bold leading-[40px] tracking-[-0.5px] text-[var(--on-surface)]">
+            Jangan hanya mengelola bisnis. Biarkan AI Agent membantu menjalankannya.
+          </h1>
+          <p className="text-[15px] leading-6 text-[var(--on-surface-variant)]">
+            Satu platform operasional terintegrasi untuk UMKM berbasis persediaan:
+            kelola inventory, transaksi penjualan, pengadaan supplier otomatis,
+            analisis keuangan deterministik, dan persetujuan Human-in-the-Loop.
+          </p>
+
+          <div className="grid sm:grid-cols-2 gap-3 mt-2">
+            {[
+              {
+                title: "Forecasting Deterministik",
+                desc: "Proyeksi stok & reorder berbasis histori penjualan nyata, bukan tebakan.",
+              },
+              {
+                title: "Pengadaan Otonom",
+                desc: "Cari supplier, bandingkan penawaran, dan susun draft PO secara otomatis.",
+              },
+              {
+                title: "Human-in-the-Loop",
+                desc: "Kirim PO, pembayaran, dan koreksi besar wajib otorisasi Owner.",
+              },
+              {
+                title: "Isolasi Multi-Tenant RLS",
+                desc: "Setiap bisnis terisolasi penuh dengan audit trail per tool call.",
+              },
+            ].map((feat) => (
+              <div
+                key={feat.title}
+                className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface)] p-4 flex flex-col gap-1"
+              >
+                <div className="flex items-center gap-2 text-[13px] font-bold text-[var(--on-surface)]">
+                  <CheckCircle2 className="size-4 text-[var(--secondary)] shrink-0" />
+                  {feat.title}
+                </div>
+                <p className="text-[12px] text-[var(--on-surface-variant)]">
+                  {feat.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--on-surface-variant)]">
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="size-4 text-[var(--primary)]" />
+            Row Level Security (PostgreSQL)
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Lock className="size-4 text-[var(--secondary)]" />
+            Payload-Bound Approval Hash
+          </span>
+        </div>
+      </div>
+
+      {/* Right Auth Card Column */}
+      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Masuk ke Workspace OpsMate</CardTitle>
+            <CardDescription>
+              Akses akun bisnis Anda atau buat workspace UMKM baru dalam hitungan detik.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="login">
+              <TabsList className="w-full grid grid-cols-2">
+                <TabsTrigger value="login">Masuk</TabsTrigger>
+                <TabsTrigger value="register">Daftar Bisnis Baru</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="login">
+                <form onSubmit={handleLogin} className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="login-name">Nama Pengguna</Label>
+                    <Input
+                      id="login-name"
+                      value={loginName}
+                      onChange={(e) => setLoginName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="login-email">Email Bisnis</Label>
+                    <Input
+                      id="login-email"
+                      type="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Button type="submit" size="lg" className="w-full">
+                    Masuk ke Dashboard
+                  </Button>
+                  <p className="text-[12px] text-[var(--on-surface-variant)] text-center">
+                    Tersedia 2 workspace demo terisolasi (Kopi & Roastery Nusantara dan Toko Sembako Maju).
+                  </p>
+                </form>
+              </TabsContent>
+
+              <TabsContent value="register">
+                <form onSubmit={handleRegister} className="flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="reg-name">Nama Pemilik (Owner)</Label>
+                    <Input
+                      id="reg-name"
+                      placeholder="Contoh: Dimas Wijaya"
+                      value={regName}
+                      onChange={(e) => setRegName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="reg-email">Email</Label>
+                    <Input
+                      id="reg-email"
+                      type="email"
+                      placeholder="dimas@bisnisanda.id"
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="biz-name">Nama Bisnis</Label>
+                    <Input
+                      id="biz-name"
+                      placeholder="Contoh: Kedai Roti Nusantara"
+                      value={bizName}
+                      onChange={(e) => setBizName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="biz-segment">Segmen UMKM</Label>
+                    <SelectNative
+                      id="biz-segment"
+                      value={segment}
+                      onChange={(e) =>
+                        setSegment(e.target.value as BusinessSegment)
+                      }
+                    >
+                      <option value="fnb">Food & Beverage (F&B)</option>
+                      <option value="retail">Retail Store</option>
+                      <option value="distributor">Small Distributor</option>
+                      <option value="raw_material">Raw Material Supplier</option>
+                      <option value="manufacturer">Small-Scale Manufacturer</option>
+                    </SelectNative>
+                  </div>
+                  <Button type="submit" size="lg" className="w-full mt-1">
+                    <Building2 />
+                    Buat Workspace Bisnis
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,25 @@
+project_id = "opsmate"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+
+[functions.opsmate-agent]
+verify_jwt = true
+
+[functions.execute-approval]
+verify_jwt = true
+
+[functions.supplier-webhook]
+verify_jwt = false
