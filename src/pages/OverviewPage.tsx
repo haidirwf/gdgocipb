@@ -14,7 +14,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -54,6 +53,17 @@ export function OverviewPage() {
     () => buildDailySalesSeries(dataset.sales, 14),
     [dataset.sales]
   );
+  const periodSummary = useMemo(() => {
+    const rev = salesSeries.reduce((a, d) => a + d.revenue, 0);
+    const prof = salesSeries.reduce((a, d) => a + d.profit, 0);
+    const orders = salesSeries.reduce((a, d) => a + d.orders, 0);
+    return {
+      revenue: rev,
+      profit: prof,
+      avgDaily: salesSeries.length > 0 ? rev / salesSeries.length : 0,
+      orders,
+    };
+  }, [salesSeries]);
   const topProducts = useMemo(
     () => calculateProductPerformance(dataset.products, dataset.sales).slice(0, 5),
     [dataset.products, dataset.sales]
@@ -166,50 +176,105 @@ export function OverviewPage() {
       </div>
 
       {/* Main Chart + AI Business Insights */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <Card className="xl:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-stretch">
+        <Card className="xl:col-span-2 flex flex-col">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
             <div>
               <CardTitle>Performa Penjualan (14 Hari Terakhir)</CardTitle>
-              <CardDescription>
-                Perbandingan pendapatan harian dan laba kotor aktual dari transaksi terverifikasi.
+              <CardDescription className="mt-0.5">
+                Pendapatan harian dan laba kotor aktual dari transaksi terverifikasi.
               </CardDescription>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveSection("sales")}
-            >
-              Lihat Penjualan
-              <ArrowRight />
-            </Button>
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="hidden sm:flex items-center gap-3 text-[12px] font-medium text-[var(--on-surface-variant)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[#2563EB]" />
+                  Pendapatan
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[#0D9488]" />
+                  Laba Kotor
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setActiveSection("sales")}
+              >
+                Lihat Penjualan
+                <ArrowRight />
+              </Button>
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="h-[280px] w-full">
+
+          <CardContent className="flex-1 flex flex-col gap-4">
+            {/* Compact 14-Day Summary Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-3">
+              <div>
+                <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">
+                  Pendapatan 14 Hari
+                </p>
+                <p className="mt-0.5 font-mono-data text-[16px] font-bold text-[var(--on-surface)]">
+                  {formatIDR(periodSummary.revenue)}
+                </p>
+              </div>
+              <div className="sm:border-l sm:border-[var(--outline-variant)] sm:pl-4">
+                <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">
+                  Laba Kotor 14 Hari
+                </p>
+                <p className="mt-0.5 font-mono-data text-[16px] font-bold text-[var(--secondary)]">
+                  {formatIDR(periodSummary.profit)}
+                </p>
+              </div>
+              <div className="sm:border-l sm:border-[var(--outline-variant)] sm:pl-4">
+                <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">
+                  Rata-Rata / Hari ({periodSummary.orders} order)
+                </p>
+                <p className="mt-0.5 font-mono-data text-[16px] font-bold text-[var(--primary)]">
+                  {formatIDR(periodSummary.avgDaily)}
+                </p>
+              </div>
+            </div>
+
+            {/* Chart Area Filling Full Card Frame */}
+            <div className="flex-1 min-h-[280px] w-full rounded-[10px] border border-[var(--outline-variant)]/70 bg-[var(--surface-card)] pt-4 pr-3 pb-2 pl-1">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={salesSeries}
-                  margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
+                  margin={{ top: 6, right: 12, left: 4, bottom: 4 }}
                 >
                   <defs>
                     <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.18} />
+                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0.01} />
                     </linearGradient>
                     <linearGradient id="profGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0D9488" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#0D9488" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#0D9488" stopOpacity={0.18} />
+                      <stop offset="95%" stopColor="#0D9488" stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="3 3"
+                    stroke="#E2E8F0"
+                  />
                   <XAxis
                     dataKey="label"
+                    interval={1}
+                    padding={{ left: 8, right: 8 }}
                     tick={{ fontSize: 11, fill: "#505F76" }}
                     axisLine={{ stroke: "#E2E8F0" }}
                     tickLine={false}
+                    dy={6}
                   />
                   <YAxis
-                    tickFormatter={(v: number) => `${Math.round(v / 1000000)}jt`}
+                    tickFormatter={(v: number) =>
+                      v >= 1000000
+                        ? `${(v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1)}jt`
+                        : v >= 1000
+                          ? `${Math.round(v / 1000)}rb`
+                          : `${v}`
+                    }
                     tick={{ fontSize: 11, fill: "#505F76" }}
                     axisLine={false}
                     tickLine={false}
@@ -218,26 +283,24 @@ export function OverviewPage() {
                   <Tooltip
                     formatter={(val: number, name: string) => [
                       formatIDR(val),
-                      name === "revenue" ? "Pendapatan" : "Laba Kotor",
+                      name === "revenue" || name === "Pendapatan"
+                        ? "Pendapatan"
+                        : "Laba Kotor",
                     ]}
                     contentStyle={{
                       borderRadius: "10px",
                       border: "1px solid #E2E8F0",
+                      boxShadow: "0 4px 12px rgba(11, 28, 48, 0.08)",
                       fontSize: "12px",
                     }}
-                  />
-                  <Legend
-                    verticalAlign="top"
-                    align="right"
-                    iconType="circle"
-                    wrapperStyle={{ fontSize: "12px", paddingBottom: "10px" }}
                   />
                   <Area
                     type="monotone"
                     dataKey="revenue"
                     name="Pendapatan"
                     stroke="#2563EB"
-                    strokeWidth={2}
+                    strokeWidth={2.25}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: "#FFFFFF" }}
                     fill="url(#revGrad)"
                   />
                   <Area
@@ -245,7 +308,8 @@ export function OverviewPage() {
                     dataKey="profit"
                     name="Laba Kotor"
                     stroke="#0D9488"
-                    strokeWidth={2}
+                    strokeWidth={2.25}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: "#FFFFFF" }}
                     fill="url(#profGrad)"
                   />
                 </AreaChart>
@@ -254,13 +318,13 @@ export function OverviewPage() {
           </CardContent>
         </Card>
 
-        {/* AI Business Insights & Task Status */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
+        {/* AI Business Insights */}
+        <Card className="flex flex-col">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
             <div>
               <CardTitle>Insight Operasional</CardTitle>
-              <CardDescription>
-                Dihitung secara deterministik dari data inventory & kas.
+              <CardDescription className="mt-0.5">
+                Dihitung deterministik dari stok & kas.
               </CardDescription>
             </div>
             <Button
@@ -272,14 +336,14 @@ export function OverviewPage() {
               Agent
             </Button>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          <CardContent className="flex-1 flex flex-col gap-2.5">
             {insights.map((ins) => (
               <div
                 key={ins.id}
-                className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-3.5 flex flex-col gap-1.5"
+                className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-3 flex flex-col gap-1"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-bold text-[var(--on-surface)]">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[13px] font-semibold leading-snug text-[var(--on-surface)]">
                     {ins.title}
                   </span>
                   <Badge
@@ -292,7 +356,7 @@ export function OverviewPage() {
                             ? "success"
                             : "default"
                     }
-                    className="font-mono-data"
+                    className="font-mono-data shrink-0"
                   >
                     {ins.metricLabel}
                   </Badge>
