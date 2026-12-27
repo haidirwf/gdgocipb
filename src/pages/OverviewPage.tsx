@@ -14,6 +14,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -83,34 +84,45 @@ export function OverviewPage() {
       tone: "primary" as const,
     },
     {
-      label: "Estimasi Laba Bersih",
+      label: "Laba Bersih",
       value: formatIDR(financial.estimatedNetProfit),
       sub: `Net Margin ${formatPercent(financial.netMarginPct)}`,
       icon: Wallet,
       tone: financial.estimatedNetProfit >= 0 ? ("success" as const) : ("error" as const),
     },
     {
-      label: "Valuasi Inventory",
+      label: "Nilai Inventory",
       value: formatIDR(financial.inventoryValue),
       sub: `${dataset.products.length} SKU aktif`,
       icon: Package,
       tone: "primary" as const,
     },
     {
-      label: "Stok Rendah / Kritis",
+      label: "Stok Kritis",
       value: `${lowStockCount} SKU`,
       sub: lowStockCount > 0 ? "Perlu pengisian ulang" : "Seluruh stok aman",
       icon: AlertTriangle,
       tone: lowStockCount > 0 ? ("error" as const) : ("success" as const),
     },
     {
-      label: "Purchase Order Aktif",
+      label: "PO Aktif",
       value: `${pendingPOs.length} PO`,
       sub: `${pendingApprovals.length} menunggu persetujuan`,
       icon: ClipboardList,
       tone: pendingApprovals.length > 0 ? ("warning" as const) : ("success" as const),
     },
   ];
+
+  const poStatusLabel: Record<string, string> = {
+    draft: "Draft",
+    pending_approval: "Menunggu Persetujuan",
+    approved: "Disetujui",
+    submitted: "Terkirim",
+    partially_received: "Diterima Sebagian",
+    received: "Diterima",
+    cancelled: "Dibatalkan",
+    delivery_failed: "Gagal Kirim",
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,22 +140,22 @@ export function OverviewPage() {
                   : "bg-[var(--primary-container)] text-[var(--primary)]";
           return (
             <Card key={kpi.label}>
-              <CardContent className="p-5 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+              <CardContent className="p-4 flex flex-col justify-between gap-3 h-full">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap truncate">
                     {kpi.label}
                   </span>
                   <div
-                    className={`flex size-8 items-center justify-center rounded-[8px] ${iconBoxClass}`}
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-[8px] ${iconBoxClass}`}
                   >
-                    <Icon className="size-4" />
+                    <Icon className="size-3.5" />
                   </div>
                 </div>
                 <div>
-                  <p className="font-mono-data text-[20px] font-bold tracking-tight text-[var(--on-surface)]">
+                  <p className="font-mono-data text-[20px] font-bold tracking-tight text-[var(--on-surface)] whitespace-nowrap">
                     {kpi.value}
                   </p>
-                  <p className="mt-0.5 text-[12px] text-[var(--on-surface-variant)]">
+                  <p className="mt-1 text-[12px] text-[var(--on-surface-variant)] truncate">
                     {kpi.sub}
                   </p>
                 </div>
@@ -214,9 +226,16 @@ export function OverviewPage() {
                       fontSize: "12px",
                     }}
                   />
+                  <Legend
+                    verticalAlign="top"
+                    align="right"
+                    iconType="circle"
+                    wrapperStyle={{ fontSize: "12px", paddingBottom: "10px" }}
+                  />
                   <Area
                     type="monotone"
                     dataKey="revenue"
+                    name="Pendapatan"
                     stroke="#2563EB"
                     strokeWidth={2}
                     fill="url(#revGrad)"
@@ -224,6 +243,7 @@ export function OverviewPage() {
                   <Area
                     type="monotone"
                     dataKey="profit"
+                    name="Laba Kotor"
                     stroke="#0D9488"
                     strokeWidth={2}
                     fill="url(#profGrad)"
@@ -286,8 +306,8 @@ export function OverviewPage() {
         </Card>
       </div>
 
-      {/* Bottom 3 Panels: Top Products, Recent Transactions, Procurement & AI Status */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      {/* Bottom Spacious 2-Column Data Tables */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Top-Selling Products */}
         <Card>
           <CardHeader>
@@ -310,14 +330,14 @@ export function OverviewPage() {
                   <TableRow key={p.productId}>
                     <TableCell>
                       <p className="font-semibold text-[13px]">{p.name}</p>
-                      <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                      <p className="font-code text-[11px] text-[var(--on-surface-variant)] whitespace-nowrap">
                         {p.sku}
                       </p>
                     </TableCell>
-                    <TableCell className="text-right font-mono-data">
+                    <TableCell className="text-right font-mono-data whitespace-nowrap">
                       {p.unitsSold} {p.unit}
                     </TableCell>
-                    <TableCell className="text-right font-mono-data font-semibold">
+                    <TableCell className="text-right font-mono-data font-semibold whitespace-nowrap">
                       {formatIDR(p.revenue)}
                     </TableCell>
                   </TableRow>
@@ -339,7 +359,7 @@ export function OverviewPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Invoice</TableHead>
+                  <TableHead>Invoice & Pelanggan</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Total</TableHead>
                 </TableRow>
@@ -348,14 +368,14 @@ export function OverviewPage() {
                 {dataset.sales.slice(0, 5).map((sale) => (
                   <TableRow key={sale.id}>
                     <TableCell>
-                      <p className="font-mono-data text-[12px] font-semibold">
+                      <p className="font-code text-[12px] font-semibold whitespace-nowrap">
                         {sale.invoiceNumber}
                       </p>
-                      <p className="text-[11px] text-[var(--on-surface-variant)] truncate max-w-[150px]">
+                      <p className="text-[12px] text-[var(--on-surface-variant)]">
                         {sale.customerName}
                       </p>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <Badge
                         variant={
                           sale.status === "completed" ? "success" : "destructive"
@@ -364,7 +384,7 @@ export function OverviewPage() {
                         {sale.status === "completed" ? "Selesai" : "Retur"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-mono-data font-semibold">
+                    <TableCell className="text-right font-mono-data font-semibold whitespace-nowrap">
                       {formatIDR(sale.totalRevenue)}
                     </TableCell>
                   </TableRow>
@@ -373,33 +393,36 @@ export function OverviewPage() {
             </Table>
           </CardContent>
         </Card>
+      </div>
 
-        {/* AI Task Status & Procurement Activity */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <div>
-              <CardTitle>Status Tugas AI & Pengadaan</CardTitle>
-              <CardDescription>
-                Progres eksekusi agent & PO aktif.
-              </CardDescription>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setActiveSection("procurement")}
-            >
-              Detail
-            </Button>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {dataset.agentTasks.slice(0, 2).map((task) => (
+      {/* Full-Width AI Tasks & Active PO Summary */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <div>
+            <CardTitle>Status Tugas AI & Pengadaan Terbaru</CardTitle>
+            <CardDescription>
+              Progres eksekusi asisten AI dan Purchase Order aktif.
+            </CardDescription>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setActiveSection("procurement")}
+          >
+            Kelola Pengadaan
+            <ArrowRight />
+          </Button>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-3">
+            {dataset.agentTasks.slice(0, 2).map((task, idx) => (
               <div
                 key={task.id}
-                className="rounded-[10px] border border-[var(--outline-variant)] p-3 flex flex-col gap-1.5"
+                className="rounded-[10px] border border-[var(--outline-variant)] p-3.5 flex flex-col gap-1.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-data text-[11px] font-semibold text-[var(--on-surface-variant)]">
-                    {task.id}
+                  <span className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+                    Misi AI #{dataset.agentTasks.length - idx}
                   </span>
                   <Badge
                     variant={
@@ -410,19 +433,15 @@ export function OverviewPage() {
                           : "default"
                     }
                   >
-                    {task.status === "completed" ? (
-                      <CheckCircle2 />
-                    ) : (
-                      <Clock />
-                    )}
+                    {task.status === "completed" ? <CheckCircle2 /> : <Clock />}
                     {task.status === "awaiting_approval"
                       ? "Menunggu Persetujuan"
                       : task.status === "completed"
                         ? "Selesai"
-                        : task.status}
+                        : "Berjalan"}
                   </Badge>
                 </div>
-                <p className="text-[13px] font-semibold text-[var(--on-surface)] line-clamp-2">
+                <p className="text-[13px] font-semibold text-[var(--on-surface)]">
                   {task.instruction}
                 </p>
                 <p className="text-[12px] text-[var(--on-surface-variant)]">
@@ -430,24 +449,26 @@ export function OverviewPage() {
                 </p>
               </div>
             ))}
+          </div>
 
-            {dataset.purchaseOrders.slice(0, 2).map((po) => {
+          <div className="flex flex-col gap-3">
+            {dataset.purchaseOrders.slice(0, 3).map((po) => {
               const sup = dataset.suppliers.find((s) => s.id === po.supplierId);
               return (
                 <div
                   key={po.id}
-                  className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-3 flex items-center justify-between gap-2"
+                  className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-3.5 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="font-mono-data text-[12px] font-bold">
+                    <p className="font-code text-[12px] font-semibold whitespace-nowrap">
                       {po.poNumber}
                     </p>
-                    <p className="text-[12px] text-[var(--on-surface-variant)] truncate">
+                    <p className="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
                       {sup?.name ?? "Supplier"} • {formatDateTime(po.createdAt)}
                     </p>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="font-mono-data text-[12px] font-bold">
+                  <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                    <p className="font-mono-data text-[13px] font-bold whitespace-nowrap">
                       {formatIDR(po.totalAmount)}
                     </p>
                     <Badge
@@ -459,15 +480,15 @@ export function OverviewPage() {
                             : "default"
                       }
                     >
-                      {po.status}
+                      {poStatusLabel[po.status] ?? po.status}
                     </Badge>
                   </div>
                 </div>
               );
             })}
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

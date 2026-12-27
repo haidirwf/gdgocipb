@@ -247,71 +247,86 @@ export function SalesPage() {
                 <TableHead>Invoice & Waktu</TableHead>
                 <TableHead>Pelanggan</TableHead>
                 <TableHead>Item Terjual</TableHead>
-                <TableHead>Kanal</TableHead>
-                <TableHead className="text-right">Pendapatan</TableHead>
-                <TableHead className="text-right">Laba Kotor</TableHead>
+                <TableHead className="text-right">Pendapatan / Laba</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {dataset.sales.map((sale) => (
-                <TableRow key={sale.id}>
-                  <TableCell>
-                    <p className="font-mono-data text-[12px] font-bold">
-                      {sale.invoiceNumber}
-                    </p>
-                    <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
-                      {formatDateTime(sale.soldAt)}
-                    </p>
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {sale.customerName}
-                  </TableCell>
-                  <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
-                    {sale.items
-                      .map((it) => `${it.quantity}× ${it.productName}`)
-                      .join(", ")}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="neutral">
-                      {sale.channel === "csv_import" ? "CSV/Excel" : "Manual"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right font-mono-data font-semibold">
-                    {formatIDR(sale.totalRevenue)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono-data text-[var(--secondary)] font-semibold">
-                    {formatIDR(sale.totalRevenue - sale.totalCogs)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        sale.status === "completed" ? "success" : "destructive"
-                      }
-                    >
-                      {sale.status === "completed" ? (
-                        <CheckCircle2 />
+              {dataset.sales.map((sale) => {
+                const firstItem = sale.items[0];
+                const extraCount = sale.items.length - 1;
+                const fullItemsTooltip = sale.items
+                  .map((it) => `${it.quantity}× ${it.productName}`)
+                  .join("\n");
+                return (
+                  <TableRow key={sale.id}>
+                    <TableCell className="whitespace-nowrap">
+                      <p className="font-code text-[12px] font-semibold">
+                        {sale.invoiceNumber}
+                      </p>
+                      <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)] mt-0.5">
+                        {formatDateTime(sale.soldAt)} ·{" "}
+                        {sale.channel === "csv_import" ? "CSV" : "Manual"}
+                      </p>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {sale.customerName}
+                    </TableCell>
+                    <TableCell title={fullItemsTooltip}>
+                      {firstItem ? (
+                        <div>
+                          <p className="text-[13px] font-medium text-[var(--on-surface)] truncate max-w-[220px]">
+                            {firstItem.quantity}× {firstItem.productName}
+                          </p>
+                          {extraCount > 0 && (
+                            <p className="text-[11px] text-[var(--on-surface-variant)] mt-0.5">
+                              +{extraCount} produk lainnya ({sale.items.length} item)
+                            </p>
+                          )}
+                        </div>
                       ) : (
-                        <RotateCcw />
+                        "-"
                       )}
-                      {sale.status === "completed" ? "Selesai" : "Retur"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {sale.status === "completed" && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => refundSale(sale.id)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono-data whitespace-nowrap">
+                      <p className="text-[13px] font-semibold text-[var(--on-surface)]">
+                        {formatIDR(sale.totalRevenue)}
+                      </p>
+                      <p className="text-[11px] font-medium text-[var(--secondary)] mt-0.5">
+                        Laba {formatIDR(sale.totalRevenue - sale.totalCogs)}
+                      </p>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge
+                        variant={
+                          sale.status === "completed" ? "success" : "destructive"
+                        }
                       >
-                        <RotateCcw />
-                        Retur
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
+                        {sale.status === "completed" ? (
+                          <CheckCircle2 />
+                        ) : (
+                          <RotateCcw />
+                        )}
+                        {sale.status === "completed" ? "Selesai" : "Retur"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      {sale.status === "completed" && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 px-2.5 text-[12px]"
+                          onClick={() => refundSale(sale.id)}
+                        >
+                          <RotateCcw />
+                          Retur
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

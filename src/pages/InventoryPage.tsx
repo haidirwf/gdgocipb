@@ -157,21 +157,21 @@ export function InventoryPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[22px] font-bold">
-            Manajemen Inventory & Pergerakan Stok
+            Stok & Produk
           </h2>
-          <p className="text-[13px] text-[var(--on-surface-variant)]">
+          <p className="mt-1 text-[13px] text-[var(--on-surface-variant)]">
             Valuasi total:{" "}
-            <span className="font-mono-data font-bold text-[var(--on-surface)]">
+            <span className="font-mono-data font-semibold text-[var(--on-surface)]">
               {formatIDR(totalValuation)}
             </span>{" "}
             • {dataset.products.length} produk aktif • {lowStockProducts.length} di
             bawah batas minimum.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="outline"
             onClick={() =>
@@ -261,11 +261,9 @@ export function InventoryPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>SKU & Produk</TableHead>
-                    <TableHead>Kategori</TableHead>
+                    <TableHead>Produk</TableHead>
                     <TableHead className="text-right">Stok / Min</TableHead>
-                    <TableHead className="text-right">Harga Beli</TableHead>
-                    <TableHead className="text-right">Harga Jual</TableHead>
+                    <TableHead className="text-right">Harga</TableHead>
                     <TableHead className="text-right">Valuasi</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Aksi</TableHead>
@@ -279,43 +277,45 @@ export function InventoryPage() {
                     const isLow = p.stockQty <= p.minStockThreshold;
                     return (
                       <TableRow key={p.id}>
-                        <TableCell>
-                          <p className="font-semibold text-[13px]">{p.name}</p>
-                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
-                            {p.sku}
-                            {p.expiryDate ? ` • Exp ${p.expiryDate}` : ""}
+                        <TableCell className="max-w-[230px]">
+                          <p className="font-semibold text-[13px] leading-snug truncate">
+                            {p.name}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[var(--on-surface-variant)] truncate">
+                            <span className="font-code">{p.sku}</span>
+                            {cat ? ` · ${cat.name}` : ""}
                           </p>
                         </TableCell>
-                        <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
-                          {cat?.name ?? "-"}
-                        </TableCell>
-                        <TableCell className="text-right font-mono-data">
+                        <TableCell className="text-right font-mono-data whitespace-nowrap">
                           <span className="font-bold">{p.stockQty}</span>{" "}
                           <span className="text-[var(--on-surface-variant)]">
                             / {p.minStockThreshold} {p.unit}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right font-mono-data">
-                          {formatIDR(p.purchasePrice)}
+                        <TableCell className="text-right font-mono-data whitespace-nowrap">
+                          <p className="text-[12px] font-semibold">
+                            {formatIDR(p.sellingPrice)}
+                          </p>
+                          <p className="text-[11px] text-[var(--on-surface-variant)]">
+                            Beli {formatIDR(p.purchasePrice)}
+                          </p>
                         </TableCell>
-                        <TableCell className="text-right font-mono-data">
-                          {formatIDR(p.sellingPrice)}
-                        </TableCell>
-                        <TableCell className="text-right font-mono-data font-semibold">
+                        <TableCell className="text-right font-mono-data font-semibold whitespace-nowrap">
                           {formatIDR(p.stockQty * p.purchasePrice)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-nowrap">
                           <Badge variant={isLow ? "destructive" : "success"}>
                             {isLow ? <AlertTriangle /> : <CheckCircle2 />}
-                            {isLow ? "Stok Rendah" : "Aman"}
+                            {isLow ? "Rendah" : "Aman"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
                             {isLow && (
                               <Button
                                 variant="default"
                                 size="sm"
+                                className="h-7 px-2 text-[11px]"
                                 onClick={() =>
                                   delegateToAgent(
                                     `Cari supplier terbaik dan siapkan PO restock untuk ${p.name} (${p.sku}) agar aman untuk 10 hari ke depan.`
@@ -323,12 +323,13 @@ export function InventoryPage() {
                                 }
                               >
                                 <Bot />
-                                Restock Agent
+                                Restock
                               </Button>
                             )}
                             <Button
                               variant="outline"
                               size="sm"
+                              className="h-7 px-2 text-[11px]"
                               onClick={() => setAdjustProductId(p.id)}
                             >
                               <SlidersHorizontal />
@@ -338,6 +339,7 @@ export function InventoryPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
+                                className="size-7"
                                 onClick={() => deleteProduct(p.id)}
                                 aria-label={`Hapus ${p.name}`}
                               >
@@ -352,7 +354,7 @@ export function InventoryPage() {
                   {filteredProducts.length === 0 && (
                     <TableRow>
                       <TableCell
-                        colSpan={8}
+                        colSpan={6}
                         className="py-10 text-center text-[var(--on-surface-variant)]"
                       >
                         Tidak ada produk yang cocok dengan filter.
@@ -390,15 +392,22 @@ export function InventoryPage() {
                     const prod = dataset.products.find(
                       (p) => p.id === m.productId
                     );
+                    const moveLabel: Record<string, string> = {
+                      sale: "Penjualan",
+                      purchase_receipt: "Terima PO",
+                      adjustment: "Koreksi",
+                      return: "Retur",
+                      initial: "Stok Awal",
+                    };
                     return (
                       <TableRow key={m.id}>
-                        <TableCell className="font-mono-data text-[12px]">
+                        <TableCell className="font-mono-data text-[12px] whitespace-nowrap">
                           {formatDateTime(m.createdAt)}
                         </TableCell>
                         <TableCell className="font-semibold text-[13px]">
                           {prod?.name ?? m.productId}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-nowrap">
                           <Badge
                             variant={
                               m.movementType === "purchase_receipt"
@@ -409,11 +418,11 @@ export function InventoryPage() {
                             }
                           >
                             <ArrowDownUp />
-                            {m.movementType}
+                            {moveLabel[m.movementType] ?? m.movementType}
                           </Badge>
                         </TableCell>
                         <TableCell
-                          className={`text-right font-mono-data font-bold ${
+                          className={`text-right font-mono-data font-bold whitespace-nowrap ${
                             m.quantityDelta > 0
                               ? "text-[var(--secondary)]"
                               : "text-[var(--error)]"
@@ -423,14 +432,14 @@ export function InventoryPage() {
                             ? `+${m.quantityDelta}`
                             : m.quantityDelta}
                         </TableCell>
-                        <TableCell className="text-right font-mono-data">
+                        <TableCell className="text-right font-mono-data whitespace-nowrap">
                           {m.quantityAfter}
                         </TableCell>
                         <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
-                          {m.notes} •{" "}
-                          <span className="font-semibold text-[var(--on-surface)]">
-                            {m.actorName}
-                          </span>
+                          <p>{m.notes}</p>
+                          <p className="text-[11px] font-medium text-[var(--on-surface)] mt-0.5">
+                            Oleh {m.actorName}
+                          </p>
                         </TableCell>
                       </TableRow>
                     );

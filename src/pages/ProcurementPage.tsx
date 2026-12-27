@@ -43,11 +43,11 @@ import { formatDate, formatDateTime, formatIDR } from "@/lib/utils";
 
 const PO_STATUS_LABEL: Record<PurchaseOrder["status"], string> = {
   draft: "Draft",
-  pending_approval: "Menunggu Persetujuan",
+  pending_approval: "Menunggu",
   approved: "Disetujui",
-  submitted: "Terkirim ke Supplier",
-  partially_received: "Diterima Sebagian",
-  received: "Diterima Penuh",
+  submitted: "Terkirim",
+  partially_received: "Parsial",
+  received: "Diterima",
   cancelled: "Dibatalkan",
   delivery_failed: "Gagal Kirim",
 };
@@ -141,16 +141,16 @@ export function ProcurementPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[22px] font-bold">
-            Pengadaan & Penerimaan Barang (Procurement)
+            Pengadaan & Penerimaan (PO)
           </h2>
-          <p className="text-[13px] text-[var(--on-surface-variant)]">
-            Kelola Purchase Order, bandingkan penawaran supplier, dan konfirmasi penerimaan barang (termasuk parsial).
+          <p className="mt-1 text-[13px] text-[var(--on-surface-variant)]">
+            Kelola Purchase Order, komparasi penawaran supplier, dan penerimaan barang parsial.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="outline"
             onClick={() =>
@@ -160,7 +160,7 @@ export function ProcurementPage() {
             }
           >
             <Bot />
-            Jalankan Pengadaan via Agent
+            Otomasi via Agent
           </Button>
           <Button onClick={() => setNewPoOpen(true)}>
             <Plus />
@@ -194,8 +194,7 @@ export function ProcurementPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>No. PO & Tanggal</TableHead>
-                    <TableHead>Supplier</TableHead>
+                    <TableHead>No. PO & Supplier</TableHead>
                     <TableHead>Rincian Item</TableHead>
                     <TableHead className="text-right">Total Nilai</TableHead>
                     <TableHead>Estimasi & Resi</TableHead>
@@ -214,41 +213,41 @@ export function ProcurementPage() {
                     return (
                       <TableRow key={po.id}>
                         <TableCell>
-                          <p className="font-mono-data text-[12px] font-bold">
-                            {po.poNumber}
+                          <p className="font-semibold text-[13px]">
+                            {sup?.name ?? po.supplierId}
                           </p>
-                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
-                            {formatDateTime(po.createdAt)}
+                          <p className="mt-0.5 text-[11px] text-[var(--on-surface-variant)] whitespace-nowrap">
+                            <span className="font-code font-medium text-[var(--on-surface)]">
+                              {po.poNumber}
+                            </span>{" "}
+                            · {formatDateTime(po.createdAt)}
                           </p>
-                        </TableCell>
-                        <TableCell className="font-semibold">
-                          {sup?.name ?? po.supplierId}
                         </TableCell>
                         <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
                           {po.items.map((it) => (
-                            <div key={it.id}>
-                              {it.productName}:{" "}
-                              <span className="font-mono-data font-semibold text-[var(--on-surface)]">
-                                {it.quantityReceived}/{it.quantityOrdered}{" "}
-                                {it.unit}
+                            <div key={it.id} className="leading-snug">
+                              <span>{it.productName}</span>{" "}
+                              <span className="font-mono-data font-semibold text-[var(--on-surface)] whitespace-nowrap">
+                                ({it.quantityReceived}/{it.quantityOrdered}{" "}
+                                {it.unit})
                               </span>
                             </div>
                           ))}
                         </TableCell>
-                        <TableCell className="text-right font-mono-data font-bold">
+                        <TableCell className="text-right font-mono-data font-bold whitespace-nowrap">
                           {formatIDR(po.totalAmount)}
                         </TableCell>
-                        <TableCell className="text-[12px]">
+                        <TableCell className="text-[12px] whitespace-nowrap">
                           <p className="font-mono-data">
-                            ETA: {formatDate(po.expectedDeliveryDate)}
+                            ETA {formatDate(po.expectedDeliveryDate)}
                           </p>
                           {po.shipmentTrackingCode && (
-                            <p className="font-mono-data text-[11px] text-[var(--primary)]">
-                              Resi: {po.shipmentTrackingCode}
+                            <p className="font-code text-[11px] text-[var(--primary)] mt-0.5">
+                              {po.shipmentTrackingCode}
                             </p>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-nowrap">
                           <Badge
                             variant={
                               po.status === "received"
@@ -273,14 +272,14 @@ export function ProcurementPage() {
                             {PO_STATUS_LABEL[po.status]}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right whitespace-nowrap">
                           {po.status === "pending_approval" && (
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => setActiveSection("ai-workspace")}
                             >
-                              Tinjau Approval
+                              Tinjau
                             </Button>
                           )}
                           {canReceive && (
@@ -290,7 +289,7 @@ export function ProcurementPage() {
                               onClick={() => openReceiveModal(po)}
                             >
                               <PackageCheck />
-                              Konfirmasi Terima
+                              Terima
                             </Button>
                           )}
                         </TableCell>

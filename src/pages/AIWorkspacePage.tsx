@@ -23,17 +23,17 @@ import { formatDateTime, formatIDR } from "@/lib/utils";
 
 const QUICK_ACTIONS = [
   {
-    label: "Amankan stok 10 hari & pilih supplier terbaik",
+    label: "Restock 10 hari",
     prompt:
       "Pastikan seluruh stok bisnis gue cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.",
   },
   {
-    label: "Ringkasan laba rugi & arus kas",
+    label: "Laba rugi & arus kas",
     prompt:
       "Analisis laporan keuangan lengkap: revenue, COGS, laba kotor, laba bersih, dan arus kas saat ini.",
   },
   {
-    label: "Konfirmasi penerimaan barang PO",
+    label: "Terima barang PO",
     prompt:
       "Cek PO yang sudah dikirim dan siapkan verifikasi penerimaan barang ke inventory.",
   },
@@ -157,8 +157,8 @@ function InlineApprovalCard({
             : "border-[var(--outline-variant)] bg-[var(--surface)]"
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             {isPending ? (
               <Badge variant="warning">
@@ -180,14 +180,14 @@ function InlineApprovalCard({
           <p className="font-display text-[15px] font-bold text-[var(--on-surface)]">
             {approval.title}
           </p>
-          <p className="text-[13px] text-[var(--on-surface-variant)] mt-0.5">
+          <p className="text-[13px] text-[var(--on-surface-variant)] mt-0.5 leading-relaxed">
             {approval.summary}
           </p>
         </div>
 
-        <div className="text-right shrink-0">
-          <p className="text-[11px] text-[var(--on-surface-variant)]">Total</p>
-          <p className="font-mono-data text-[16px] font-bold text-[var(--on-surface)]">
+        <div className="text-right shrink-0 pl-2">
+          <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">Total</p>
+          <p className="font-mono-data text-[16px] font-bold text-[var(--on-surface)] whitespace-nowrap mt-0.5">
             {formatIDR(approval.amount)}
           </p>
         </div>
@@ -275,7 +275,7 @@ export function AIWorkspacePage() {
   };
 
   return (
-    <div className="flex flex-col xl:flex-row gap-6 h-[calc(100vh-7rem)] min-h-[560px]">
+    <div className="flex flex-col xl:flex-row gap-5 xl:h-[calc(100vh-6.75rem)] xl:overflow-hidden">
       {/* CENTER: Single Linear Conversational Mission Flow */}
       <div className="flex-1 min-w-0 flex flex-col rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] shadow-xs overflow-hidden">
         {/* Minimal Calm Header */}

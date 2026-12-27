@@ -11,6 +11,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -63,12 +64,20 @@ export function FinancePage() {
   const [payRef, setPayRef] = useState("");
 
   const chartData = [
-    { name: "Revenue", nilai: fin.totalRevenue },
-    { name: "COGS", nilai: fin.totalCogs },
-    { name: "Gross Profit", nilai: fin.grossProfit },
-    { name: "Opex", nilai: fin.operatingExpenses },
-    { name: "Net Profit", nilai: fin.estimatedNetProfit },
-    { name: "Net Cash Flow", nilai: fin.netCashFlow },
+    { name: "Revenue", nilai: fin.totalRevenue, color: "#2563EB" },
+    { name: "COGS", nilai: fin.totalCogs, color: "#F59E0B" },
+    { name: "Gross Profit", nilai: fin.grossProfit, color: "#0D9488" },
+    { name: "Opex", nilai: fin.operatingExpenses, color: "#BA1A1A" },
+    {
+      name: "Net Profit",
+      nilai: fin.estimatedNetProfit,
+      color: fin.estimatedNetProfit >= 0 ? "#0D9488" : "#BA1A1A",
+    },
+    {
+      name: "Cash Flow",
+      nilai: fin.netCashFlow,
+      color: fin.netCashFlow >= 0 ? "#2563EB" : "#BA1A1A",
+    },
   ];
 
   const handleAddExpense = (e: React.FormEvent) => {
@@ -131,18 +140,19 @@ export function FinancePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[22px] font-bold">
-            Manajemen Keuangan & Laporan Laba Rugi
+            Keuangan & Laba Rugi
           </h2>
-          <p className="text-[13px] text-[var(--on-surface-variant)]">
-            Pemisahan tegas antara Revenue, COGS, Gross Profit, Net Profit, dan Arus Kas (Cash Flow).
+          <p className="mt-1 text-[13px] text-[var(--on-surface-variant)]">
+            Pemisahan jelas antara pendapatan, HPP (COGS), laba bersih, dan arus kas.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="outline"
+            size="sm"
             onClick={() =>
               delegateToAgent(
                 "Audit tagihan supplier yang belum dibayar dan siapkan pengajuan pembayaran dengan persetujuan Owner."
@@ -150,81 +160,89 @@ export function FinancePage() {
             }
           >
             <Bot />
-            Audit & Bayar via Agent
+            Audit Agent
           </Button>
-          <Button variant="outline" onClick={handleExportCSV}>
+          <Button variant="outline" size="sm" onClick={handleExportCSV}>
             <Download />
             Ekspor CSV
           </Button>
-          <Button variant="outline" onClick={() => setExpOpen(true)}>
+          <Button variant="outline" size="sm" onClick={() => setExpOpen(true)}>
             <Plus />
-            Catat Biaya
+            Biaya
           </Button>
-          <Button onClick={() => setPayOpen(true)}>
+          <Button size="sm" onClick={() => setPayOpen(true)}>
             <Wallet />
-            Catat Pembayaran Supplier
+            Catat Bayar
           </Button>
         </div>
       </div>
 
-      {/* 4 Strict Financial Pillars */}
+      {/* 4 Strict Financial Pillars — uniform 1-line headers for exact baseline alignment */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
               Pendapatan (Revenue)
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold">
-              {formatIDR(fin.totalRevenue)}
-            </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              COGS: {formatIDR(fin.totalCogs)}
-            </p>
+            <div>
+              <p className="font-mono-data text-[22px] font-bold whitespace-nowrap">
+                {formatIDR(fin.totalRevenue)}
+              </p>
+              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
+                COGS: {formatIDR(fin.totalCogs)}
+              </p>
+            </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
               Laba Kotor (Gross Profit)
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold text-[var(--primary)]">
-              {formatIDR(fin.grossProfit)}
-            </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Gross Margin {formatPercent(fin.grossMarginPct)}
-            </p>
+            <div>
+              <p className="font-mono-data text-[22px] font-bold text-[var(--primary)] whitespace-nowrap">
+                {formatIDR(fin.grossProfit)}
+              </p>
+              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
+                Gross Margin {formatPercent(fin.grossMarginPct)}
+              </p>
+            </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-              Estimasi Laba Bersih (Net Profit)
+          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
+              Laba Bersih (Net Profit)
             </p>
-            <p
-              className={`mt-1 font-mono-data text-[22px] font-bold ${
-                fin.estimatedNetProfit >= 0
-                  ? "text-[var(--secondary)]"
-                  : "text-[var(--error)]"
-              }`}
-            >
-              {formatIDR(fin.estimatedNetProfit)}
-            </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Biaya Opex: {formatIDR(fin.operatingExpenses)}
-            </p>
+            <div>
+              <p
+                className={`font-mono-data text-[22px] font-bold whitespace-nowrap ${
+                  fin.estimatedNetProfit >= 0
+                    ? "text-[var(--secondary)]"
+                    : "text-[var(--error)]"
+                }`}
+              >
+                {formatIDR(fin.estimatedNetProfit)}
+              </p>
+              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
+                Biaya Opex: {formatIDR(fin.operatingExpenses)}
+              </p>
+            </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-              Arus Kas Bersih (Net Cash Flow)
+          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
+              Arus Kas Bersih
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold">
-              {formatIDR(fin.netCashFlow)}
-            </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Utang Supplier (AP): {formatIDR(fin.accountsPayable)}
-            </p>
+            <div>
+              <p className="font-mono-data text-[22px] font-bold whitespace-nowrap">
+                {formatIDR(fin.netCashFlow)}
+              </p>
+              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
+                Utang Supplier: {formatIDR(fin.accountsPayable)}
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -264,7 +282,11 @@ export function FinancePage() {
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey="nilai" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="nilai" radius={[6, 6, 0, 0]}>
+                    {chartData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
