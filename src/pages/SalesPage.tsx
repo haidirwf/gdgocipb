@@ -241,7 +241,71 @@ export function SalesPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          {/* Mobile Card List */}
+          <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+            {dataset.sales.map((sale) => {
+              const firstItem = sale.items[0];
+              const extraCount = sale.items.length - 1;
+              return (
+                <div key={sale.id} className="p-4 flex flex-col gap-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-code text-[12px] font-semibold text-[var(--on-surface)]">
+                        {sale.invoiceNumber}
+                      </p>
+                      <p className="text-[13px] font-semibold text-[var(--on-surface)] mt-0.5">
+                        {sale.customerName}
+                      </p>
+                      <p className="text-[11px] text-[var(--on-surface-variant)]">
+                        {formatDateTime(sale.soldAt)} ·{" "}
+                        {sale.channel === "csv_import" ? "CSV" : "Manual"}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        sale.status === "completed" ? "success" : "destructive"
+                      }
+                      className="shrink-0"
+                    >
+                      {sale.status === "completed" ? "Selesai" : "Retur"}
+                    </Badge>
+                  </div>
+
+                  {firstItem && (
+                    <p className="text-[12px] text-[var(--on-surface-variant)]">
+                      {firstItem.quantity}× {firstItem.productName}
+                      {extraCount > 0 ? ` (+${extraCount} item lainnya)` : ""}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--outline-variant)]">
+                    <div>
+                      <p className="font-mono-data text-[14px] font-bold text-[var(--on-surface)]">
+                        {formatIDR(sale.totalRevenue)}
+                      </p>
+                      <p className="font-mono-data text-[11px] font-medium text-[var(--secondary)]">
+                        Laba {formatIDR(sale.totalRevenue - sale.totalCogs)}
+                      </p>
+                    </div>
+                    {sale.status === "completed" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => refundSale(sale.id)}
+                      >
+                        <RotateCcw />
+                        Retur
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Invoice & Waktu</TableHead>
@@ -329,6 +393,7 @@ export function SalesPage() {
               })}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 

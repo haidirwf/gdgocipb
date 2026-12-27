@@ -1,22 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle,
   ArrowRight,
   ArrowUp,
   Bot,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   Clock,
   Loader2,
   Lock,
+  Package,
   PackageCheck,
   ShieldCheck,
   Terminal,
+  Wallet,
   XCircle,
 } from "lucide-react";
 import { useOpsMate } from "@/context/OpsMateContext";
-import { scanProactiveTriggers } from "@/lib/agentRuntime";
+import { calculateFinancialSummary } from "@/lib/engine";
 import type {
   AgentTask,
   ApprovalRecord,
@@ -26,24 +28,6 @@ import type {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, formatIDR } from "@/lib/utils";
-
-const QUICK_ACTIONS = [
-  {
-    label: "Restock 10 hari",
-    prompt:
-      "Pastikan seluruh stok bisnis gue cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.",
-  },
-  {
-    label: "Laba rugi & arus kas",
-    prompt:
-      "Analisis laporan keuangan lengkap: revenue, COGS, laba kotor, laba bersih, dan arus kas saat ini.",
-  },
-  {
-    label: "Terima barang PO",
-    prompt:
-      "Cek PO yang sudah dikirim dan siapkan verifikasi penerimaan barang ke inventory.",
-  },
-];
 
 function getApprovalActionPlan(approval: ApprovalRecord): string[] {
   if (approval.actionType === "submit_purchase_order") {
@@ -81,10 +65,10 @@ function MissionStepperCard({
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   useEffect(() => {
-    if (task.status === "running" || defaultExpanded) {
+    if (task.status === "running") {
       setExpanded(true);
     }
-  }, [task.status, defaultExpanded]);
+  }, [task.status]);
 
   const totalSteps = task.planSteps.length;
   const completedSteps = task.planSteps.filter(
@@ -109,13 +93,12 @@ function MissionStepperCard({
           : "border-[var(--outline-variant)] bg-[var(--surface-card)]"
       }`}
     >
-      {/* Header + Progress Summary */}
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex flex-col gap-2 px-4 py-3 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer"
+        className="w-full flex flex-col gap-2 px-3.5 py-3 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {isRunning ? (
               <Loader2 className="size-4 animate-spin text-[var(--primary)] shrink-0" />
@@ -126,23 +109,24 @@ function MissionStepperCard({
             )}
             <span className="text-[13px] font-semibold text-[var(--on-surface)] truncate">
               {isRunning
-                ? `Langkah ${Math.min(runningStepIdx + 1, totalSteps)} dari ${totalSteps} — ${task.summary}`
+                ? `Langkah ${Math.min(runningStepIdx + 1, totalSteps)}/${totalSteps} — ${task.summary}`
                 : isAwaiting
-                  ? `Selesai ${completedSteps}/${totalSteps} langkah · Menunggu persetujuan Anda`
-                  : `Selesai menjalankan seluruh ${totalSteps} langkah`}
+                  ? `${completedSteps}/${totalSteps} langkah selesai · Menunggu persetujuan`
+                  : `Selesai menjalankan ${totalSteps} langkah`}
             </span>
           </div>
           <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--primary)] shrink-0">
-            {expanded ? "Ringkas" : "Lihat langkah"}
+            <span className="hidden sm:inline">
+              {expanded ? "Ringkas" : "Lihat langkah"}
+            </span>
             {expanded ? (
-              <ChevronDown className="size-3.5" />
+              <ChevronDown className="size-4" />
             ) : (
-              <ChevronRight className="size-3.5" />
+              <ChevronRight className="size-4" />
             )}
           </span>
         </div>
 
-        {/* Visual Progress Bar */}
         <div className="h-1.5 w-full rounded-full bg-[var(--surface-container)] overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
@@ -157,9 +141,8 @@ function MissionStepperCard({
         </div>
       </button>
 
-      {/* Detailed Step-by-Step Timeline */}
       {expanded && (
-        <div className="border-t border-[var(--outline-variant)] px-4 py-3 flex flex-col gap-2 bg-[var(--surface)]/45">
+        <div className="border-t border-[var(--outline-variant)] px-3.5 py-3 flex flex-col gap-2 bg-[var(--surface)]/45">
           {task.planSteps.map((step, idx) => {
             const isStepRunning = step.status === "running";
             const isStepDone = step.status === "completed";
@@ -167,7 +150,7 @@ function MissionStepperCard({
             return (
               <div
                 key={step.id}
-                className={`rounded-[10px] px-3 py-2 flex items-start justify-between gap-3 transition-colors ${
+                className={`rounded-[10px] px-3 py-2 flex items-start justify-between gap-2.5 transition-colors ${
                   isStepRunning
                     ? "border border-[var(--primary)]/40 bg-[var(--primary-container)]/50"
                     : isStepWaiting
@@ -214,7 +197,7 @@ function MissionStepperCard({
                   </div>
                 </div>
 
-                <span className="shrink-0 mt-0.5">
+                <span className="shrink-0 mt-0.5 hidden sm:inline">
                   {isStepRunning ? (
                     <Badge variant="default">Berjalan</Badge>
                   ) : isStepWaiting ? (
@@ -238,7 +221,7 @@ function MissionStepperCard({
   );
 }
 
-function InlineApprovalCard({
+function ApprovalActionCard({
   approval,
   isStaff,
   liveExec,
@@ -259,39 +242,37 @@ function InlineApprovalCard({
   const isPending = approval.status === "pending" && !isExecuting;
   const isExecuted =
     approval.status === "executed" || approval.status === "approved";
-
   const actionPlan = getApprovalActionPlan(approval);
 
   return (
     <div
-      className={`rounded-[12px] border p-4 flex flex-col gap-3 ${
+      className={`rounded-[14px] border p-4 flex flex-col gap-3 shadow-xs ${
         isExecuting
           ? "border-[var(--primary)] bg-[var(--primary-container)]/25"
           : isPending
             ? "border-[#F59E0B]/60 bg-[#FFFDF8]"
             : isExecuted
               ? "border-[#0D9488]/35 bg-[#F0FDFA]/70"
-              : "border-[var(--outline-variant)] bg-[var(--surface)]"
+              : "border-[var(--outline-variant)] bg-[var(--surface-card)]"
       }`}
     >
-      {/* Header Row */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
             {isExecuting ? (
               <Badge variant="default">
                 <Loader2 className="animate-spin" />
-                AI Sedang Menjalankan Persetujuan
+                Sedang Dijalankan
               </Badge>
             ) : isPending ? (
               <Badge variant="warning">
                 <ShieldCheck />
-                Menunggu Persetujuan Anda
+                Butuh Persetujuan Anda
               </Badge>
             ) : isExecuted ? (
               <Badge variant="success">
                 <CheckCircle2 />
-                Selesai Dijalankan AI
+                Selesai Dijalankan
               </Badge>
             ) : (
               <Badge variant="destructive">
@@ -300,7 +281,7 @@ function InlineApprovalCard({
               </Badge>
             )}
           </div>
-          <p className="font-display text-[15px] font-bold text-[var(--on-surface)]">
+          <p className="font-display text-[15px] sm:text-[16px] font-bold text-[var(--on-surface)]">
             {approval.title}
           </p>
           <p className="text-[13px] text-[var(--on-surface-variant)] mt-0.5 leading-relaxed">
@@ -308,21 +289,20 @@ function InlineApprovalCard({
           </p>
         </div>
 
-        <div className="text-right shrink-0 pl-2">
-          <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">
-            Total
-          </p>
-          <p className="font-mono-data text-[16px] font-bold text-[var(--on-surface)] whitespace-nowrap mt-0.5">
+        <div className="sm:text-right shrink-0 flex sm:flex-col items-baseline sm:items-end justify-between border-t sm:border-t-0 border-[var(--outline-variant)] pt-2 sm:pt-0">
+          <span className="text-[11px] font-medium text-[var(--on-surface-variant)]">
+            Total Nilai
+          </span>
+          <span className="font-mono-data text-[17px] font-bold text-[var(--on-surface)] whitespace-nowrap">
             {formatIDR(approval.amount)}
-          </p>
+          </span>
         </div>
       </div>
 
-      {/* BEFORE APPROVE: Crystal-clear preview of what AI will do next */}
       {isPending && (
         <div className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-card)] px-3.5 py-2.5 flex flex-col gap-1.5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
-            Yang akan dilakukan AI setelah Anda setujui:
+            Yang akan dilakukan setelah Anda setujui:
           </p>
           <ul className="flex flex-col gap-1">
             {actionPlan.map((line, i) => (
@@ -340,7 +320,6 @@ function InlineApprovalCard({
         </div>
       )}
 
-      {/* DURING APPROVE: Live visible post-approval execution stepper! */}
       {isExecuting && liveExec && (
         <div className="rounded-[10px] border border-[var(--primary)]/35 bg-[var(--surface-card)] p-3 flex flex-col gap-2">
           <p className="text-[12px] font-semibold text-[var(--primary)] flex items-center gap-2">
@@ -349,10 +328,7 @@ function InlineApprovalCard({
           </p>
           <div className="flex flex-col gap-1.5 pt-1 border-t border-[var(--outline-variant)]">
             {liveExec.steps.map((st, idx) => (
-              <div
-                key={st.id}
-                className="flex items-center gap-2 text-[12px]"
-              >
+              <div key={st.id} className="flex items-center gap-2 text-[12px]">
                 {st.status === "completed" ? (
                   <CheckCircle2 className="size-3.5 text-[var(--secondary)] shrink-0" />
                 ) : st.status === "running" ? (
@@ -379,12 +355,11 @@ function InlineApprovalCard({
         </div>
       )}
 
-      {/* Action Buttons while Pending */}
       {isPending && (
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--outline-variant)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[var(--outline-variant)]">
           {isStaff ? (
             <span className="text-[12px] font-medium text-[var(--warning)] flex items-center gap-1.5">
-              <Lock className="size-3.5" />
+              <Lock className="size-3.5 shrink-0" />
               Hanya Business Owner yang dapat menyetujui tindakan ini.
             </span>
           ) : (
@@ -392,7 +367,7 @@ function InlineApprovalCard({
               <span className="text-[11px] text-[var(--on-surface-variant)]">
                 Berlaku hingga {formatDateTime(approval.expiresAt)}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
                 <Button variant="outline" size="sm" onClick={onReject}>
                   Tolak
                 </Button>
@@ -406,9 +381,8 @@ function InlineApprovalCard({
         </div>
       )}
 
-      {/* AFTER EXECUTE: Clear Next-Step Action Buttons */}
       {isExecuted && (
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#0D9488]/20">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#0D9488]/20">
           <p className="text-[12px] text-[var(--on-surface-variant)]">
             Disetujui oleh{" "}
             <span className="font-semibold text-[var(--on-surface)]">
@@ -416,7 +390,7 @@ function InlineApprovalCard({
             </span>{" "}
             · {formatDateTime(approval.decidedAt ?? approval.createdAt)}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {approval.actionType === "submit_purchase_order" && (
               <>
                 <Button
@@ -424,7 +398,7 @@ function InlineApprovalCard({
                   size="sm"
                   onClick={() => onNavigate("procurement")}
                 >
-                  Lihat di Pengadaan
+                  Lihat PO
                   <ArrowRight />
                 </Button>
                 <Button
@@ -436,7 +410,7 @@ function InlineApprovalCard({
                   }
                 >
                   <PackageCheck />
-                  Konfirmasi Barang Sampai
+                  Konfirmasi Terima
                 </Button>
               </>
             )}
@@ -446,7 +420,7 @@ function InlineApprovalCard({
                 size="sm"
                 onClick={() => onNavigate("finance")}
               >
-                Lihat di Keuangan
+                Lihat Keuangan
                 <ArrowRight />
               </Button>
             )}
@@ -456,22 +430,12 @@ function InlineApprovalCard({
                 size="sm"
                 onClick={() => onNavigate("inventory")}
               >
-                Cek Stok Terbaru
+                Cek Stok
                 <ArrowRight />
               </Button>
             )}
           </div>
         </div>
-      )}
-
-      {!isPending && !isExecuting && !isExecuted && approval.decidedBy && (
-        <p className="text-[11px] text-[var(--on-surface-variant)] pt-1 border-t border-[var(--outline-variant)]">
-          Ditolak oleh{" "}
-          <span className="font-semibold text-[var(--on-surface)]">
-            {approval.decidedBy}
-          </span>{" "}
-          pada {formatDateTime(approval.decidedAt ?? approval.createdAt)}
-        </p>
       )}
     </div>
   );
@@ -492,29 +456,33 @@ export function AIWorkspacePage() {
   const [input, setInput] = useState("");
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [
-    dataset.chatMessages.length,
-    liveTask?.planSteps,
-    liveApprovalExec?.activeLabel,
-    isAgentRunning,
-  ]);
-
-  const triggers = useMemo(() => scanProactiveTriggers(dataset), [dataset]);
+  const financial = useMemo(() => calculateFinancialSummary(dataset), [dataset]);
+  const lowStockCount = dataset.products.filter(
+    (p) => p.stockQty <= p.minStockThreshold
+  ).length;
+  const receivablePOs = dataset.purchaseOrders.filter(
+    (po) => po.status === "submitted" || po.status === "partially_received"
+  ).length;
   const pendingApprovals = dataset.approvals.filter(
     (a) => a.status === "pending"
   );
 
-  const attachedApprovalIds = useMemo(
-    () => new Set(dataset.chatMessages.flatMap((m) => m.approvalIds ?? [])),
-    [dataset.chatMessages]
-  );
-  const standalonePendingApprovals = pendingApprovals.filter(
-    (a) => !attachedApprovalIds.has(a.id)
+  // Separate user-initiated conversations from the initial seed greeting
+  const hasUserConversation = dataset.chatMessages.some(
+    (m) => m.role === "user"
   );
 
-  // Identify latest message with a taskId so we keep its stepper open by default
+  useEffect(() => {
+    if (hasUserConversation || liveTask || liveApprovalExec) {
+      scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+  }, [
+    dataset.chatMessages.length,
+    liveTask?.planSteps,
+    liveApprovalExec?.activeLabel,
+    hasUserConversation,
+  ]);
+
   const latestTaskMessageId = useMemo(() => {
     for (let i = dataset.chatMessages.length - 1; i >= 0; i--) {
       if (dataset.chatMessages[i].taskId) return dataset.chatMessages[i].id;
@@ -522,65 +490,170 @@ export function AIWorkspacePage() {
     return null;
   }, [dataset.chatMessages]);
 
+  const isBusy = isAgentRunning || Boolean(liveApprovalExec);
+  const firstName = (state.currentUser?.fullName ?? "Pemilik").split(" ")[0];
+
   const handleSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!input.trim() || isAgentRunning || Boolean(liveApprovalExec)) return;
+    if (!input.trim() || isBusy) return;
     const text = input.trim();
     setInput("");
     await runAgentInstruction(text);
   };
 
   const handleQuickRun = async (prompt: string) => {
-    if (isAgentRunning || Boolean(liveApprovalExec)) return;
+    if (isBusy) return;
     await runAgentInstruction(prompt);
   };
 
-  const isBusy = isAgentRunning || Boolean(liveApprovalExec);
+  const launcherCards = [
+    {
+      id: "restock",
+      title: "Restock Stok Menipis",
+      metric: lowStockCount > 0 ? `${lowStockCount} produk kritis` : "Semua stok aman",
+      sub: "Cek kebutuhan 10 hari, pilih supplier terbaik & buat draft PO",
+      icon: Package,
+      accent:
+        lowStockCount > 0
+          ? "bg-[var(--error-container)] text-[var(--error)]"
+          : "bg-[#CCFBF1] text-[var(--secondary)]",
+      prompt:
+        "Pastikan seluruh stok bisnis gue cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.",
+    },
+    {
+      id: "receive",
+      title: "Cek & Terima Barang PO",
+      metric:
+        receivablePOs > 0 ? `${receivablePOs} PO sedang dikirim` : "Tidak ada PO dikirim",
+      sub: "Verifikasi kedatangan barang agar stok otomatis bertambah",
+      icon: ClipboardCheck,
+      accent: "bg-[var(--primary-container)] text-[var(--primary)]",
+      prompt:
+        "Cek PO yang sudah dikirim dan siapkan verifikasi penerimaan barang ke inventory.",
+    },
+    {
+      id: "finance",
+      title: "Cek Laba & Arus Kas",
+      metric: `Laba ${formatIDR(financial.estimatedNetProfit)}`,
+      sub: "Ringkasan pendapatan, HPP, biaya operasional, dan tagihan",
+      icon: Wallet,
+      accent: "bg-[#CCFBF1] text-[var(--secondary)]",
+      prompt:
+        "Analisis laporan keuangan lengkap: revenue, COGS, laba kotor, laba bersih, dan arus kas saat ini.",
+    },
+  ];
 
   return (
-    <div className="flex flex-col xl:flex-row gap-5 xl:h-[calc(100vh-6.75rem)] xl:overflow-hidden">
-      {/* CENTER: Single Linear Conversational Mission Flow */}
-      <div className="flex-1 min-w-0 flex flex-col rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] shadow-xs overflow-hidden">
-        {/* Live Status Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--outline-variant)] px-5 py-3.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex size-8 items-center justify-center rounded-[10px] bg-[var(--primary-container)] text-[var(--primary)] shrink-0">
-              {isBusy ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Bot className="size-4" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="font-display text-[15px] font-bold text-[var(--on-surface)] truncate">
-                Asisten Operasional Keloola
-              </p>
-              <p className="text-[12px] text-[var(--on-surface-variant)] truncate">
-                {liveTask
-                  ? liveTask.summary
-                  : liveApprovalExec
-                    ? liveApprovalExec.activeLabel
-                    : `Siap membantu operasional ${dataset.business.name}`}
-              </p>
-            </div>
+    <div className="max-w-3xl mx-auto w-full flex flex-col gap-6">
+      {/* 1. CLEAR VISUAL ORIENTATION HEADER + GOAL COMPOSER */}
+      <section className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] text-[var(--on-surface)] leading-tight">
+              Halo, {firstName}. Mau Keloola bantu apa hari ini?
+            </h2>
+            <p className="mt-1 text-[13px] sm:text-[14px] text-[var(--on-surface-variant)]">
+              Pilih salah satu tugas cepat di bawah, atau ketik perintah langsung untuk{" "}
+              <span className="font-semibold text-[var(--on-surface)]">
+                {dataset.business.name}
+              </span>
+              .
+            </p>
           </div>
-
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setActiveSection("activity-logs")}
-            className="text-[12px] shrink-0"
+            className="hidden sm:inline-flex shrink-0 text-[12px]"
           >
             <Terminal />
             Log Teknis
           </Button>
         </div>
 
-        {/* Linear Scrollable Stream */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-5 bg-[var(--surface)]/50">
-          {/* Standalone Pending Approvals */}
-          {standalonePendingApprovals.map((apr) => (
-            <InlineApprovalCard
+        {/* Prominent Command Composer */}
+        <form
+          onSubmit={handleSend}
+          className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-2.5 shadow-sm focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15 motion-state"
+        >
+          <div className="flex items-end gap-2">
+            <textarea
+              rows={2}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleSend();
+                }
+              }}
+              placeholder="Contoh: Pastikan stok aman untuk 10 hari ke depan dan carikan supplier termurah..."
+              disabled={isBusy}
+              className="flex-1 resize-none bg-transparent px-2.5 py-1.5 text-[14px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:outline-none"
+            />
+            <Button
+              type="submit"
+              disabled={isBusy || !input.trim()}
+              className="shrink-0 h-10 px-4"
+            >
+              {isBusy ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <ArrowUp />
+              )}
+              <span className="hidden sm:inline">Jalankan</span>
+            </Button>
+          </div>
+        </form>
+
+        {/* 3 Clear Visual Launcher Cards — Instant Clarity on What This App Does */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {launcherCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                disabled={isBusy}
+                onClick={() => handleQuickRun(card.prompt)}
+                className="group rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4 text-left hover:border-[var(--primary)] hover:shadow-sm motion-state cursor-pointer disabled:opacity-50 flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`flex size-9 items-center justify-center rounded-[10px] ${card.accent}`}
+                  >
+                    <Icon className="size-4" />
+                  </div>
+                  <ArrowRight className="size-4 text-[var(--outline)] group-hover:text-[var(--primary)] group-hover:translate-x-0.5 motion-state" />
+                </div>
+                <div>
+                  <p className="font-display text-[14px] font-bold text-[var(--on-surface)] leading-snug">
+                    {card.title}
+                  </p>
+                  <p className="mt-0.5 font-mono-data text-[12px] font-semibold text-[var(--primary)]">
+                    {card.metric}
+                  </p>
+                  <p className="mt-1 text-[12px] text-[var(--on-surface-variant)] leading-snug">
+                    {card.sub}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. PRIORITY DECISION SPOTLIGHT (Unmistakable Action Required) */}
+      {(pendingApprovals.length > 0 || liveApprovalExec) && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-[15px] font-bold text-[var(--on-surface)] flex items-center gap-2">
+              <ShieldCheck className="size-4 text-[var(--warning)]" />
+              Perlu Keputusan Anda ({pendingApprovals.length})
+            </h3>
+          </div>
+          {pendingApprovals.map((apr) => (
+            <ApprovalActionCard
               key={apr.id}
               approval={apr}
               isStaff={state.activeRole === "staff"}
@@ -591,212 +664,87 @@ export function AIWorkspacePage() {
               onNavigate={setActiveSection}
             />
           ))}
+        </section>
+      )}
 
-          {/* Conversation & Embedded Mission Results */}
-          {dataset.chatMessages.map((msg) => {
-            const linkedTask = msg.taskId
-              ? dataset.agentTasks.find((t) => t.id === msg.taskId)
-              : undefined;
-            const linkedApprovals = (msg.approvalIds ?? [])
-              .map((id) => dataset.approvals.find((a) => a.id === id))
-              .filter((a): a is ApprovalRecord => Boolean(a));
+      {/* 3. LIVE RUNNING MISSION STEPPER */}
+      {liveTask && (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-display text-[14px] font-bold text-[var(--primary)] flex items-center gap-2">
+            <Loader2 className="size-4 animate-spin" />
+            Keloola Sedang Bekerja
+          </h3>
+          <MissionStepperCard task={liveTask} defaultExpanded />
+        </section>
+      )}
 
-            if (msg.role === "user") {
-              return (
-                <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[82%] rounded-[14px] rounded-tr-[4px] bg-[var(--primary)] px-4 py-3 text-[14px] leading-relaxed text-white shadow-xs">
-                    {msg.content}
-                  </div>
-                </div>
-              );
-            }
+      {/* 4. ACTIVITY & CONVERSATION FEED (Shown once user interacts or approvals complete) */}
+      {hasUserConversation && (
+        <section className="flex flex-col gap-4 pt-2 border-t border-[var(--outline-variant)]">
+          <h3 className="font-display text-[14px] font-bold text-[var(--on-surface-variant)]">
+            Riwayat Tugas & Jawaban Keloola
+          </h3>
 
-            const keepExpanded = msg.id === latestTaskMessageId;
+          <div className="flex flex-col gap-4">
+            {dataset.chatMessages
+              .filter((_, idx) => idx > 0)
+              .map((msg) => {
+                const linkedTask = msg.taskId
+                  ? dataset.agentTasks.find((t) => t.id === msg.taskId)
+                  : undefined;
+                const completedLinkedApprovals = (msg.approvalIds ?? [])
+                  .map((id) => dataset.approvals.find((a) => a.id === id))
+                  .filter(
+                    (a): a is ApprovalRecord =>
+                      a !== undefined && a.status !== "pending"
+                  );
 
-            return (
-              <div key={msg.id} className="flex items-start gap-3 max-w-[94%]">
-                <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-card)] text-[var(--primary)]">
-                  <Bot className="size-4" />
-                </div>
-                <div className="flex-1 min-w-0 flex flex-col gap-2.5">
-                  {/* Clear step-by-step progress card (latest stays expanded so user clearly sees every step!) */}
-                  {linkedTask && (
-                    <MissionStepperCard
-                      task={linkedTask}
-                      defaultExpanded={keepExpanded}
-                    />
-                  )}
-
-                  {/* Assistant Summary */}
-                  <div className="rounded-[14px] rounded-tl-[4px] border border-[var(--outline-variant)] bg-[var(--surface-card)] px-4 py-3.5 text-[14px] leading-relaxed text-[var(--on-surface)] whitespace-pre-line">
-                    {msg.content}
-                  </div>
-
-                  {/* Embedded Transparent Approval Cards */}
-                  {linkedApprovals.map((apr) => (
-                    <InlineApprovalCard
-                      key={apr.id}
-                      approval={apr}
-                      isStaff={state.activeRole === "staff"}
-                      liveExec={liveApprovalExec}
-                      onApprove={() => decideApproval(apr.id, "approve")}
-                      onReject={() => decideApproval(apr.id, "reject")}
-                      onQuickFollowUp={handleQuickRun}
-                      onNavigate={setActiveSection}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Live Running Mission Stepper */}
-          {liveTask && (
-            <div className="flex items-start gap-3 max-w-[94%]">
-              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--primary-container)] text-[var(--primary)]">
-                <Loader2 className="size-4 animate-spin" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <MissionStepperCard task={liveTask} defaultExpanded />
-              </div>
-            </div>
-          )}
-
-          <div ref={scrollEndRef} />
-        </div>
-
-        {/* Bottom-Anchored Composer */}
-        <div className="border-t border-[var(--outline-variant)] bg-[var(--surface-card)] p-4 flex flex-col gap-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            {QUICK_ACTIONS.map((qa) => (
-              <button
-                key={qa.label}
-                type="button"
-                disabled={isBusy}
-                onClick={() => handleQuickRun(qa.prompt)}
-                className="rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--on-surface)] hover:border-[var(--primary)] hover:bg-[var(--primary-container)]/50 hover:text-[var(--primary)] motion-state cursor-pointer disabled:opacity-50"
-              >
-                {qa.label}
-              </button>
-            ))}
-          </div>
-
-          <form
-            onSubmit={handleSend}
-            className="flex items-end gap-2 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2 focus-within:border-[var(--primary)] focus-within:bg-[var(--surface-card)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15 motion-state"
-          >
-            <textarea
-              rows={1}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSend();
+                if (msg.role === "user") {
+                  return (
+                    <div key={msg.id} className="flex justify-end">
+                      <div className="max-w-[88%] sm:max-w-[80%] rounded-[14px] rounded-tr-[4px] bg-[var(--primary)] px-4 py-2.5 text-[14px] leading-relaxed text-white shadow-xs">
+                        {msg.content}
+                      </div>
+                    </div>
+                  );
                 }
-              }}
-              placeholder="Ketik perintah operasional... (mis. Pastikan stok cukup 10 hari dan siapkan PO)"
-              disabled={isBusy}
-              className="flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:outline-none max-h-28"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              disabled={isBusy || !input.trim()}
-              aria-label="Kirim instruksi"
-              className="shrink-0"
-            >
-              {isBusy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
-            </Button>
-          </form>
-        </div>
-      </div>
 
-      {/* RIGHT: Slim, Calm "Perlu Perhatian Hari Ini" Sidebar */}
-      <aside className="xl:w-[320px] shrink-0 flex flex-col gap-4 xl:overflow-y-auto">
-        <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4 flex flex-col gap-3 shadow-xs">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-[15px] font-bold text-[var(--on-surface)]">
-              Perlu Perhatian Hari Ini
-            </h2>
-            <Badge
-              variant={triggers.length > 0 ? "warning" : "success"}
-              className="font-mono-data"
-            >
-              {triggers.length}
-            </Badge>
-          </div>
-
-          {triggers.length === 0 ? (
-            <div className="rounded-[10px] bg-[var(--surface)] p-3.5 text-[13px] text-[var(--on-surface-variant)] flex items-center gap-2">
-              <CheckCircle2 className="size-4 text-[var(--secondary)] shrink-0" />
-              Operasional bisnis berjalan lancar.
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {triggers.slice(0, 4).map((trig) => (
-                <div
-                  key={trig.id}
-                  className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface)] p-3.5 flex flex-col gap-2"
-                >
-                  <div className="flex items-start gap-2">
-                    {trig.severity === "critical" ? (
-                      <AlertTriangle className="size-4 text-[var(--error)] shrink-0 mt-0.5" />
-                    ) : trig.category === "receiving" ? (
-                      <PackageCheck className="size-4 text-[var(--primary)] shrink-0 mt-0.5" />
-                    ) : (
-                      <Clock className="size-4 text-[var(--amber-due)] shrink-0 mt-0.5" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[var(--on-surface)] leading-snug">
-                        {trig.title}
-                      </p>
-                      <p className="text-[12px] text-[var(--on-surface-variant)] mt-1 leading-relaxed">
-                        {trig.detail}
-                      </p>
+                return (
+                  <div key={msg.id} className="flex items-start gap-2.5">
+                    <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-card)] text-[var(--primary)]">
+                      <Bot className="size-4" />
+                    </div>
+                    <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                      {linkedTask && (
+                        <MissionStepperCard
+                          task={linkedTask}
+                          defaultExpanded={msg.id === latestTaskMessageId}
+                        />
+                      )}
+                      <div className="rounded-[14px] rounded-tl-[4px] border border-[var(--outline-variant)] bg-[var(--surface-card)] px-4 py-3 text-[14px] leading-relaxed text-[var(--on-surface)] whitespace-pre-line">
+                        {msg.content}
+                      </div>
+                      {completedLinkedApprovals.map((apr) => (
+                        <ApprovalActionCard
+                          key={apr.id}
+                          approval={apr}
+                          isStaff={state.activeRole === "staff"}
+                          liveExec={liveApprovalExec}
+                          onApprove={() => decideApproval(apr.id, "approve")}
+                          onReject={() => decideApproval(apr.id, "reject")}
+                          onQuickFollowUp={handleQuickRun}
+                          onNavigate={setActiveSection}
+                        />
+                      ))}
                     </div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={isBusy}
-                    onClick={() => handleQuickRun(trig.suggestedPrompt)}
-                    className="w-full"
-                  >
-                    Tangani Otomatis
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Quick Links */}
-        <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4 flex flex-col gap-2 shadow-xs">
-          <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-            Akses Cepat Data Bisnis
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                { id: "inventory", label: "Stok & SKU" },
-                { id: "sales", label: "Penjualan" },
-                { id: "procurement", label: "Purchase Order" },
-                { id: "finance", label: "Keuangan" },
-              ] as const
-            ).map((link) => (
-              <button
-                key={link.id}
-                type="button"
-                onClick={() => setActiveSection(link.id)}
-                className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 text-left text-[12px] font-semibold text-[var(--on-surface)] hover:border-[var(--primary)] hover:text-[var(--primary)] motion-state cursor-pointer"
-              >
-                {link.label}
-              </button>
-            ))}
+                );
+              })}
           </div>
-        </div>
-      </aside>
+        </section>
+      )}
+
+      <div ref={scrollEndRef} />
     </div>
   );
 }

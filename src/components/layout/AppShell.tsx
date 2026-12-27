@@ -25,21 +25,29 @@ import { cn, formatDateTime } from "@/lib/utils";
 interface NavItem {
   id: NavSection;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
   group: "utama" | "data" | "sistem";
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "ai-workspace", label: "Asisten AI", icon: Bot, group: "utama" },
-  { id: "overview", label: "Ringkasan", icon: LayoutDashboard, group: "utama" },
-  { id: "inventory", label: "Stok & Produk", icon: Package, group: "data" },
-  { id: "sales", label: "Penjualan", icon: ShoppingCart, group: "data" },
-  { id: "procurement", label: "Pengadaan (PO)", icon: ClipboardList, group: "data" },
-  { id: "suppliers", label: "Supplier", icon: Truck, group: "data" },
-  { id: "finance", label: "Keuangan", icon: Wallet, group: "data" },
-  { id: "analytics", label: "Analitik", icon: BarChart3, group: "data" },
-  { id: "activity-logs", label: "Riwayat Log", icon: Activity, group: "sistem" },
-  { id: "settings", label: "Pengaturan", icon: Settings, group: "sistem" },
+  { id: "ai-workspace", label: "Asisten AI", shortLabel: "Asisten", icon: Bot, group: "utama" },
+  { id: "overview", label: "Ringkasan", shortLabel: "Ringkasan", icon: LayoutDashboard, group: "utama" },
+  { id: "inventory", label: "Stok & Produk", shortLabel: "Stok", icon: Package, group: "data" },
+  { id: "sales", label: "Penjualan", shortLabel: "Jual", icon: ShoppingCart, group: "data" },
+  { id: "procurement", label: "Pengadaan (PO)", shortLabel: "PO", icon: ClipboardList, group: "data" },
+  { id: "suppliers", label: "Supplier", shortLabel: "Supplier", icon: Truck, group: "data" },
+  { id: "finance", label: "Keuangan", shortLabel: "Kas", icon: Wallet, group: "data" },
+  { id: "analytics", label: "Analitik", shortLabel: "Analitik", icon: BarChart3, group: "data" },
+  { id: "activity-logs", label: "Riwayat Log", shortLabel: "Log", icon: Activity, group: "sistem" },
+  { id: "settings", label: "Pengaturan", shortLabel: "Atur", icon: Settings, group: "sistem" },
+];
+
+const MOBILE_BOTTOM_TABS: NavSection[] = [
+  "ai-workspace",
+  "overview",
+  "inventory",
+  "sales",
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -193,6 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   const currentNav = NAV_ITEMS.find((i) => i.id === activeSection);
+  const isMoreSectionActive = !MOBILE_BOTTOM_TABS.includes(activeSection);
 
   return (
     <div className="min-h-screen bg-[var(--surface)] text-[var(--on-surface)] flex">
@@ -201,14 +210,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {renderSidebar()}
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Full Navigation Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#0B1C30]/40"
+            className="fixed inset-0 bg-[#0B1C30]/45 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-[250px] flex-col bg-[var(--surface-card)] border-r border-[var(--outline-variant)] shadow-xl">
+          <aside className="relative z-10 flex w-[276px] max-w-[85vw] flex-col bg-[var(--surface-card)] border-r border-[var(--outline-variant)] shadow-xl">
             {renderSidebar()}
           </aside>
         </div>
@@ -218,27 +227,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean, Calm Top Header */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]/95 px-4 lg:px-6 backdrop-blur-xs">
-          <div className="flex items-center gap-3 min-w-0">
-            <Button
-              variant="outline"
-              size="icon"
-              className="lg:hidden size-8"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Buka menu"
-            >
-              <Menu className="size-4" />
-            </Button>
-            <h1 className="font-display text-[16px] font-bold text-[var(--on-surface)] truncate">
-              {currentNav?.label ?? "Asisten AI"}
-            </h1>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="lg:hidden shrink-0">
+              <KeloolaMark size="sm" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-display text-[15px] sm:text-[16px] font-bold text-[var(--on-surface)] truncate leading-tight">
+                {currentNav?.label ?? "Asisten AI"}
+              </h1>
+              <p className="text-[11px] text-[var(--on-surface-variant)] truncate lg:hidden">
+                {dataset.business.name}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {activeSection !== "ai-workspace" && (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setActiveSection("ai-workspace")}
+                className="hidden sm:inline-flex"
               >
                 <Bot />
                 Tanya Asisten AI
@@ -249,20 +258,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8"
+                className="size-9"
                 onClick={() => setNotifOpen((v) => !v)}
                 aria-label="Notifikasi"
               >
                 <Bell className="size-4" />
                 {unreadNotifs > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-[5px] bg-[var(--error)] px-1 font-mono-data text-[9px] font-bold text-white">
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-[5px] bg-[var(--error)] px-1 font-mono-data text-[9px] font-bold text-white">
                     {unreadNotifs}
                   </span>
                 )}
               </Button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] shadow-lg motion-surface">
+                <div className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] shadow-lg motion-surface z-40">
                   <div className="flex items-center justify-between border-b border-[var(--outline-variant)] px-4 py-2.5">
                     <span className="font-display text-[13px] font-bold">
                       Notifikasi
@@ -308,11 +317,80 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {/* Main Content */}
-        <main className="flex-1 p-4 lg:p-6 max-w-[1360px] w-full mx-auto motion-surface">
+        {/* Main Content (with bottom clearance for mobile tab bar) */}
+        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6 max-w-[1360px] w-full mx-auto motion-surface">
           {children}
         </main>
       </div>
+
+      {/* Mobile Sticky Bottom Navigation Bar */}
+      <nav
+        aria-label="Navigasi utama mobile"
+        className="fixed bottom-0 inset-x-0 z-40 border-t border-[var(--outline-variant)] bg-[var(--surface-card)]/95 backdrop-blur-sm lg:hidden"
+      >
+        <div className="grid grid-cols-5 h-16 px-1">
+          {MOBILE_BOTTOM_TABS.map((tabId) => {
+            const item = NAV_ITEMS.find((i) => i.id === tabId)!;
+            const Icon = item.icon;
+            const isActive = activeSection === tabId;
+            const badgeCount =
+              tabId === "ai-workspace"
+                ? pendingApprovals
+                : tabId === "inventory"
+                  ? lowStockCount
+                  : 0;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveSection(tabId)}
+                className={cn(
+                  "relative flex flex-col items-center justify-center gap-1 rounded-[10px] text-[11px] font-semibold motion-state cursor-pointer",
+                  isActive
+                    ? "text-[var(--primary)]"
+                    : "text-[var(--on-surface-variant)]"
+                )}
+              >
+                <div
+                  className={cn(
+                    "relative flex items-center justify-center rounded-[8px] px-3 py-1",
+                    isActive && "bg-[var(--primary-container)]"
+                  )}
+                >
+                  <Icon className="size-4" />
+                  {badgeCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-[5px] bg-[var(--error)] px-1 font-mono-data text-[9px] font-bold text-white">
+                      {badgeCount}
+                    </span>
+                  )}
+                </div>
+                <span className="truncate">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className={cn(
+              "flex flex-col items-center justify-center gap-1 rounded-[10px] text-[11px] font-semibold motion-state cursor-pointer",
+              isMoreSectionActive
+                ? "text-[var(--primary)]"
+                : "text-[var(--on-surface-variant)]"
+            )}
+          >
+            <div
+              className={cn(
+                "flex items-center justify-center rounded-[8px] px-3 py-1",
+                isMoreSectionActive && "bg-[var(--primary-container)]"
+              )}
+            >
+              <Menu className="size-4" />
+            </div>
+            <span>Lainnya</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
