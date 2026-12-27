@@ -203,7 +203,7 @@ function MissionStepperCard({
                     </p>
                     {isStepRunning && (
                       <p className="text-[12px] text-[var(--primary)] mt-0.5">
-                        Sedang diproses oleh OpsMate...
+                        Sedang diproses oleh Keloola...
                       </p>
                     )}
                     {!isStepRunning && step.detail && (
@@ -553,7 +553,7 @@ export function AIWorkspacePage() {
             </div>
             <div className="min-w-0">
               <p className="font-display text-[15px] font-bold text-[var(--on-surface)] truncate">
-                Asisten Operasional OpsMate
+                Asisten Operasional Keloola
               </p>
               <p className="text-[12px] text-[var(--on-surface-variant)] truncate">
                 {liveTask

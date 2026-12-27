@@ -1,4 +1,4 @@
-# OpsMate — Your AI Business Operations Assistant
+# Keloola — Asisten Operasional AI untuk UMKM
 
 Platform Agentic AI untuk membantu UMKM mengelola, mengotomatisasi, dan mengoptimalkan operasional bisnis (inventory, penjualan, pengadaan supplier, keuangan, analitik, dan kontrol persetujuan Human-in-the-Loop).
 

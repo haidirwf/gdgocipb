@@ -218,7 +218,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       },
     }));
     setActiveSection("ai-workspace");
-    toast.success("Berhasil masuk ke AI Command Center OpsMate.");
+    toast.success("Berhasil masuk ke AI Command Center Keloola.");
   }, []);
 
   const registerWorkspace = useCallback(
@@ -284,7 +284,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             id: generateId("CHAT"),
             businessId: bizId,
             role: "assistant",
-            content: `OpsMate AI Agent aktif untuk ${input.businessName}. Tambahkan katalog produk dan supplier Anda agar saya bisa mulai memantau stok dan mengotomatisasi pengadaan.`,
+            content: `Asisten AI Keloola aktif untuk ${input.businessName}. Tambahkan katalog produk dan supplier Anda agar saya bisa mulai memantau stok dan mengotomatisasi pengadaan.`,
             createdAt: now,
           },
         ],
@@ -739,7 +739,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       toast.success(`Transaksi ${invNumber} berhasil dicatat dan stok otomatis dikurangi.`);
       if (autopilotEnabled && newlyLowSkus.length > 0) {
         toast.warning(
-          `OpsMate Autopilot mendeteksi stok menipis: ${newlyLowSkus[0]}`
+          `Keloola Autopilot mendeteksi stok menipis: ${newlyLowSkus[0]}`
         );
       }
       return true;

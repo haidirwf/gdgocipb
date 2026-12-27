@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Bot, Building2, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
+import { Building2, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
+import { KeloolaMark } from "@/components/ui/KeloolaLogo";
 import { useOpsMate } from "@/context/OpsMateContext";
 import type { BusinessSegment } from "@/types/opsmate";
 import { Button } from "@/components/ui/button";
@@ -44,15 +45,13 @@ export function AuthPage() {
       {/* Left Value Proposition Column */}
       <div className="flex-1 flex flex-col justify-between p-8 lg:p-14 border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] bg-[var(--surface-card)]">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-[12px] bg-[var(--primary)] text-white">
-            <Bot className="size-6" />
-          </div>
+          <KeloolaMark size="lg" />
           <div>
             <p className="font-display text-[20px] font-extrabold tracking-[-0.02em]">
-              OpsMate
+              Keloola
             </p>
             <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Your AI Business Operations Assistant
+              Asisten Operasional AI untuk UMKM
             </p>
           </div>
         </div>
@@ -118,7 +117,7 @@ export function AuthPage() {
       <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>Masuk ke Workspace OpsMate</CardTitle>
+            <CardTitle>Masuk ke Workspace Keloola</CardTitle>
             <CardDescription>
               Akses akun bisnis Anda atau buat workspace UMKM baru dalam hitungan detik.
             </CardDescription>

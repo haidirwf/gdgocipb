@@ -766,7 +766,7 @@ export async function executeAgentMissionStream(
         direction: "outbound",
         channel: sup.channelType,
         subject: `Permintaan Penawaran ${product.name} (${winner.orderQty} ${product.unit})`,
-        body: `Halo ${sup.contactPerson}, OpsMate AI Agent meminta konfirmasi harga dan pengiriman untuk ${winner.orderQty} ${product.unit} ${product.name} (${product.sku}).`,
+        body: `Halo ${sup.contactPerson}, Asisten AI Keloola meminta konfirmasi harga dan pengiriman untuk ${winner.orderQty} ${product.unit} ${product.name} (${product.sku}).`,
         deliveryStatus: "sent_simulated",
         createdAt: new Date().toISOString(),
       });
@@ -857,7 +857,7 @@ export async function executeAgentMissionStream(
       expectedDeliveryDate,
       idempotencyKey: `IDEM-${taskId}-${supplierId}`,
       createdByAgentTaskId: taskId,
-      notes: `Disusun oleh OpsMate AI Agent untuk kebutuhan ${horizonDays} hari${budgetLimit ? ` (batas budget ${formatIDR(budgetLimit)})` : ""}.`,
+      notes: `Disusun oleh Asisten AI Keloola untuk kebutuhan ${horizonDays} hari${budgetLimit ? ` (batas budget ${formatIDR(budgetLimit)})` : ""}.`,
       createdAt: new Date().toISOString(),
     };
     newPurchaseOrders.push(po);

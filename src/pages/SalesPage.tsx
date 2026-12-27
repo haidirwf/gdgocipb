@@ -150,7 +150,7 @@ export function SalesPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "opsmate-sales-template.csv";
+    a.download = "keloola-sales-template.csv";
     a.click();
     URL.revokeObjectURL(url);
   };

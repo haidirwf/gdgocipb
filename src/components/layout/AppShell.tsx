@@ -19,6 +19,7 @@ import { useOpsMate } from "@/context/OpsMateContext";
 import type { NavSection } from "@/types/opsmate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { KeloolaMark } from "@/components/ui/KeloolaLogo";
 import { cn, formatDateTime } from "@/lib/utils";
 
 interface NavItem {
@@ -119,11 +120,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="border-b border-[var(--outline-variant)] p-3.5 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-[10px] bg-[var(--primary)] text-white">
-              <Bot className="size-4" />
-            </div>
+            <KeloolaMark size="md" />
             <span className="font-display text-[17px] font-extrabold tracking-[-0.02em] text-[var(--on-surface)]">
-              OpsMate
+              Keloola
             </span>
           </div>
           <button
