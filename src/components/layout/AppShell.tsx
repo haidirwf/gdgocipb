@@ -217,7 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 bg-[#0B1C30]/45 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-[276px] max-w-[85vw] flex-col bg-[var(--surface-card)] border-r border-[var(--outline-variant)] shadow-xl">
+          <aside className="relative z-10 flex w-[276px] max-w-[85vw] flex-col bg-[var(--surface-card)] border-r border-[var(--outline-variant)]">
             {renderSidebar()}
           </aside>
         </div>
@@ -271,7 +271,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
 
               {notifOpen && (
-                <div className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] shadow-lg motion-surface z-40">
+                <div className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] motion-surface z-40">
                   <div className="flex items-center justify-between border-b border-[var(--outline-variant)] px-4 py-2.5">
                     <span className="font-display text-[13px] font-bold">
                       Notifikasi
@@ -317,8 +317,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {/* Main Content (with bottom clearance for mobile tab bar) */}
-        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6 max-w-[1360px] w-full mx-auto motion-surface">
+        {/* Main Content (edge-to-edge full-height on AI Assistant for ChatGPT/Gemini feel) */}
+        <main
+          className={cn(
+            "flex-1 w-full mx-auto motion-surface",
+            activeSection === "ai-workspace"
+              ? "p-0 pb-16 lg:pb-0 h-[calc(100vh-3.5rem)] overflow-hidden"
+              : "p-4 pb-24 lg:p-6 lg:pb-6 max-w-[1360px]"
+          )}
+        >
           {children}
         </main>
       </div>

@@ -20,7 +20,7 @@ export function KeloolaMark({ className, size = "md" }: KeloolaMarkProps) {
   return (
     <div
       className={cn(
-        "flex items-center justify-center bg-[var(--primary)] text-white shrink-0 shadow-xs",
+        "flex items-center justify-center bg-[var(--primary)] text-white shrink-0",
         sizeClass,
         className
       )}
