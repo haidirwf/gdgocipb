@@ -460,11 +460,11 @@ export function AIWorkspacePage() {
   const goTo = (section: NavSection) => setActiveSection(section);
 
   return (
-    <div className="flex h-full w-full overflow-hidden">
-      {/* LEFT / CENTER: Pure ChatGPT / Gemini-Style Chat Interface */}
-      <div className="flex-1 min-w-0 flex flex-col bg-[var(--surface-card)]">
-        {/* Scrollable Message Area */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+    <div className="flex h-full min-h-0 w-full overflow-hidden">
+      {/* LEFT / CENTER: Pure ChatGPT / Gemini-Style Chat Interface (own scroll) */}
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[var(--surface-card)] overflow-hidden">
+        {/* Independently Scrollable Message Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-6">
           {!hasConversation ? (
             /* Clean Centered Welcome State (ChatGPT / Gemini style) */
             <div className="h-full flex flex-col items-center justify-center max-w-2xl mx-auto text-center gap-6">
@@ -583,10 +583,10 @@ export function AIWorkspacePage() {
         </div>
       </div>
 
-      {/* RIGHT SIDE PANEL: Dedicated Confirmation & Order Lifecycle Panel (Desktop) */}
-      <aside className="hidden lg:flex lg:w-[360px] xl:w-[390px] shrink-0 flex-col border-l border-[var(--outline-variant)] bg-[var(--surface)] overflow-y-auto">
-        {/* Panel Header */}
-        <div className="px-4 py-3.5 border-b border-[var(--outline-variant)] bg-[var(--surface-card)] flex items-center justify-between gap-2 sticky top-0 z-10">
+      {/* RIGHT SIDE PANEL: Dedicated Confirmation & Order Lifecycle Panel (own independent scroll) */}
+      <aside className="hidden lg:flex lg:w-[360px] xl:w-[390px] shrink-0 min-h-0 h-full flex-col border-l border-[var(--outline-variant)] bg-[var(--surface)] overflow-hidden">
+        {/* Fixed Panel Header */}
+        <div className="px-4 py-3.5 shrink-0 border-b border-[var(--outline-variant)] bg-[var(--surface-card)] flex items-center justify-between gap-2">
           <span className="font-display text-[14px] font-bold text-[var(--on-surface)]">
             Panel Operasional
           </span>
@@ -601,7 +601,8 @@ export function AIWorkspacePage() {
           </Button>
         </div>
 
-        <div className="p-4 flex flex-col gap-5">
+        {/* Independently Scrollable Panel Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 flex flex-col gap-5">
           {/* Section 1: Pending Confirmations (Human-in-the-Loop) */}
           <section className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between">

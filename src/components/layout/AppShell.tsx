@@ -203,8 +203,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const currentNav = NAV_ITEMS.find((i) => i.id === activeSection);
   const isMoreSectionActive = !MOBILE_BOTTOM_TABS.includes(activeSection);
 
+  const isChatView = activeSection === "ai-workspace";
+
   return (
-    <div className="min-h-screen bg-[var(--surface)] text-[var(--on-surface)] flex">
+    <div
+      className={cn(
+        "bg-[var(--surface)] text-[var(--on-surface)] flex",
+        isChatView ? "h-screen overflow-hidden" : "min-h-screen"
+      )}
+    >
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-[236px] lg:shrink-0 lg:flex-col border-r border-[var(--outline-variant)] bg-[var(--surface-card)] sticky top-0 h-screen">
         {renderSidebar()}
@@ -224,7 +231,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div
+        className={cn(
+          "flex-1 min-w-0 flex flex-col",
+          isChatView && "h-screen overflow-hidden"
+        )}
+      >
         {/* Clean, Calm Top Header */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]/95 px-4 lg:px-6 backdrop-blur-xs">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -333,8 +345,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           className={cn(
             "flex-1 w-full mx-auto motion-surface",
-            activeSection === "ai-workspace"
-              ? "p-0 pb-16 lg:pb-0 h-[calc(100vh-3.5rem)] overflow-hidden"
+            isChatView
+              ? "p-0 pb-16 lg:pb-0 min-h-0 overflow-hidden"
               : "p-4 pb-24 lg:p-6 lg:pb-6 max-w-[1360px]"
           )}
         >
