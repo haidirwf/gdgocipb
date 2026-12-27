@@ -298,10 +298,11 @@ export async function executeAgentMissionStream(
       stepStatus?: AgentPlanStep["status"];
     }
   ) => {
+    const activeTitle = planSteps[stepIndex]?.title ?? "Memproses langkah";
     planSteps[stepIndex].status = "running";
-    emitProgress("running", `Menjalankan ${toolName}()...`);
+    emitProgress("running", `Sedang ${activeTitle.charAt(0).toLowerCase()}${activeTitle.slice(1)}...`);
 
-    const delay = 320 + Math.floor(Math.random() * 240);
+    const delay = 620 + Math.floor(Math.random() * 220);
     const t0 = performance.now();
     await sleep(delay);
     const res = compute();

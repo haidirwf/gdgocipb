@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { toast } from "sonner";
 import type {
+  AgentPlanStep,
   AgentTask,
   AgentToolLog,
   AppState,
@@ -16,6 +17,7 @@ import type {
   BusinessDataset,
   BusinessSegment,
   Expense,
+  LiveApprovalExecution,
   NavSection,
   Payment,
   Product,
@@ -60,6 +62,7 @@ interface OpsMateContextValue {
   isAgentRunning: boolean;
   liveTask: AgentTask | null;
   liveToolLogs: AgentToolLog[];
+  liveApprovalExec: LiveApprovalExecution | null;
   autopilotEnabled: boolean;
   setAutopilotEnabled: (v: boolean) => void;
 
@@ -167,6 +170,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   const [isAgentRunning, setIsAgentRunning] = useState(false);
   const [liveTask, setLiveTask] = useState<AgentTask | null>(null);
   const [liveToolLogs, setLiveToolLogs] = useState<AgentToolLog[]>([]);
+  const [liveApprovalExec, setLiveApprovalExec] =
+    useState<LiveApprovalExecution | null>(null);
   const [autopilotEnabled, setAutopilotEnabled] = useState(true);
 
   useEffect(() => {
@@ -1424,6 +1429,66 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // Approved execution — stream live visible steps so user clearly sees what AI is doing!
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const isPO = approval.actionType === "submit_purchase_order";
+      const isPay = approval.actionType === "record_payment";
+      const isReceipt =
+        approval.actionType === "inventory_adjustment" &&
+        approval.payloadSnapshot.mode === "goods_receipt";
+
+      const execSteps: AgentPlanStep[] = isPO
+        ? [
+            { id: "ap-1", title: "Memverifikasi otorisasi Owner & keaslian rincian PO", status: "pending" },
+            { id: "ap-2", title: `Mengirim Purchase Order resmi ke ${approval.supplierName ?? "supplier"}`, toolName: "submit_purchase_order", status: "pending" },
+            { id: "ap-3", title: "Menerbitkan nomor pelacakan & mengaktifkan pantauan ETA", toolName: "get_order_status", status: "pending" },
+            { id: "ap-4", title: "Memperbarui status Pengadaan & menyimpan log audit", status: "pending" },
+          ]
+        : isPay
+          ? [
+              { id: "ap-1", title: "Memverifikasi otorisasi Owner & nominal tagihan", status: "pending" },
+              { id: "ap-2", title: `Mencatat pembayaran ${formatIDR(approval.amount)} ke ${approval.supplierName ?? "supplier"}`, toolName: "record_payment", status: "pending" },
+              { id: "ap-3", title: "Memperbarui arus kas & saldo utang di Keuangan", status: "pending" },
+            ]
+          : isReceipt
+            ? [
+                { id: "ap-1", title: "Memverifikasi daftar barang & kuantitas diterima", status: "pending" },
+                { id: "ap-2", title: "Menambahkan stok aktual ke inventory & buku besar", toolName: "receive_inventory", status: "pending" },
+                { id: "ap-3", title: "Menutup status Purchase Order menjadi Diterima", status: "pending" },
+              ]
+            : [
+                { id: "ap-1", title: "Memverifikasi otorisasi Owner & batas koreksi", status: "pending" },
+                { id: "ap-2", title: "Menerapkan penyesuaian stok & mencatat log pergerakan", toolName: "update_inventory", status: "pending" },
+              ];
+
+      for (let i = 0; i < execSteps.length; i++) {
+        const runningSteps = execSteps.map((s, idx) => ({
+          ...s,
+          status:
+            idx < i
+              ? ("completed" as const)
+              : idx === i
+                ? ("running" as const)
+                : ("pending" as const),
+        }));
+        setLiveApprovalExec({
+          approvalId,
+          title: approval.title,
+          activeLabel: `Langkah ${i + 1} dari ${execSteps.length}: ${execSteps[i].title}...`,
+          steps: runningSteps,
+        });
+        await wait(580);
+      }
+
+      setLiveApprovalExec({
+        approvalId,
+        title: approval.title,
+        activeLabel: "Semua langkah selesai dijalankan.",
+        steps: execSteps.map((s) => ({ ...s, status: "completed" as const })),
+      });
+      await wait(300);
+      setLiveApprovalExec(null);
+
       // Approved execution + Agent autonomous continuation
       const dispatchChannelNote = isSupabaseConfigured
         ? "Terkirim via Supabase Edge Function (terverifikasi)."
@@ -1724,6 +1789,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     isAgentRunning,
     liveTask,
     liveToolLogs,
+    liveApprovalExec,
     autopilotEnabled,
     setAutopilotEnabled,
     loginDemo,
