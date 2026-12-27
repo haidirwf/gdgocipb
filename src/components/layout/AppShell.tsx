@@ -232,12 +232,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <KeloolaMark size="sm" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display text-[15px] sm:text-[16px] font-bold text-[var(--on-surface)] truncate leading-tight">
+              {/* Mobile header always shows page title + business name */}
+              <h1 className="lg:hidden font-display text-[15px] sm:text-[16px] font-bold text-[var(--on-surface)] truncate leading-tight">
                 {currentNav?.label ?? "Asisten AI"}
               </h1>
-              <p className="text-[11px] text-[var(--on-surface-variant)] truncate lg:hidden">
+              <p className="lg:hidden text-[11px] text-[var(--on-surface-variant)] truncate">
                 {dataset.business.name}
               </p>
+
+              {/* Desktop header avoids duplicating the inner page heading */}
+              {activeSection === "ai-workspace" || activeSection === "overview" ? (
+                <h1 className="hidden lg:block font-display text-[16px] font-bold text-[var(--on-surface)] truncate leading-tight">
+                  {currentNav?.label ?? "Asisten AI"}
+                </h1>
+              ) : (
+                <p className="hidden lg:block text-[13px] font-medium text-[var(--on-surface-variant)] truncate">
+                  {dataset.business.name}
+                </p>
+              )}
             </div>
           </div>
 
