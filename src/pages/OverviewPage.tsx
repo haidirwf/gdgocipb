@@ -136,9 +136,9 @@ export function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Top KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        {kpis.map((kpi) => {
+      {/* Top KPI Grid: 1 full highlight + 2x2 on mobile, 5-across on xl */}
+      <div className="grid grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4">
+        {kpis.map((kpi, idx) => {
           const Icon = kpi.icon;
           const iconBoxClass =
             kpi.tone === "success"
@@ -149,10 +149,13 @@ export function OverviewPage() {
                   ? "bg-[var(--error-container)] text-[#BA1A1A]"
                   : "bg-[var(--primary-container)] text-[var(--primary)]";
           return (
-            <Card key={kpi.label}>
-              <CardContent className="p-4 flex flex-col justify-between gap-3 h-full">
+            <Card
+              key={kpi.label}
+              className={idx === 0 ? "col-span-2 xl:col-span-1" : ""}
+            >
+              <CardContent className="p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 h-full">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap truncate">
+                  <span className="text-[11px] sm:text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap truncate">
                     {kpi.label}
                   </span>
                   <div
@@ -162,10 +165,10 @@ export function OverviewPage() {
                   </div>
                 </div>
                 <div>
-                  <p className="font-mono-data text-[20px] font-bold tracking-tight text-[var(--on-surface)] whitespace-nowrap">
+                  <p className="font-mono-data text-[17px] sm:text-[20px] font-bold tracking-tight text-[var(--on-surface)] whitespace-nowrap">
                     {kpi.value}
                   </p>
-                  <p className="mt-1 text-[12px] text-[var(--on-surface-variant)] truncate">
+                  <p className="mt-0.5 text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
                     {kpi.sub}
                   </p>
                 </div>
@@ -208,29 +211,29 @@ export function OverviewPage() {
           </CardHeader>
 
           <CardContent className="flex-1 flex flex-col gap-4">
-            {/* Compact 14-Day Summary Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-3">
+            {/* Compact 14-Day Summary Strip (2 cols + full row on mobile) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] px-3.5 py-3">
               <div>
                 <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">
                   Pendapatan 14 Hari
                 </p>
-                <p className="mt-0.5 font-mono-data text-[16px] font-bold text-[var(--on-surface)]">
+                <p className="mt-0.5 font-mono-data text-[14px] sm:text-[16px] font-bold text-[var(--on-surface)]">
                   {formatIDR(periodSummary.revenue)}
                 </p>
               </div>
-              <div className="sm:border-l sm:border-[var(--outline-variant)] sm:pl-4">
+              <div className="border-l border-[var(--outline-variant)] pl-3 sm:pl-4">
                 <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">
                   Laba Kotor 14 Hari
                 </p>
-                <p className="mt-0.5 font-mono-data text-[16px] font-bold text-[var(--secondary)]">
+                <p className="mt-0.5 font-mono-data text-[14px] sm:text-[16px] font-bold text-[var(--secondary)]">
                   {formatIDR(periodSummary.profit)}
                 </p>
               </div>
-              <div className="sm:border-l sm:border-[var(--outline-variant)] sm:pl-4">
+              <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-[var(--outline-variant)] pt-2 sm:pt-0 sm:pl-4">
                 <p className="text-[11px] font-medium text-[var(--on-surface-variant)]">
                   Rata-Rata / Hari ({periodSummary.orders} order)
                 </p>
-                <p className="mt-0.5 font-mono-data text-[16px] font-bold text-[var(--primary)]">
+                <p className="mt-0.5 font-mono-data text-[14px] sm:text-[16px] font-bold text-[var(--primary)]">
                   {formatIDR(periodSummary.avgDaily)}
                 </p>
               </div>

@@ -189,44 +189,44 @@ export function SalesPage() {
         </div>
       </div>
 
-      {/* Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+      {/* Summary Strip: 1 highlight + 2 side-by-side on mobile */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <Card className="col-span-2 sm:col-span-1">
+          <CardContent className="p-4 sm:p-5">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)]">
               Total Pendapatan
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold">
+            <p className="mt-1 font-mono-data text-[19px] sm:text-[22px] font-bold">
               {formatIDR(stats.revenue)}
             </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
+            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)]">
               Dari {stats.count} transaksi selesai
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-              Laba Kotor Penjualan
+          <CardContent className="p-4 sm:p-5">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
+              Laba Kotor
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold text-[var(--secondary)]">
+            <p className="mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold text-[var(--secondary)] whitespace-nowrap">
               {formatIDR(stats.grossProfit)}
             </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Pendapatan dikurangi COGS aktual
+            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
+              Dikurangi HPP aktual
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-              Rata-Rata Nilai Transaksi
+          <CardContent className="p-4 sm:p-5">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
+              Rata-Rata / Order
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold">
+            <p className="mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold whitespace-nowrap">
               {formatIDR(stats.avgOrder)}
             </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Average Order Value (AOV)
+            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
+              Nilai transaksi (AOV)
             </p>
           </CardContent>
         </Card>

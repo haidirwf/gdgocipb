@@ -13,7 +13,9 @@ import {
   Package,
   PackageCheck,
   ShieldCheck,
+  ShoppingCart,
   Terminal,
+  Truck,
   Wallet,
   XCircle,
 } from "lucide-react";
@@ -24,35 +26,188 @@ import type {
   ApprovalRecord,
   LiveApprovalExecution,
   NavSection,
+  PurchaseOrder,
 } from "@/types/opsmate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatDateTime, formatIDR } from "@/lib/utils";
+import { formatDate, formatDateTime, formatIDR } from "@/lib/utils";
+
+interface ProposalItemPreview {
+  productName?: string;
+  quantityOrdered?: number;
+  unitPrice?: number;
+  unit?: string;
+}
+
+function getProposalItems(approval: ApprovalRecord): ProposalItemPreview[] {
+  const raw = approval.payloadSnapshot?.items;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((it) => {
+    const obj = it as Record<string, unknown>;
+    return {
+      productName: typeof obj.productName === "string" ? obj.productName : "Produk",
+      quantityOrdered:
+        typeof obj.quantityOrdered === "number"
+          ? obj.quantityOrdered
+          : typeof obj.quantityReceived === "number"
+            ? obj.quantityReceived
+            : undefined,
+      unitPrice: typeof obj.unitPrice === "number" ? obj.unitPrice : undefined,
+      unit: typeof obj.unit === "string" ? obj.unit : "",
+    };
+  });
+}
 
 function getApprovalActionPlan(approval: ApprovalRecord): string[] {
   if (approval.actionType === "submit_purchase_order") {
     return [
-      `Mengirim PO resmi ke ${approval.supplierName ?? "supplier terpilih"}`,
-      "Menerbitkan nomor resi & mengaktifkan pantauan estimasi tiba",
-      "Menyiapkan konfirmasi penerimaan barang agar stok otomatis bertambah",
+      `Kirim pesanan ke ${approval.supplierName ?? "supplier terpilih"}`,
+      "Terbitkan nomor pelacakan & pantau jadwal tiba",
+      "Siapkan tombol konfirmasi terima barang agar stok otomatis bertambah",
     ];
   }
   if (approval.actionType === "record_payment") {
     return [
-      `Mencatat pembayaran ${formatIDR(approval.amount)} untuk ${approval.supplierName ?? "supplier"}`,
-      "Memperbarui saldo arus kas & mengurangi utang supplier di Keuangan",
+      `Catat pembayaran ${formatIDR(approval.amount)} ke ${approval.supplierName ?? "supplier"}`,
+      "Perbarui saldo arus kas & kurangi utang supplier",
     ];
   }
   if (approval.payloadSnapshot.mode === "goods_receipt") {
     return [
-      "Menambahkan kuantitas barang diterima langsung ke stok inventory",
-      "Mencatat buku besar pergerakan stok & menutup status PO menjadi Diterima",
+      "Tambahkan jumlah barang diterima langsung ke stok produk",
+      "Tutup status pesanan menjadi Selesai Diterima",
     ];
   }
   return [
-    "Menerapkan penyesuaian jumlah stok pada katalog produk",
-    "Mencatat riwayat audit pergerakan stok dengan otorisasi Owner",
+    "Terapkan penyesuaian stok pada katalog produk",
+    "Catat riwayat koreksi stok dengan otorisasi Owner",
   ];
+}
+
+function OrderLifecycleTracker({
+  po,
+  supplierName,
+  onReviewApproval,
+  onConfirmReceive,
+}: {
+  po: PurchaseOrder;
+  supplierName: string;
+  onReviewApproval: () => void;
+  onConfirmReceive: () => void;
+}) {
+  const stageIndex =
+    po.status === "draft" || po.status === "pending_approval"
+      ? 1
+      : po.status === "approved" || po.status === "submitted"
+        ? 2
+        : po.status === "partially_received"
+          ? 2
+          : po.status === "received"
+            ? 3
+            : 1;
+
+  const stages = [
+    { label: "Cek Stok" },
+    { label: "Setujui" },
+    { label: "Dikirim" },
+    { label: "Diterima" },
+  ];
+
+  const isWaitingApprove = po.status === "pending_approval" || po.status === "draft";
+  const isWaitingReceive = po.status === "submitted" || po.status === "partially_received";
+
+  return (
+    <div className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-3.5 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-code text-[12px] font-semibold text-[var(--on-surface)]">
+              {po.poNumber}
+            </span>
+            <Badge
+              variant={
+                po.status === "received"
+                  ? "success"
+                  : isWaitingApprove
+                    ? "warning"
+                    : "default"
+              }
+            >
+              {po.status === "received"
+                ? "Selesai"
+                : isWaitingApprove
+                  ? "Menunggu Izin"
+                  : "Dalam Pengiriman"}
+            </Badge>
+          </div>
+          <p className="text-[12px] text-[var(--on-surface-variant)] mt-0.5 truncate">
+            {supplierName} · ETA {formatDate(po.expectedDeliveryDate)}
+          </p>
+        </div>
+        <span className="font-mono-data text-[13px] font-bold text-[var(--on-surface)] whitespace-nowrap">
+          {formatIDR(po.totalAmount)}
+        </span>
+      </div>
+
+      {/* 4-Stage Visual Step Progress */}
+      <div className="grid grid-cols-4 gap-1.5">
+        {stages.map((st, idx) => {
+          const isDone = idx < stageIndex || (idx === 3 && stageIndex === 3);
+          const isCurrent = idx === stageIndex && stageIndex < 3;
+          return (
+            <div key={st.label} className="flex flex-col gap-1">
+              <div
+                className={`h-1.5 rounded-full ${
+                  isDone
+                    ? "bg-[var(--secondary)]"
+                    : isCurrent
+                      ? isWaitingApprove
+                        ? "bg-[var(--amber-due)]"
+                        : "bg-[var(--primary)]"
+                      : "bg-[var(--surface-container-high)]"
+                }`}
+              />
+              <span
+                className={`text-[10px] sm:text-[11px] font-semibold text-center leading-tight ${
+                  isDone
+                    ? "text-[var(--secondary)]"
+                    : isCurrent
+                      ? "text-[var(--on-surface)]"
+                      : "text-[var(--outline)]"
+                }`}
+              >
+                {idx + 1}. {st.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Clear Single Next-Step Action */}
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--outline-variant)]">
+        <span className="text-[11px] text-[var(--on-surface-variant)] truncate">
+          {isWaitingApprove
+            ? "Langkah berikut: Setujui pesanan di atas"
+            : isWaitingReceive
+              ? po.shipmentTrackingCode
+                ? `Resi: ${po.shipmentTrackingCode}`
+                : "Langkah berikut: Konfirmasi saat barang tiba"
+              : "Stok sudah otomatis bertambah"}
+        </span>
+        {isWaitingApprove && (
+          <Button size="sm" variant="outline" className="h-7 px-2.5 text-[11px] shrink-0" onClick={onReviewApproval}>
+            Tinjau
+          </Button>
+        )}
+        {isWaitingReceive && (
+          <Button size="sm" variant="success" className="h-7 px-2.5 text-[11px] shrink-0" onClick={onConfirmReceive}>
+            <Truck />
+            Barang Sampai
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function MissionStepperCard({
@@ -111,7 +266,7 @@ function MissionStepperCard({
               {isRunning
                 ? `Langkah ${Math.min(runningStepIdx + 1, totalSteps)}/${totalSteps} — ${task.summary}`
                 : isAwaiting
-                  ? `${completedSteps}/${totalSteps} langkah selesai · Menunggu persetujuan`
+                  ? `${completedSteps}/${totalSteps} selesai · Menunggu izin Anda`
                   : `Selesai menjalankan ${totalSteps} langkah`}
             </span>
           </div>
@@ -150,7 +305,7 @@ function MissionStepperCard({
             return (
               <div
                 key={step.id}
-                className={`rounded-[10px] px-3 py-2 flex items-start justify-between gap-2.5 transition-colors ${
+                className={`rounded-[10px] px-3 py-2 flex items-start gap-2.5 ${
                   isStepRunning
                     ? "border border-[var(--primary)]/40 bg-[var(--primary-container)]/50"
                     : isStepWaiting
@@ -158,60 +313,42 @@ function MissionStepperCard({
                       : "bg-transparent"
                 }`}
               >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="mt-0.5 shrink-0">
-                    {isStepDone ? (
-                      <CheckCircle2 className="size-4 text-[var(--secondary)]" />
-                    ) : isStepRunning ? (
-                      <Loader2 className="size-4 animate-spin text-[var(--primary)]" />
-                    ) : isStepWaiting ? (
-                      <Clock className="size-4 text-[var(--amber-due)]" />
-                    ) : (
-                      <span className="inline-flex size-4 items-center justify-center rounded-full border border-[var(--outline)] text-[10px] font-semibold text-[var(--outline)]">
-                        {idx + 1}
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p
-                      className={`text-[13px] leading-snug ${
-                        isStepRunning
-                          ? "font-bold text-[var(--on-primary-container)]"
-                          : isStepDone || isStepWaiting
-                            ? "font-semibold text-[var(--on-surface)]"
-                            : "font-medium text-[var(--on-surface-variant)]"
-                      }`}
-                    >
-                      {step.title}
-                    </p>
-                    {isStepRunning && (
-                      <p className="text-[12px] text-[var(--primary)] mt-0.5">
-                        Sedang diproses oleh Keloola...
-                      </p>
-                    )}
-                    {!isStepRunning && step.detail && (
-                      <p className="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
-                        {step.detail}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <span className="shrink-0 mt-0.5 hidden sm:inline">
-                  {isStepRunning ? (
-                    <Badge variant="default">Berjalan</Badge>
+                <div className="mt-0.5 shrink-0">
+                  {isStepDone ? (
+                    <CheckCircle2 className="size-4 text-[var(--secondary)]" />
+                  ) : isStepRunning ? (
+                    <Loader2 className="size-4 animate-spin text-[var(--primary)]" />
                   ) : isStepWaiting ? (
-                    <Badge variant="warning">Perlu Izin</Badge>
-                  ) : isStepDone ? (
-                    <span className="text-[11px] font-semibold text-[var(--secondary)]">
-                      Selesai
-                    </span>
+                    <Clock className="size-4 text-[var(--amber-due)]" />
                   ) : (
-                    <span className="text-[11px] text-[var(--outline)]">
-                      Antrean
+                    <span className="inline-flex size-4 items-center justify-center rounded-full border border-[var(--outline)] text-[10px] font-semibold text-[var(--outline)]">
+                      {idx + 1}
                     </span>
                   )}
-                </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`text-[13px] leading-snug ${
+                      isStepRunning
+                        ? "font-bold text-[var(--on-primary-container)]"
+                        : isStepDone || isStepWaiting
+                          ? "font-semibold text-[var(--on-surface)]"
+                          : "font-medium text-[var(--on-surface-variant)]"
+                    }`}
+                  >
+                    {step.title}
+                  </p>
+                  {isStepRunning && (
+                    <p className="text-[12px] text-[var(--primary)] mt-0.5">
+                      Sedang diproses...
+                    </p>
+                  )}
+                  {!isStepRunning && step.detail && (
+                    <p className="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
+                      {step.detail}
+                    </p>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -243,6 +380,7 @@ function ApprovalActionCard({
   const isExecuted =
     approval.status === "executed" || approval.status === "approved";
   const actionPlan = getApprovalActionPlan(approval);
+  const items = getProposalItems(approval);
 
   return (
     <div
@@ -267,7 +405,7 @@ function ApprovalActionCard({
             ) : isPending ? (
               <Badge variant="warning">
                 <ShieldCheck />
-                Butuh Persetujuan Anda
+                Butuh Persetujuan
               </Badge>
             ) : isExecuted ? (
               <Badge variant="success">
@@ -284,14 +422,16 @@ function ApprovalActionCard({
           <p className="font-display text-[15px] sm:text-[16px] font-bold text-[var(--on-surface)]">
             {approval.title}
           </p>
-          <p className="text-[13px] text-[var(--on-surface-variant)] mt-0.5 leading-relaxed">
-            {approval.summary}
-          </p>
+          {approval.supplierName && (
+            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] mt-0.5">
+              Supplier: <span className="text-[var(--on-surface)] font-semibold">{approval.supplierName}</span>
+            </p>
+          )}
         </div>
 
         <div className="sm:text-right shrink-0 flex sm:flex-col items-baseline sm:items-end justify-between border-t sm:border-t-0 border-[var(--outline-variant)] pt-2 sm:pt-0">
           <span className="text-[11px] font-medium text-[var(--on-surface-variant)]">
-            Total Nilai
+            Total Biaya
           </span>
           <span className="font-mono-data text-[17px] font-bold text-[var(--on-surface)] whitespace-nowrap">
             {formatIDR(approval.amount)}
@@ -299,24 +439,51 @@ function ApprovalActionCard({
         </div>
       </div>
 
-      {isPending && (
-        <div className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-card)] px-3.5 py-2.5 flex flex-col gap-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
-            Yang akan dilakukan setelah Anda setujui:
-          </p>
-          <ul className="flex flex-col gap-1">
-            {actionPlan.map((line, i) => (
-              <li
-                key={i}
-                className="text-[12px] text-[var(--on-surface)] flex items-start gap-2"
-              >
-                <span className="font-mono-data font-bold text-[var(--primary)]">
-                  {i + 1}.
+      {/* Structured item breakdown (easy 3-second scan, no wall of text!) */}
+      {items.length > 0 && (
+        <div className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-card)] divide-y divide-[var(--outline-variant)]">
+          {items.map((it, idx) => (
+            <div
+              key={idx}
+              className="px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold text-[var(--on-surface)] truncate">
+                  {it.productName}
+                </p>
+                {it.quantityOrdered !== undefined && (
+                  <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                    {it.quantityOrdered} {it.unit}
+                    {it.unitPrice ? ` × ${formatIDR(it.unitPrice)}` : ""}
+                  </p>
+                )}
+              </div>
+              {it.quantityOrdered !== undefined && it.unitPrice !== undefined && (
+                <span className="font-mono-data font-semibold text-[var(--on-surface)] whitespace-nowrap">
+                  {formatIDR(it.quantityOrdered * it.unitPrice)}
                 </span>
-                <span>{line}</span>
-              </li>
-            ))}
-          </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {isPending && (
+        <div className="rounded-[10px] bg-[var(--surface)] px-3 py-2.5 flex flex-col gap-1">
+          <p className="text-[11px] font-semibold text-[var(--on-surface-variant)]">
+            Setelah Anda setujui, Keloola akan:
+          </p>
+          {actionPlan.map((line, i) => (
+            <p
+              key={i}
+              className="text-[12px] text-[var(--on-surface)] flex items-start gap-1.5"
+            >
+              <span className="font-mono-data font-bold text-[var(--primary)]">
+                {i + 1}.
+              </span>
+              <span>{line}</span>
+            </p>
+          ))}
         </div>
       )}
 
@@ -360,12 +527,12 @@ function ApprovalActionCard({
           {isStaff ? (
             <span className="text-[12px] font-medium text-[var(--warning)] flex items-center gap-1.5">
               <Lock className="size-3.5 shrink-0" />
-              Hanya Business Owner yang dapat menyetujui tindakan ini.
+              Hanya Business Owner yang dapat menyetujui.
             </span>
           ) : (
             <>
               <span className="text-[11px] text-[var(--on-surface-variant)]">
-                Berlaku hingga {formatDateTime(approval.expiresAt)}
+                Berlaku s/d {formatDateTime(approval.expiresAt)}
               </span>
               <div className="grid grid-cols-2 sm:flex items-center gap-2">
                 <Button variant="outline" size="sm" onClick={onReject}>
@@ -373,7 +540,7 @@ function ApprovalActionCard({
                 </Button>
                 <Button variant="success" size="sm" onClick={onApprove}>
                   <CheckCircle2 />
-                  Setujui & Jalankan
+                  Setujui & Pesan
                 </Button>
               </div>
             </>
@@ -382,58 +549,40 @@ function ApprovalActionCard({
       )}
 
       {isExecuted && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#0D9488]/20">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[#0D9488]/20">
           <p className="text-[12px] text-[var(--on-surface-variant)]">
-            Disetujui oleh{" "}
-            <span className="font-semibold text-[var(--on-surface)]">
-              {approval.decidedBy}
-            </span>{" "}
-            · {formatDateTime(approval.decidedAt ?? approval.createdAt)}
+            Disetujui oleh <span className="font-semibold text-[var(--on-surface)]">{approval.decidedBy}</span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {approval.actionType === "submit_purchase_order" && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onNavigate("procurement")}
-                >
-                  Lihat PO
-                  <ArrowRight />
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    onQuickFollowUp(
-                      "Cek PO yang sudah dikirim dan siapkan verifikasi penerimaan barang ke inventory."
-                    )
-                  }
-                >
-                  <PackageCheck />
-                  Konfirmasi Terima
-                </Button>
-              </>
-            )}
-            {approval.actionType === "record_payment" && (
               <Button
-                variant="outline"
                 size="sm"
-                onClick={() => onNavigate("finance")}
+                onClick={() =>
+                  onQuickFollowUp(
+                    "Cek PO yang sudah dikirim dan siapkan verifikasi penerimaan barang ke inventory."
+                  )
+                }
               >
-                Lihat Keuangan
-                <ArrowRight />
+                <PackageCheck />
+                Barang Sudah Sampai
               </Button>
             )}
-            {approval.actionType === "inventory_adjustment" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onNavigate("inventory")}
-              >
-                Cek Stok
-                <ArrowRight />
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                onNavigate(
+                  approval.actionType === "record_payment"
+                    ? "finance"
+                    : approval.actionType === "inventory_adjustment"
+                      ? "inventory"
+                      : "procurement"
+                )
+              }
+            >
+              Lihat Detail
+              <ArrowRight />
+            </Button>
           </div>
         </div>
       )}
@@ -455,6 +604,7 @@ export function AIWorkspacePage() {
 
   const [input, setInput] = useState("");
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const approvalSectionRef = useRef<HTMLDivElement | null>(null);
 
   const financial = useMemo(() => calculateFinancialSummary(dataset), [dataset]);
   const lowStockCount = dataset.products.filter(
@@ -466,8 +616,11 @@ export function AIWorkspacePage() {
   const pendingApprovals = dataset.approvals.filter(
     (a) => a.status === "pending"
   );
+  // Keep recent active/completed orders visible right on Home so nothing ever "disappears"!
+  const trackedOrders = dataset.purchaseOrders.filter(
+    (po) => po.status !== "cancelled"
+  ).slice(0, 3);
 
-  // Separate user-initiated conversations from the initial seed greeting
   const hasUserConversation = dataset.chatMessages.some(
     (m) => m.role === "user"
   );
@@ -506,152 +659,88 @@ export function AIWorkspacePage() {
     await runAgentInstruction(prompt);
   };
 
-  const launcherCards = [
+  // Symmetrical 2x2 Quick Action Grid — crisp on both mobile and desktop!
+  const quickGrid = [
     {
       id: "restock",
-      title: "Restock Stok Menipis",
-      metric: lowStockCount > 0 ? `${lowStockCount} produk kritis` : "Semua stok aman",
-      sub: "Cek kebutuhan 10 hari, pilih supplier terbaik & buat draft PO",
+      title: "Restock Stok",
+      metric: lowStockCount > 0 ? `${lowStockCount} menipis` : "Aman",
       icon: Package,
       accent:
         lowStockCount > 0
           ? "bg-[var(--error-container)] text-[var(--error)]"
           : "bg-[#CCFBF1] text-[var(--secondary)]",
-      prompt:
-        "Pastikan seluruh stok bisnis gue cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.",
+      action: () =>
+        handleQuickRun(
+          "Pastikan seluruh stok bisnis gue cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian."
+        ),
     },
     {
       id: "receive",
-      title: "Cek & Terima Barang PO",
-      metric:
-        receivablePOs > 0 ? `${receivablePOs} PO sedang dikirim` : "Tidak ada PO dikirim",
-      sub: "Verifikasi kedatangan barang agar stok otomatis bertambah",
+      title: "Terima Barang",
+      metric: receivablePOs > 0 ? `${receivablePOs} dikirim` : "Kosong",
       icon: ClipboardCheck,
       accent: "bg-[var(--primary-container)] text-[var(--primary)]",
-      prompt:
-        "Cek PO yang sudah dikirim dan siapkan verifikasi penerimaan barang ke inventory.",
+      action: () =>
+        handleQuickRun(
+          "Cek PO yang sudah dikirim dan siapkan verifikasi penerimaan barang ke inventory."
+        ),
     },
     {
       id: "finance",
-      title: "Cek Laba & Arus Kas",
-      metric: `Laba ${formatIDR(financial.estimatedNetProfit)}`,
-      sub: "Ringkasan pendapatan, HPP, biaya operasional, dan tagihan",
+      title: "Laba & Kas",
+      metric: formatIDR(financial.estimatedNetProfit),
       icon: Wallet,
       accent: "bg-[#CCFBF1] text-[var(--secondary)]",
-      prompt:
-        "Analisis laporan keuangan lengkap: revenue, COGS, laba kotor, laba bersih, dan arus kas saat ini.",
+      action: () =>
+        handleQuickRun(
+          "Analisis laporan keuangan lengkap: revenue, COGS, laba kotor, laba bersih, dan arus kas saat ini."
+        ),
+    },
+    {
+      id: "sales",
+      title: "Catat Jual",
+      metric: `${dataset.sales.length} transaksi`,
+      icon: ShoppingCart,
+      accent: "bg-[var(--surface-container)] text-[var(--on-surface)]",
+      action: () => setActiveSection("sales"),
     },
   ];
 
   return (
     <div className="max-w-3xl mx-auto w-full flex flex-col gap-6">
-      {/* 1. CLEAR VISUAL ORIENTATION HEADER + GOAL COMPOSER */}
-      <section className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] text-[var(--on-surface)] leading-tight">
-              Halo, {firstName}. Mau Keloola bantu apa hari ini?
-            </h2>
-            <p className="mt-1 text-[13px] sm:text-[14px] text-[var(--on-surface-variant)]">
-              Pilih salah satu tugas cepat di bawah, atau ketik perintah langsung untuk{" "}
-              <span className="font-semibold text-[var(--on-surface)]">
-                {dataset.business.name}
-              </span>
-              .
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setActiveSection("activity-logs")}
-            className="hidden sm:inline-flex shrink-0 text-[12px]"
-          >
-            <Terminal />
-            Log Teknis
-          </Button>
+      {/* Greeting */}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-[21px] sm:text-[25px] font-bold tracking-[-0.025em] text-[var(--on-surface)] leading-tight">
+            Halo, {firstName}
+          </h2>
+          <p className="mt-0.5 text-[13px] text-[var(--on-surface-variant)]">
+            Ringkasan aksi penting untuk{" "}
+            <span className="font-semibold text-[var(--on-surface)]">
+              {dataset.business.name}
+            </span>
+            .
+          </p>
         </div>
-
-        {/* Prominent Command Composer */}
-        <form
-          onSubmit={handleSend}
-          className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-2.5 shadow-sm focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15 motion-state"
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setActiveSection("activity-logs")}
+          className="hidden sm:inline-flex shrink-0 text-[12px]"
         >
-          <div className="flex items-end gap-2">
-            <textarea
-              rows={2}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSend();
-                }
-              }}
-              placeholder="Contoh: Pastikan stok aman untuk 10 hari ke depan dan carikan supplier termurah..."
-              disabled={isBusy}
-              className="flex-1 resize-none bg-transparent px-2.5 py-1.5 text-[14px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:outline-none"
-            />
-            <Button
-              type="submit"
-              disabled={isBusy || !input.trim()}
-              className="shrink-0 h-10 px-4"
-            >
-              {isBusy ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <ArrowUp />
-              )}
-              <span className="hidden sm:inline">Jalankan</span>
-            </Button>
-          </div>
-        </form>
+          <Terminal />
+          Log Teknis
+        </Button>
+      </div>
 
-        {/* 3 Clear Visual Launcher Cards — Instant Clarity on What This App Does */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {launcherCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.id}
-                type="button"
-                disabled={isBusy}
-                onClick={() => handleQuickRun(card.prompt)}
-                className="group rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4 text-left hover:border-[var(--primary)] hover:shadow-sm motion-state cursor-pointer disabled:opacity-50 flex flex-col justify-between gap-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`flex size-9 items-center justify-center rounded-[10px] ${card.accent}`}
-                  >
-                    <Icon className="size-4" />
-                  </div>
-                  <ArrowRight className="size-4 text-[var(--outline)] group-hover:text-[var(--primary)] group-hover:translate-x-0.5 motion-state" />
-                </div>
-                <div>
-                  <p className="font-display text-[14px] font-bold text-[var(--on-surface)] leading-snug">
-                    {card.title}
-                  </p>
-                  <p className="mt-0.5 font-mono-data text-[12px] font-semibold text-[var(--primary)]">
-                    {card.metric}
-                  </p>
-                  <p className="mt-1 text-[12px] text-[var(--on-surface-variant)] leading-snug">
-                    {card.sub}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 2. PRIORITY DECISION SPOTLIGHT (Unmistakable Action Required) */}
+      {/* 1. PRIORITY: Needs Your Decision Now (Top of hierarchy!) */}
       {(pendingApprovals.length > 0 || liveApprovalExec) && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-[15px] font-bold text-[var(--on-surface)] flex items-center gap-2">
-              <ShieldCheck className="size-4 text-[var(--warning)]" />
-              Perlu Keputusan Anda ({pendingApprovals.length})
-            </h3>
-          </div>
+        <section ref={approvalSectionRef} className="flex flex-col gap-3">
+          <h3 className="font-display text-[14px] font-bold text-[var(--on-surface)] flex items-center gap-2">
+            <ShieldCheck className="size-4 text-[var(--warning)]" />
+            Perlu Keputusan Anda ({pendingApprovals.length})
+          </h3>
           {pendingApprovals.map((apr) => (
             <ApprovalActionCard
               key={apr.id}
@@ -667,7 +756,77 @@ export function AIWorkspacePage() {
         </section>
       )}
 
-      {/* 3. LIVE RUNNING MISSION STEPPER */}
+      {/* 2. SYMMETRICAL 2×2 QUICK ACTIONS (Perfect on mobile!) */}
+      <section className="flex flex-col gap-2.5">
+        <h3 className="font-display text-[14px] font-bold text-[var(--on-surface)]">
+          Mau Lakukan Apa?
+        </h3>
+        <div className="grid grid-cols-2 gap-3">
+          {quickGrid.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={isBusy}
+                onClick={item.action}
+                className="group rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-3.5 sm:p-4 text-left hover:border-[var(--primary)] hover:shadow-xs motion-state cursor-pointer disabled:opacity-50 flex flex-col gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`flex size-9 items-center justify-center rounded-[10px] ${item.accent}`}
+                  >
+                    <Icon className="size-4" />
+                  </div>
+                  <ArrowRight className="size-4 text-[var(--outline)] group-hover:text-[var(--primary)] motion-state" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display text-[14px] font-bold text-[var(--on-surface)] leading-tight">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 font-mono-data text-[12px] font-semibold text-[var(--primary)] truncate">
+                    {item.metric}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. CUSTOM COMMAND BAR (Cleanly positioned under Quick Actions) */}
+      <section className="flex flex-col gap-2">
+        <form
+          onSubmit={handleSend}
+          className="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-2 shadow-xs focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15 motion-state flex items-end gap-2"
+        >
+          <textarea
+            rows={1}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+            placeholder="Atau ketik perintah bebas... (mis. restock 10 hari)"
+            disabled={isBusy}
+            className="flex-1 resize-none bg-transparent px-2.5 py-2 text-[14px] text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:outline-none max-h-24"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            disabled={isBusy || !input.trim()}
+            aria-label="Jalankan perintah"
+            className="shrink-0 size-9"
+          >
+            {isBusy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
+          </Button>
+        </form>
+      </section>
+
+      {/* 4. LIVE RUNNING MISSION STEPPER */}
       {liveTask && (
         <section className="flex flex-col gap-2">
           <h3 className="font-display text-[14px] font-bold text-[var(--primary)] flex items-center gap-2">
@@ -678,14 +837,55 @@ export function AIWorkspacePage() {
         </section>
       )}
 
-      {/* 4. ACTIVITY & CONVERSATION FEED (Shown once user interacts or approvals complete) */}
+      {/* 5. PERMANENT 4-STAGE ORDER TRACKER (Never disappears after Approve!) */}
+      {trackedOrders.length > 0 && (
+        <section className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-[14px] font-bold text-[var(--on-surface)]">
+              Alur Pesanan Barang (Restock)
+            </h3>
+            <button
+              type="button"
+              onClick={() => setActiveSection("procurement")}
+              className="text-[12px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+            >
+              Semua PO
+            </button>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            {trackedOrders.map((po) => {
+              const sup = dataset.suppliers.find((s) => s.id === po.supplierId);
+              return (
+                <OrderLifecycleTracker
+                  key={po.id}
+                  po={po}
+                  supplierName={sup?.name ?? "Supplier"}
+                  onReviewApproval={() =>
+                    approvalSectionRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    })
+                  }
+                  onConfirmReceive={() =>
+                    handleQuickRun(
+                      `Cek status PO ${po.poNumber} dan siapkan verifikasi penerimaan barang ke inventory.`
+                    )
+                  }
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 6. CONVERSATION & TASK HISTORY */}
       {hasUserConversation && (
-        <section className="flex flex-col gap-4 pt-2 border-t border-[var(--outline-variant)]">
+        <section className="flex flex-col gap-3 pt-2 border-t border-[var(--outline-variant)]">
           <h3 className="font-display text-[14px] font-bold text-[var(--on-surface-variant)]">
-            Riwayat Tugas & Jawaban Keloola
+            Riwayat Jawaban Keloola
           </h3>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {dataset.chatMessages
               .filter((_, idx) => idx > 0)
               .map((msg) => {
@@ -702,7 +902,7 @@ export function AIWorkspacePage() {
                 if (msg.role === "user") {
                   return (
                     <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[88%] sm:max-w-[80%] rounded-[14px] rounded-tr-[4px] bg-[var(--primary)] px-4 py-2.5 text-[14px] leading-relaxed text-white shadow-xs">
+                      <div className="max-w-[88%] rounded-[14px] rounded-tr-[4px] bg-[var(--primary)] px-4 py-2.5 text-[13px] leading-relaxed text-white shadow-xs">
                         {msg.content}
                       </div>
                     </div>
@@ -714,14 +914,14 @@ export function AIWorkspacePage() {
                     <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-card)] text-[var(--primary)]">
                       <Bot className="size-4" />
                     </div>
-                    <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                    <div className="flex-1 min-w-0 flex flex-col gap-2">
                       {linkedTask && (
                         <MissionStepperCard
                           task={linkedTask}
                           defaultExpanded={msg.id === latestTaskMessageId}
                         />
                       )}
-                      <div className="rounded-[14px] rounded-tl-[4px] border border-[var(--outline-variant)] bg-[var(--surface-card)] px-4 py-3 text-[14px] leading-relaxed text-[var(--on-surface)] whitespace-pre-line">
+                      <div className="rounded-[14px] rounded-tl-[4px] border border-[var(--outline-variant)] bg-[var(--surface-card)] px-4 py-3 text-[13px] leading-relaxed text-[var(--on-surface)] whitespace-pre-line">
                         {msg.content}
                       </div>
                       {completedLinkedApprovals.map((apr) => (

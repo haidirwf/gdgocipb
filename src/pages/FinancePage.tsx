@@ -177,46 +177,46 @@ export function FinancePage() {
         </div>
       </div>
 
-      {/* 4 Strict Financial Pillars — uniform 1-line headers for exact baseline alignment */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 4 Strict Financial Pillars — 2x2 on mobile, 4-across on desktop */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <Card>
-          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
-            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
-              Pendapatan (Revenue)
+          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[11px] sm:text-[12px] font-medium text-[var(--on-surface-variant)] truncate">
+              Pendapatan
             </p>
             <div>
-              <p className="font-mono-data text-[22px] font-bold whitespace-nowrap">
+              <p className="font-mono-data text-[16px] sm:text-[22px] font-bold whitespace-nowrap">
                 {formatIDR(fin.totalRevenue)}
               </p>
-              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
+              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
                 COGS: {formatIDR(fin.totalCogs)}
               </p>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
-            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
-              Laba Kotor (Gross Profit)
+          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[11px] sm:text-[12px] font-medium text-[var(--on-surface-variant)] truncate">
+              Laba Kotor
             </p>
             <div>
-              <p className="font-mono-data text-[22px] font-bold text-[var(--primary)] whitespace-nowrap">
+              <p className="font-mono-data text-[16px] sm:text-[22px] font-bold text-[var(--primary)] whitespace-nowrap">
                 {formatIDR(fin.grossProfit)}
               </p>
-              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
-                Gross Margin {formatPercent(fin.grossMarginPct)}
+              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
+                Margin {formatPercent(fin.grossMarginPct)}
               </p>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
-            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
-              Laba Bersih (Net Profit)
+          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[11px] sm:text-[12px] font-medium text-[var(--on-surface-variant)] truncate">
+              Laba Bersih
             </p>
             <div>
               <p
-                className={`font-mono-data text-[22px] font-bold whitespace-nowrap ${
+                className={`font-mono-data text-[16px] sm:text-[22px] font-bold whitespace-nowrap ${
                   fin.estimatedNetProfit >= 0
                     ? "text-[var(--secondary)]"
                     : "text-[var(--error)]"
@@ -224,23 +224,23 @@ export function FinancePage() {
               >
                 {formatIDR(fin.estimatedNetProfit)}
               </p>
-              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
-                Biaya Opex: {formatIDR(fin.operatingExpenses)}
+              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
+                Opex: {formatIDR(fin.operatingExpenses)}
               </p>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5 flex flex-col justify-between gap-2 h-full">
-            <p className="text-[12px] font-medium text-[var(--on-surface-variant)] whitespace-nowrap">
+          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between gap-2 h-full">
+            <p className="text-[11px] sm:text-[12px] font-medium text-[var(--on-surface-variant)] truncate">
               Arus Kas Bersih
             </p>
             <div>
-              <p className="font-mono-data text-[22px] font-bold whitespace-nowrap">
+              <p className="font-mono-data text-[16px] sm:text-[22px] font-bold whitespace-nowrap">
                 {formatIDR(fin.netCashFlow)}
               </p>
-              <p className="mt-1 text-[12px] text-[var(--on-surface-variant)]">
-                Utang Supplier: {formatIDR(fin.accountsPayable)}
+              <p className="mt-0.5 text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
+                Utang: {formatIDR(fin.accountsPayable)}
               </p>
             </div>
           </CardContent>
