@@ -1,149 +1,299 @@
-# Keloola — AI Business Operations Assistant
+<div align="center">
+  <img src="public/favicon.svg" alt="Keloola Logo" width="84" height="84" />
 
-**Keloola** adalah platform **Agentic AI** untuk operasional bisnis UMKM berbasis persediaan (*inventory-based SMEs*) yang dikembangkan untuk **Tech League 2026 — GDG on Campus IPB University** (Cabang *Software Development*, tema *"Agentic Era: Human-AI Collaboration in the Digital Economy"*).
+  # Keloola
+  ### Asisten AI Operasional Bisnis untuk UMKM Berbasis Persediaan
 
-Alih-alih memaksa pemilik UMKM memantau stok secara manual, menghitung proyeksi di spreadsheet, dan menghubungi pemasok satu per satu, **Keloola** menempatkan AI Agent yang proaktif di pusat kendali bisnis: merencanakan langkah, memanggil 15 tools backend tervalidasi, memulihkan gangguan jaringan secara otomatis, dan berhenti di **Gerbang Persetujuan Manusia (*Human-in-the-Loop*)** sebelum mengeksekusi tindakan finansial atau komitmen eksternal.
+  [![Version](https://img.shields.io/badge/version-1.0.0-2563EB.svg)](package.json)
+  [![GDGoC IPB Tech League 2026](https://img.shields.io/badge/Tech_League-2026_GDGoC_IPB-2563EB.svg)](PRD.md)
+  [![React 19](https://img.shields.io/badge/React-19.1-61DAFB?style=flat&logo=react)](https://react.dev/)
+  [![Vite 6](https://img.shields.io/badge/Vite-6.3-646CFF?style=flat&logo=vite)](https://vitejs.dev/)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
+  [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
+  [![Framer Motion](https://img.shields.io/badge/Framer_Motion-Animated_UI-0055FF?style=flat&logo=framer)](https://www.framer.com/motion/)
+  [![Google Gemini](https://img.shields.io/badge/Google_Gemini-3.5_Flash--Lite-4285F4?style=flat&logo=google)](https://ai.google.dev/)
+  [![Supabase](https://img.shields.io/badge/Supabase-DB_%26_Edge_Functions-3ECF8E?style=flat&logo=supabase)](https://supabase.com/)
 
----
+</div>
 
-## 1. Fitur Utama (Key Features)
+<br />
 
-### Empat Pilar Agentic AI & Kolaborasi Manusia
-1. **Beyond Text Generation (Komputasi Deterministik Nyata):** Seluruh peramalan permintaan (*weighted moving average* 60% tren 7 hari + 40% tren 30 hari), skor komparasi supplier (50% harga, 25% kecepatan, 25% reliabilitas), pemotongan stok atomik, serta laporan Laba Rugi & Arus Kas dihitung oleh *deterministic engine*—bukan tebakan LLM.
-2. **Tool Calling & Action Execution (15 Backend Tools):** Agen memanggil tools terstruktur (`get_inventory`, `get_sales_history`, `calculate_demand`, `search_suppliers`, `send_supplier_message`, `get_quotations`, `compare_quotations`, `create_purchase_order`, `submit_purchase_order`, `get_order_status`, `update_inventory`, `receive_inventory`, `record_payment`, `generate_financial_report`, `get_suppliers`) dengan inspeksi JSON input/output lengkap dan pencatatan latensi.
-3. **Reasoning, Task Decomposition & Auto-Retry:** Tujuan tingkat tinggi dipecah menjadi subtugas berurutan secara transparan, lengkap dengan proteksi idempotensi (mencegah PO duplikat) dan pemulihan otomatis (*retry/fallback*) saat kanal eksternal mengalami timeout.
-4. **Interactive Human-in-the-Loop (HITL) Gate:**
-   - **Aksi Otomatis (Risiko Rendah):** Pembacaan inventaris, analisis penjualan, forecasting, pencarian & perbandingan penawaran, penyusunan draft PO.
-   - **Aksi Wajib Otorisasi Owner (Risiko Tinggi):** Pengiriman PO ke supplier, konfirmasi pembayaran, dan penyesuaian stok sensitif (≥10 unit oleh Staff).
-   - **Kolaborasi Aktif + Anti-Tamper Hash:** Pemilik bisnis dapat meninjau bukti komparasi supplier, merevisi kuantitas atau mengganti supplier langsung di kartu persetujuan (*Payload Integrity Hash* otomatis dihitung ulang), lalu menyetujui atau menolak dengan perlindungan RBAC (`Owner` vs `Staff`).
+**Keloola** adalah platform **Agentic AI** yang membantu pemilik UMKM berbasis persediaan (*inventory-based SMEs*) mengelola stok, penjualan, pengadaan supplier, dan laporan keuangan dalam satu pusat kendali. Melalui instruksi bahasa natural, asisten AI memeriksa data nyata, menghitung proyeksi kebutuhan secara deterministik, membandingkan penawaran supplier, menyusun draft Purchase Order (PO), dan selalu berhenti di **Gerbang Persetujuan Pemilik (*Human-in-the-Loop*)** sebelum komitmen eksternal atau transaksi penting dijalankan.
 
-### Modul Operasional Terintegrasi
-- **AI Agent (Mission-Based Autopilot Workspace):** Panel deteksi proaktif + canvas eksekusi live 4 fase + gerbang HITL interaktif.
-- **Ringkasan Eksekutif:** KPI finansial/stok real-time, grafik pendapatan vs laba kotor 14 hari, dan insight deterministik 1-klik delegasi ke agen.
-- **Stok & Penjualan:** Katalog SKU, batas minimum & tanggal kedaluwarsa, pencatatan penjualan dengan pengurangan stok atomik, impor batch **CSV/Excel (`.csv`, `.xlsx`)** tervalidasi, retur, dan kartu stok (*immutable ledger*).
-- **Pengadaan & Supplier:** Siklus hidup Purchase Order, direktori & katalog supplier, perbandingan skor penawaran, riwayat komunikasi, serta penerimaan barang penuh maupun parsial (*Goods Receipt*).
-- **Keuangan & Analitik:** Pemisahan tegas antara *Revenue*, *COGS*, *Gross Profit*, *Operating Expenses*, *Net Profit*, *Net Cash Flow*, dan *Accounts Payable*, ditambah ekspor CSV dan forecasting multi-horizon (7/10/14/30 hari).
-- **Jejak Audit AI & Multi-Tenant RBAC:** Log eksekusi tool dengan inspektor JSON, audit trail persetujuan, simulasi peran `Owner`/`Staff`, serta isolasi data penuh antar-bisnis.
+Proyek ini dibuat untuk **Tech League 2026 — GDG on Campus IPB University** (Cabang *Software Development*, tema *"Agentic Era: Human-AI Collaboration in the Digital Economy"*).
 
 ---
 
-## 2. Tech Stack & Arsitektur Sistem
+## Daftar Isi
 
-| Lapisan | Teknologi | Peran |
-|---|---|---|
-| **Frontend** | React 19, Vite 6, TypeScript 5.8, Tailwind CSS v4, Radix UI / shadcn/ui | Antarmuka web responsif, aksesibel, dan modular |
-| **Visualisasi & Data** | Recharts, SheetJS (`xlsx`), Lucide React, Sonner | Grafik penjualan/keuangan, parsing impor CSV/Excel |
-| **Backend & Database** | Supabase PostgreSQL (21 entitas + RLS), Supabase Auth, Supabase Edge Functions (Deno) | Isolasi multi-tenant, transaksi atomik RPC, orkestrasi server-side |
-| **AI & Function Calling** | Google Gemini API (`gemini-2.5-flash` configurable) + Deterministic Business Engine | Dekomposisi tugas, pemanggilan tool terstruktur, verifikasi deterministik |
-| **Deployment** | Vercel (Frontend SPA) & Supabase Cloud (Backend) | Hosting cepat dengan akses pratinjau langsung tanpa hambatan login |
+1. [Latar Belakang & Tujuan](#-latar-belakang--tujuan)
+2. [Fitur Utama](#-fitur-utama)
+3. [Arsitektur Agentic AI & Alur Data](#-arsitektur-agentic-ai--alur-data)
+4. [Aturan Keamanan & Persetujuan Pemilik](#-aturan-keamanan--persetujuan-pemilik)
+5. [Standar Desain UI/UX](#-standar-desain-uiux)
+6. [Peta Rute & Navigasi Aplikasi](#-peta-rute--navigasi-aplikasi)
+7. [Teknologi & Dependensi](#-teknologi--dependensi)
+8. [Panduan Instalasi & Menjalankan Lokal](#-panduan-instalasi--menjalankan-lokal)
+9. [Konfigurasi Environment & Database Supabase](#-konfigurasi-environment--database-supabase)
+10. [Struktur Direktori Proyek](#-struktur-direktori-proyek)
+11. [Akses Demo & Dokumentasi Terkait](#-akses-demo--dokumentasi-terkait)
 
-### Struktur Direktori Utama
+---
+
+## 📖 Latar Belakang & Tujuan
+
+Pelaku UMKM berbasis persediaan (kedai kopi, F&B, ritel, hingga distributor skala kecil) umumnya masih mengelola operasional secara terpisah menggunakan spreadsheet, catatan manual, dan chat supplier satu per satu. Akibatnya, pemilik bisnis rentan kehabisan stok bahan utama, salah memilih harga supplier, dan sulit melihat kondisi laba bersih secara tepat waktu.
+
+**Keloola** menjawab masalah tersebut lewat tiga pendekatan utama:
+- **Otomasi Berbasis Data Nyata:** Asisten AI terhubung langsung ke posisi stok, riwayat transaksi, dan katalog supplier—bukan sekadar chatbot penjawab teks.
+- **Perhitungan Deterministik:** Prediksi kebutuhan stok, pemeringkatan skor supplier, pemotongan stok atomik, dan laporan laba rugi dihitung oleh logika backend deterministik agar bebas halusinasi.
+- **Kolaborasi Manusia & AI (*Human-in-the-Loop*):** Pekerjaan rutin dikerjakan otomatis oleh AI, sementara keputusan berisiko tinggi (pengiriman PO, pembayaran, koreksi stok besar) tetap menunggu persetujuan pemilik.
+
+---
+
+## ⚡ Fitur Utama
+
+### 1. Landing Page Editorial (`/`)
+- Memperkenalkan proposisi nilai Keloola dengan bahasa operasional UMKM yang ramah, alur kerja 4 langkah, serta tombol **Buka Dashboard Demo** 1-klik tanpa hambatan registrasi.
+
+### 2. AI Agent Workspace & Konteks Percakapan (`/app` → *AI Agent*)
+- Deteksi proaktif otomatis untuk SKU di bawah batas minimum, antrean draft PO, dan pengiriman yang siap diterima.
+- 4 blueprint misi siap klik (*Otomasi Restock 10 Hari*, *Audit Kesehatan Stok*, *Laporan Laba Rugi & Kas*, *Lacak Pengiriman & PO Aktif*).
+- Mendukung **balasan lanjutan berkonteks** (`conversation_history`): saat asisten menawarkan tindak lanjut, balasan singkat seperti *"iya"*, *"oke"*, atau *"lanjut"* langsung mengeksekusi langkah berikutnya tanpa mengulang salam.
+- Rincian langkah eksekusi yang dapat diperluas lengkap dengan inspeksi payload JSON input/output.
+
+### 3. Gerbang Persetujuan Pemilik (*Interactive HITL Card*)
+- Pemilik dapat meninjau perbandingan harga dan estimasi kirim antar supplier, merevisi kuantitas (`-`/`+`), atau mengganti supplier langsung sebelum menyetujui.
+- Setiap perubahan menghitung ulang *Payload Integrity Hash* secara otomatis dan memeriksa peran (`Owner` vs `Staff`).
+- Dilengkapi resi pelacakan setelah disetujui serta tautan langsung ke penerimaan barang.
+
+### 4. Onboarding Spotlight Tour Interaktif
+- Panduan otomatis 5 langkah saat pertama kali masuk `/app` dengan overlay SVG cutout beranimasi halus, dapat diputar ulang kapan saja lewat tombol **Panduan** di header.
+
+### 5. Ringkasan Eksekutif & Analitik Keuangan
+- KPI real-time (Pendapatan, Estimasi Laba Bersih, Valuasi Persediaan, PO Aktif), grafik performa penjualan 14 hari, insight deterministik, dan pemisahan tegas antara *Revenue*, *COGS*, *Gross Profit*, *Operating Expenses*, *Net Profit*, *Net Cash Flow*, dan *Accounts Payable*.
+
+### 6. Stok, Penjualan & Impor CSV/Excel
+- Katalog SKU lengkap dengan batas minimum dan tanggal kedaluwarsa, pencatatan penjualan dengan pengurangan stok atomik, retur, buku mutasi (*stock movements*), serta impor batch `.csv` / `.xlsx` tervalidasi.
+
+### 7. Pengadaan & Supplier (4 Tab Datar)
+- Navigasi satu baris tanpa tab bertumpuk: **Purchase Order**, **Perbandingan Penawaran**, **Penerimaan Barang** (mendukung penerimaan penuh maupun parsial), dan **Direktori Supplier**.
+- Tombol **Tinjau Persetujuan** dan notifikasi header terhubung langsung (*deep-link*) ke kartu persetujuan terkait.
+
+### 8. Jejak Audit AI & Pengaturan
+- Log pemanggilan tool, latensi, status, dan payload JSON lengkap.
+- Pengaturan profil usaha, mode kecepatan asisten, masa berlaku persetujuan, dan manajemen hak akses tim (`Owner` / `Admin` / `Staff`).
+
+---
+
+## 🤖 Arsitektur Agentic AI & Alur Data
+
 ```text
-├── src/
-│   ├── components/
-│   │   ├── agent/HitlApprovalCard.tsx   # Gerbang HITL interaktif + komparasi + re-hash
-│   │   ├── layout/AppShell.tsx          # Navigasi 7 modul, multi-tenant & RBAC switcher
-│   │   ├── ErrorBoundary.tsx            # Pemulihan error runtime
-│   │   └── ui/                          # Primitif UI & KeloolaLogo
-│   ├── context/OpsMateContext.tsx       # State manajemen, streaming step agen & HITL
-│   ├── lib/
-│   │   ├── engine.ts                    # Forecasting, scoring supplier & P&L deterministik
-│   │   ├── agentRuntime.ts              # Orkestrasi multi-step tool calling & auto-retry
-│   │   └── supabase.ts                  # Klien Supabase opsional (Live vs Sandbox)
-│   ├── pages/                           # AIWorkspace, Overview, Operations, SupplyChain, FinanceAnalytics, AuditLogs, Settings
-│   └── data/seed.ts                     # Dataset sintetis 2 UMKM terisolasi (tanpa data pribadi nyata)
-└── supabase/
-    ├── migrations/                      # Skema 21 tabel PostgreSQL + RLS + atomic RPC
-    └── functions/                       # Edge Functions: opsmate-agent, execute-approval, supplier-webhook
+[ Pemilik Bisnis (Bahasa Natural / Blueprint Misi) ]
+                        │
+                        ▼ (termasuk conversation_history dari misi aktif)
+      [ Supabase Edge Function: opsmate-agent ]
+                        │
+                        ▼
+    [ Google Gemini 3.5 Flash-Lite (Function Calling) ]
+                        │
+      ┌─────────────────┼────────────────────────────────┐
+      ▼                 ▼                                ▼
+[ get_inventory ]  [ calculate_demand ]       [ compare_quotations ]
+[ get_sales_hist ] [ search_suppliers ]       [ generate_financial_report ]
+                        │
+                        ▼ (Aksi Risiko Tinggi)
+         [ create_purchase_order (draft) ]
+                        │
+                        ▼ (Jeda Otomatis + SHA-256 Payload Hash)
+      [ Gerbang Persetujuan Pemilik (HITL Card) ]
+       ├── Owner dapat revisi qty / ganti supplier
+       └── Klik "Setujui & Eksekusi"
+                        │
+                        ▼
+   [ Edge Function: execute-approval (RBAC + Hash + Idempotency) ]
+                        │
+                        ▼
+[ PO Terkirim & Resi Dibuat ] ──► [ Konfirmasi Terima Barang (Atomic RPC) ]
+                                                 │
+                                                 ▼
+                           [ Stok & Laporan Keuangan Otomatis Sinkron ]
 ```
 
 ---
 
-## 3. Prasyarat Sistem (System Prerequisites)
+## 🛡️ Aturan Keamanan & Persetujuan Pemilik
 
-- **Node.js** versi `>= 18.18.0` (disarankan Node.js `20 LTS` atau `22 LTS`)
-- **npm** versi `>= 9.0.0`
-- *(Opsional untuk mode backend live)* **Supabase CLI** dan **Google Gemini API Key**
+| Kategori Risiko | Tindakan | Perilaku Sistem |
+| :--- | :--- | :--- |
+| **Risiko Rendah (Otomatis)** | Baca stok, tarik histori penjualan, hitung proyeksi kebutuhan, cari & bandingkan supplier, buat draft PO, susun laporan keuangan | Dieksekusi langsung oleh AI Agent melalui tools tervalidasi dan dicatat ke log audit |
+| **Risiko Tinggi (Wajib Izin)** | Kirim PO ke supplier, konfirmasi pembayaran, penyesuaian stok sensitif (≥10 unit oleh Staff) | Dijeda di Gerbang Persetujuan, terkunci oleh *Payload Integrity Hash*, masa berlaku (*expiry*), *idempotency key*, dan otorisasi `Owner` |
 
----
-
-## 4. Variabel Lingkungan (Environment Variables)
-
-Aplikasi dapat berjalan langsung dalam **Mode Sandbox Interaktif** tanpa konfigurasi variabel apa pun. Untuk menghubungkan backend Supabase & Google Gemini secara live, salin `.env.example` menjadi `.env`:
-
-| Variabel | Lokasi | Wajib? | Deskripsi |
-|---|---|---|---|
-| `VITE_SUPABASE_URL` | Frontend `.env` | Opsional | URL proyek Supabase Anda |
-| `VITE_SUPABASE_ANON_KEY` | Frontend `.env` | Opsional | Publishable / Anon key Supabase |
-| `GEMINI_API_KEY` | Supabase Secret | Opsional | API Key Google Gemini (hanya di server/Edge Function) |
-| `GEMINI_MODEL` | Supabase Secret | Opsional | Model Gemini aktif (default: `gemini-2.5-flash`) |
-| `RESEND_API_KEY` | Supabase Secret | Opsional | Integrasi pengiriman email PO eksternal ke supplier |
+- **Proteksi Race Condition:** Setiap revisi kuantitas/supplier di kartu persetujuan diselesaikan dan di-`await` ke database sebelum permintaan persetujuan dikirim ke server.
+- **Isolasi Data (RLS):** Seluruh tabel PostgreSQL dilindungi *Row Level Security* berdasarkan keanggotaan bisnis.
 
 ---
 
-## 5. Panduan Memulai (Getting Started)
+## 🎨 Standar Desain UI/UX
 
+Keloola menggunakan sistem desain *flat light-mode* (**Corporate Modern**) yang bersih, lega, dan bebas *shadow* berat:
+
+| Unsur Desain | Penerapan & Standar Nilai |
+| :--- | :--- |
+| **Primary / CTA** | Royal Blue (`#2563EB`, container `#EEF0FF`) |
+| **Sukses / Normal** | Teal (`#0D9488`, container `#F0FDFA`) |
+| **Menunggu Persetujuan** | Amber (`#F59E0B` / `#855300`, container `#FFEEDE`) |
+| **Kritis / Stok Tipis** | Error Red (`#BA1A1A`, container `#FFDAD6`) |
+| **Surface & Border** | Canvas `#F8FAFC`, Card `#FFFFFF`, Hairline Border `1px #E2E8F0` |
+| **Tipografi** | **Plus Jakarta Sans** (judul), **Inter** (`tabular-nums` untuk angka & UI), **JetBrains Mono** (kode PO/SKU) |
+| **Animasi** | **Framer Motion** (`[0.22, 1, 0.36, 1]`, `reducedMotion="user"`) |
+
+---
+
+## 🗺️ Peta Rute & Navigasi Aplikasi
+
+| Rute URL | Akses | Deskripsi & Fungsi |
+| :--- | :--- | :--- |
+| `/` | Publik | **Landing Page** editorial dengan preview persetujuan PO & tombol *Coba Demo* |
+| `/login` | Publik | **Halaman Masuk / Daftar Workspace** dengan akses cepat demo 1-klik |
+| `/app` | Demo / Terotentikasi | **Workspace Utama Keloola** (7 menu: *AI Agent*, *Ringkasan*, *Stok & Penjualan*, *Pengadaan & Supplier*, *Keuangan & Analitik*, *Jejak Audit AI*, *Pengaturan*) |
+
+---
+
+## 🛠️ Teknologi & Dependensi
+
+- **Core Framework:** [React 19](https://react.dev/) + [Vite 6](https://vitejs.dev/)
+- **Bahasa:** [TypeScript 5.8](https://www.typescriptlang.org/)
+- **Styling & UI:** [Tailwind CSS v4](https://tailwindcss.com/), [Radix UI](https://www.radix-ui.com/), [Lucide React](https://lucide.dev/), [Sonner](https://sonner.emilkowal.ski/)
+- **Animasi:** [Framer Motion](https://www.framer.com/motion/)
+- **Visualisasi & Data:** [Recharts](https://recharts.org/), [SheetJS (`xlsx`)](https://sheetjs.com/)
+- **Backend & Database:** [Supabase](https://supabase.com/) (PostgreSQL + RLS, Auth, Atomic RPC, Edge Functions Deno) dengan fallback **Mode Demo Lokal** (`localStorage`)
+- **AI Engine:** [Google Gemini API](https://ai.google.dev/) (`gemini-3.5-flash-lite`, configurable via secret)
+
+---
+
+## 💻 Panduan Instalasi & Menjalankan Lokal
+
+### 1. Clone Repository
 ```bash
-# 1. Clone repositori
 git clone https://github.com/haidirwf/gdgocipb.git
 cd gdgocipb
+```
 
-# 2. Instal seluruh dependensi
+### 2. Instal Dependensi
+```bash
 npm install
+```
 
-# 3. Jalankan server pengembangan lokal
+### 3. Jalankan Development Server
+```bash
 npm run dev
 ```
+Buka `http://localhost:5173` di browser.
 
-Buka `http://localhost:5173` di browser. Untuk membangun versi produksi:
-
+### 4. Build & Preview Produksi
 ```bash
-npm run build
-npm run preview
-```
-
-*(Opsional)* Menerapkan skema database & Edge Functions ke Supabase:
-
-```bash
-supabase db push
-supabase functions deploy opsmate-agent
-supabase functions deploy execute-approval
-supabase functions deploy supplier-webhook
+npm run lint     # Type-check TypeScript
+npm run build    # Build produksi ke folder dist/
+npm run preview  # Preview hasil build lokal
 ```
 
 ---
 
-## 6. Contoh Penggunaan End-to-End (Usage Example)
+## 🗄️ Konfigurasi Environment & Database Supabase
 
-Skenario lengkap **Otomasi Pengadaan 10 Hari + Human-in-the-Loop**:
+Jika `.env` tidak diisi, aplikasi otomatis berjalan menggunakan **Mode Demo Lokal** (`localStorage`). Untuk mengaktifkan backend **Supabase + Gemini Live**:
 
-1. **Buka Aplikasi:** Masuk langsung ke layar utama **AI Agent** pada workspace *Kopi & Roastery Nusantara*.
-2. **Tinjau Deteksi Proaktif:** Pada panel kiri terlihat peringatan `3 SKU Kritis Belum Dipesan` (Biji Kopi Arabika Gayo, Sirup Gula Aren, Oat Milk) serta 1 draft PO awal (`PO-20261226-002`) yang menunggu otorisasi.
-3. **Jalankan Misi Otonom:** Klik **`Jalankan Restock 10 Hari`** (atau ketik *"Pastikan stok cukup untuk operasional 10 hari ke depan"*).
-   - Agen memecah rencana menjadi 6 subtugas dan memanggil `get_inventory()`, `get_sales_history()`, `calculate_demand()`, `search_suppliers()`, `send_supplier_message()` (termasuk pemulihan **Auto-Retry** otomatis jika kanal gateway timeout), `compare_quotations()`, dan `create_purchase_order()`.
-   - Klik tombol **`JSON`** pada setiap langkah untuk memeriksa parameter input & respons output terstruktur.
-4. **Kolaborasi Human-in-the-Loop:** Di **Gerbang Persetujuan (HITL)**, tinjau tabel perbandingan skor supplier, uji revisi kuantitas (`-`/`+`) atau ganti supplier untuk melihat **Payload Integrity Hash** diperbarui secara real-time, lalu klik **`Setujui & Eksekusi`**.
-5. **Tutup Siklus Fisik & Audit:**
-   - Klik **`Buka PO & Terima Barang`** pada kartu hasil verifikasi → klik **`Konfirmasi Terima`** (mendukung penerimaan penuh atau parsial) → stok produk bertambah atomik di **Stok & Penjualan → Kartu Stok**.
-   - Buka **Jejak Audit AI** untuk memverifikasi seluruh log tool, hash integritas, dan jejak keputusan.
-   - Uji **RBAC Guard** dengan beralih peran ke **`Staff`** di sidebar kiri: aksi otorisasi PO terkunci, dan koreksi stok ≥10 unit otomatis dialihkan ke antrean persetujuan Owner.
+### 1. Environment Variables Frontend (`.env` / Vercel)
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
+
+### 2. Secrets Supabase Edge Functions
+```bash
+supabase secrets set GEMINI_API_KEY=your-gemini-api-key
+supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+### 3. Migrasi Database & Seed Data
+Jalankan file migrasi pada `supabase/migrations/` secara berurutan, lalu jalankan `supabase/seed_demo.sql` melalui **Supabase SQL Editor**.
+
+### 4. Deploy Edge Functions
+```bash
+supabase functions deploy opsmate-agent --no-verify-jwt
+supabase functions deploy execute-approval --no-verify-jwt
+supabase functions deploy supplier-webhook --no-verify-jwt
+```
 
 ---
 
-## 7. Kredensial Demo & Akses Langsung (Demo Credentials)
+## 📂 Struktur Direktori Proyek
 
-Untuk memudahkan *smoke test* juri tanpa hambatan registrasi, aplikasi **langsung masuk otomatis** ke sesi demo interaktif saat tautan dibuka. Jika keluar dari sesi, tersedia tombol **Masuk Demo Langsung (1-Klik)** atau kredensial berikut:
-
-| Workspace Demo | Nama Pengguna | Email Demo | Peran Tersedia |
-|---|---|---|---|
-| **Kopi & Roastery Nusantara** *(F&B — Default)* | Raka Pratama | `raka@kopinusantara.id` | `Owner` / `Staff` (dapat diganti 1-klik di sidebar) |
-
-Gunakan tombol **Reset Data Demo** di menu **Pengaturan** kapan saja untuk mengembalikan seluruh data ke kondisi awal.
+```text
+IPB/
+├── public/
+│   └── favicon.svg
+├── src/
+│   ├── components/
+│   │   ├── agent/
+│   │   │   ├── HitlApprovalCard.tsx   # Kartu persetujuan interaktif + komparasi supplier
+│   │   │   └── MarkdownText.tsx       # Renderer hierarki balasan AI Agent
+│   │   ├── layout/
+│   │   │   └── AppShell.tsx           # Sidebar, header, notifikasi interaktif, RBAC switcher
+│   │   ├── onboarding/
+│   │   │   └── OnboardingTour.tsx     # Spotlight Tour 5 langkah beranimasi
+│   │   ├── ui/                        # Primitif UI & KeloolaLogo
+│   │   └── ErrorBoundary.tsx
+│   ├── context/
+│   │   └── OpsMateContext.tsx         # State manajemen, deep-link approval, sinkronisasi live
+│   ├── data/
+│   │   └── seed.ts                    # Dataset sintetis Kopi & Roastery Nusantara
+│   ├── lib/
+│   │   ├── agentRuntime.ts            # Mesin fallback lokal + resolusi balasan lanjutan
+│   │   ├── engine.ts                  # Kalkulasi demand, skor supplier & P&L deterministik
+│   │   ├── supabase.ts                # Inisialisasi klien Supabase
+│   │   └── supabaseDb.ts              # Hidrasi & mutasi PostgreSQL live
+│   ├── pages/
+│   │   ├── LandingPage.tsx            # Beranda editorial Keloola
+│   │   ├── AuthPage.tsx               # Login & buat workspace
+│   │   ├── AIWorkspacePage.tsx        # Ruang kerja misi AI Agent
+│   │   ├── OverviewPage.tsx           # Ringkasan eksekutif & grafik 14 hari
+│   │   ├── OperationsPage.tsx         # Tab Stok & Penjualan
+│   │   ├── InventoryPage.tsx          # Katalog produk & kartu stok
+│   │   ├── SalesPage.tsx              # Transaksi penjualan & impor CSV/Excel
+│   │   ├── SupplyChainPage.tsx        # 4 tab datar Pengadaan & Supplier
+│   │   ├── ProcurementPage.tsx        # PO, perbandingan penawaran & penerimaan barang
+│   │   ├── SuppliersPage.tsx          # Direktori & komunikasi supplier
+│   │   ├── FinanceAnalyticsPage.tsx   # Laporan Laba Rugi, arus kas & forecasting
+│   │   ├── ActivityLogsPage.tsx       # Jejak audit pemanggilan tool AI
+│   │   └── SettingsPage.tsx           # Profil bisnis, aturan asisten & anggota tim
+│   ├── types/
+│   │   └── opsmate.ts
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── supabase/
+│   ├── functions/
+│   │   ├── opsmate-agent/
+│   │   ├── execute-approval/
+│   │   └── supplier-webhook/
+│   ├── migrations/
+│   └── seed_demo.sql
+├── index.html
+├── package.json
+├── tsconfig.json
+├── vercel.json
+└── vite.config.ts
+```
 
 ---
 
-## 8. Lisensi & Pengakuan (License & Acknowledgments)
+## 📚 Akses Demo & Dokumentasi Terkait
 
-- **Lisensi:** Dirilis di bawah lisensi **MIT License**.
-- **Data Sintetis:** Seluruh data produk, transaksi penjualan, pemasok, dan profil pengguna di aplikasi ini adalah data sintetis/dummy untuk keperluan demonstrasi tanpa memuat data pribadi nyata.
-- **Pengakuan Pustaka & AI:** Dibangun menggunakan pustaka open-source React, Vite, Tailwind CSS, Radix UI, Lucide Icons, Recharts, SheetJS (`xlsx`), Sonner, dan Supabase SDK, serta mengintegrasikan kapabilitas *Function Calling* **Google Gemini API** untuk orkestrasi agen server-side.
+- **Akses Demo Langsung (Tanpa Daftar):** Klik tombol **Buka Dashboard Demo** pada `/` (Landing Page) untuk langsung masuk ke workspace *Kopi & Roastery Nusantara* (`raka@kopinusantara.id`) dengan opsi ganti peran `Owner` / `Staff` di sidebar.
+- **Panduan Interaktif:** Klik tombol **Panduan** di header kanan atas kapan saja untuk memutar ulang tur 5 langkah.
+- **Data Sintetis:** Seluruh produk, transaksi, pemasok, dan profil pengguna di aplikasi merupakan data contoh untuk keperluan demonstrasi.
+- **Spesifikasi Produk:** Baca selengkapnya pada [PRD.md](PRD.md).
+- **Sistem Desain:** Lihat panduan visual pada [DESIGN.md](DESIGN.md).
+- **Panduan Pengembangan:** Lihat catatan arsitektur pada [AGENTS.md](AGENTS.md).
