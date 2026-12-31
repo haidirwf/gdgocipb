@@ -150,57 +150,93 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                 </div>
               </div>
 
-              {/* Clean Minimal Vertical Summary Rail */}
+              {/* Right Product Preview Stack */}
               <div className="min-w-0 lg:col-span-5">
-                <div className="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface)] p-6">
-                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--outline-variant)]">
-                    <span className="font-display text-[13.5px] font-bold text-[var(--on-surface)]">
-                      Kopi &amp; Roastery Nusantara
-                    </span>
-                    <span className="text-[11.5px] text-[var(--on-surface-variant)]">
-                      Contoh Misi Harian
-                    </span>
+                <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface)] p-4 flex flex-col gap-3">
+                  {/* Top Approval Card */}
+                  <div className="min-w-0 rounded-[12px] border border-[#F59E0B]/40 bg-[var(--surface-card)] p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-display text-[13.5px] font-bold text-[var(--on-surface)]">
+                          Perlu persetujuan Anda
+                        </div>
+                        <div className="text-[11.5px] text-[var(--on-surface-variant)] mt-0.5">
+                          Pesanan belum dikirim. Periksa jumlah lalu setujui.
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--warning-container)] px-2 py-0.5 text-[11px] font-semibold text-[var(--on-warning-container)] shrink-0">
+                        <ClipboardCheck className="size-3" />
+                        Menunggu Izin
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 text-[11.5px]">
+                      <div className="min-w-0">
+                        <div className="text-[var(--on-surface-variant)]">Produk</div>
+                        <div className="mt-0.5 font-semibold text-[var(--on-surface)] truncate">
+                          Susu UHT 1L
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[var(--on-surface-variant)]">Jumlah</div>
+                        <div className="mt-0.5 font-semibold text-[var(--on-surface)] font-mono-data">
+                          58 Liter
+                        </div>
+                      </div>
+                      <div className="min-w-0 text-right">
+                        <div className="text-[var(--on-surface-variant)]">Total PO</div>
+                        <div className="font-display mt-0.5 text-[12.5px] font-bold text-[var(--primary)] font-mono-data">
+                          Rp 1.032.400
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--outline-variant)] pt-2.5 text-[11px] text-[var(--on-surface-variant)]">
+                      <span className="truncate">CV Sumber Dairy Nusantara · Kirim 1 hari</span>
+                      <span className="font-code font-medium shrink-0">PO-1EY3</span>
+                    </div>
                   </div>
 
-                  <div className="divide-y divide-[var(--outline-variant)]">
-                    <div className="py-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--on-surface-variant)]">
-                        Stok Terdeteksi Menipis
-                      </p>
-                      <p className="mt-1 text-[14px] font-semibold text-[var(--on-surface)]">
-                        Susu UHT Full Cream · Sisa 28 Liter
-                      </p>
-                      <p className="mt-0.5 text-[12.5px] text-[var(--on-surface-variant)]">
-                        Proyeksi kebutuhan 10 hari: 58 Liter
-                      </p>
+                  {/* Bottom Step Summary Card */}
+                  <div className="min-w-0 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4">
+                    <div className="font-display text-[13px] font-bold text-[var(--on-surface)]">
+                      Ringkasan Langkah Asisten
                     </div>
-
-                    <div className="py-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--on-surface-variant)]">
-                        Supplier Terpilih
-                      </p>
-                      <div className="mt-1 flex items-baseline justify-between gap-2">
-                        <p className="text-[14px] font-semibold text-[var(--on-surface)]">
-                          CV Sumber Dairy Nusantara
-                        </p>
-                        <p className="font-mono-data text-[13.5px] font-bold text-[var(--primary)] shrink-0">
-                          Rp 1.032.400
-                        </p>
-                      </div>
-                      <p className="mt-0.5 text-[12.5px] text-[var(--on-surface-variant)]">
-                        Harga terendah · Estimasi kirim 1 hari
-                      </p>
-                    </div>
-
-                    <div className="pt-4 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--warning)]">
-                        <ClipboardCheck className="size-4 shrink-0" />
-                        Menunggu persetujuan pemilik
-                      </span>
-                      <span className="font-code text-[11px] text-[var(--outline)] shrink-0">
-                        PO-1EY3
-                      </span>
-                    </div>
+                    <ol className="mt-3 space-y-2.5 text-[12px]">
+                      <li className="flex items-start gap-2.5">
+                        <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--secondary)]" />
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[var(--on-surface)]">
+                            Membaca stok &amp; histori penjualan
+                          </span>
+                          <span className="text-[var(--on-surface-variant)]">
+                            {" "}— 3 produk di bawah batas aman
+                          </span>
+                        </div>
+                      </li>
+                      <li className="flex items-start gap-2.5">
+                        <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--secondary)]" />
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[var(--on-surface)]">
+                            Membandingkan harga supplier
+                          </span>
+                          <span className="text-[var(--on-surface-variant)]">
+                            {" "}— hemat Rp 75.400 (kirim 1 hari)
+                          </span>
+                        </div>
+                      </li>
+                      <li className="flex items-start gap-2.5">
+                        <ClipboardCheck className="mt-0.5 size-3.5 shrink-0 text-[var(--warning)]" />
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[var(--warning)]">
+                            Menunggu persetujuan pemilik
+                          </span>
+                          <span className="text-[var(--on-surface-variant)]">
+                            {" "}— draft PO siap ditinjau
+                          </span>
+                        </div>
+                      </li>
+                    </ol>
                   </div>
                 </div>
               </div>
