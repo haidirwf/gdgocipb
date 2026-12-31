@@ -157,7 +157,12 @@ function loadState(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialAppState();
     const parsed = JSON.parse(raw) as AppState;
-    if (!parsed.businesses || !parsed.activeBusinessId || !parsed.businesses[parsed.activeBusinessId]) {
+    if (
+      !parsed.businesses ||
+      !parsed.activeBusinessId ||
+      !parsed.businesses[parsed.activeBusinessId] ||
+      !parsed.activeBusinessId.startsWith("biz-")
+    ) {
       return createInitialAppState();
     }
     return parsed;
@@ -227,12 +232,13 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (isLiveSession) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
-  }, [state]);
+  }, [isLiveSession, state]);
 
   const dataset = useMemo(() => {
     return (
@@ -261,15 +267,18 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   // --- Auth & Workspace ---
   const loginDemo = useCallback((email: string, fullName?: string) => {
     setIsLiveSession(false);
-    setState((prev) => ({
-      ...prev,
+    const fresh = createInitialAppState();
+    setState({
+      ...fresh,
       currentUser: {
         id: "usr-owner",
         fullName: fullName?.trim() || "Raka Pratama",
         email: email.trim() || "raka@kopinusantara.id",
         phone: "+62 812-8899-0011",
       },
-    }));
+    });
+    const activeBiz = fresh.businesses[fresh.activeBusinessId];
+    setSelectedTaskId(activeBiz?.agentTasks[0]?.id ?? null);
     toast.success("Berhasil masuk ke workspace Keloola (Mode Demo).");
   }, []);
 
@@ -1851,7 +1860,18 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       }
 
       // LIVE SUPABASE SERVER-VERIFIED EXECUTION (RBAC + Hash + Expiration + Dispatch)
-      if (isLiveSession && supabase && state.currentUser) {
+      const isServerApproval =
+        isLiveSession ||
+        approval.payloadHash.startsWith("SHA-") ||
+        approval.payloadHash.startsWith("SEED-");
+
+      if (isServerApproval && supabase) {
+        const { data: sessionRes } = await supabase.auth.getSession();
+        const sessionUser = sessionRes.session?.user;
+        if (!sessionUser) {
+          toast.error("Sesi Supabase tidak aktif. Silakan login ulang untuk mengeksekusi approval server.");
+          return;
+        }
         setExecutingApprovalId(approvalId);
         try {
           const { data: fnData, error: fnErr } = await supabase.functions.invoke(
@@ -1880,9 +1900,9 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           }
 
           await hydrateFromSupabase(
-            state.currentUser.id,
-            state.currentUser.email,
-            state.currentUser.fullName
+            sessionUser.id,
+            sessionUser.email,
+            state.currentUser?.fullName
           );
           if (approval.taskId) setSelectedTaskId(approval.taskId);
 
