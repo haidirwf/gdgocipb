@@ -1424,17 +1424,67 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       }));
 
       try {
-        // Attempt live Supabase Edge Function if configured & authenticated
-        if (isSupabaseConfigured && supabase) {
-          const { data: sessionData } = await supabase.auth.getSession();
-          if (sessionData.session) {
-            await supabase.functions.invoke("opsmate-agent", {
+        // LIVE SUPABASE + GEMINI 3.5 FLASH-LITE ORCHESTRATION
+        if (isLiveSession && supabase && state.currentUser) {
+          const tempTaskId = generateId("LIVE");
+          const tempTask = {
+            id: tempTaskId,
+            businessId: dataset.business.id,
+            instruction: trimmed,
+            status: "running" as const,
+            summary: `Menjalankan ${dataset.business.geminiModel} & tools backend Supabase...`,
+            modelUsed: dataset.business.geminiModel,
+            startedAt: new Date().toISOString(),
+            planSteps: [
+              {
+                id: "live-1",
+                title: `Menghubungkan ke ${dataset.business.geminiModel} & mengeksekusi tools PostgreSQL`,
+                status: "running" as const,
+              },
+            ],
+          };
+
+          setSelectedTaskId(tempTaskId);
+          updateActiveBusiness((prev) => ({
+            ...prev,
+            agentTasks: [tempTask, ...prev.agentTasks],
+          }));
+
+          const { data: fnData, error: fnErr } = await supabase.functions.invoke(
+            "opsmate-agent",
+            {
               body: {
                 business_id: dataset.business.id,
                 instruction: trimmed,
               },
-            });
+            }
+          );
+
+          if (fnErr || fnData?.error) {
+            updateActiveBusiness((prev) => ({
+              ...prev,
+              agentTasks: prev.agentTasks.filter((t) => t.id !== tempTaskId),
+            }));
+            throw new Error(
+              fnData?.error || fnErr?.message || "Edge Function opsmate-agent gagal."
+            );
           }
+
+          await hydrateFromSupabase(
+            state.currentUser.id,
+            state.currentUser.email,
+            state.currentUser.fullName
+          );
+          if (fnData?.task_id) {
+            setSelectedTaskId(String(fnData.task_id));
+          }
+
+          toast.success(
+            fnData?.approvals_created > 0
+              ? `AI Agent (${fnData.model_used}) selesai — ${fnData.steps_count} tool dipanggil, ${fnData.approvals_created} draft menunggu persetujuan Owner.`
+              : `AI Agent (${fnData?.model_used ?? dataset.business.geminiModel}) menyelesaikan misi (${fnData?.steps_count ?? 0} tool dipanggil).`
+          );
+          return;
         }
 
         const result = runDeterministicAgentWorkflow(dataset, trimmed);
@@ -1563,7 +1613,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         setIsAgentRunning(false);
       }
     },
-    [dataset, isAgentRunning, updateActiveBusiness]
+    [dataset, hydrateFromSupabase, isAgentRunning, isLiveSession, state.currentUser, updateActiveBusiness]
   );
 
   const updatePendingApprovalItem = useCallback(
@@ -1577,6 +1627,23 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      let dbSyncTask:
+        | {
+            poId: string;
+            nextSupplierId: string;
+            nextTotal: number;
+            nextEta: string;
+            targetItemId?: string;
+            nextQty: number;
+            nextPrice: number;
+            nextSubtotal: number;
+            nextSupplierName: string;
+            nextSummary: string;
+            updatedSnapshot: Record<string, unknown>;
+            newHash: string;
+          }
+        | null = null;
+
       updateActiveBusiness((prev) => {
         const apr = prev.approvals.find((a) => a.id === approvalId);
         if (!apr || apr.status !== "pending" || !apr.targetEntityId) return prev;
@@ -1587,10 +1654,17 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           ? prev.suppliers.find((s) => s.id === patch.supplierId)
           : prev.suppliers.find((s) => s.id === po.supplierId);
 
+        let updatedLine: { id: string; qty: number; price: number; subtotal: number } | null = null;
         const nextItems = po.items.map((it) => {
           if (it.productId !== productId) return it;
           const nextQty = Math.max(1, patch.quantityOrdered ?? it.quantityOrdered);
           const nextPrice = patch.unitPrice ?? it.unitPrice;
+          updatedLine = {
+            id: it.id,
+            qty: nextQty,
+            price: nextPrice,
+            subtotal: nextQty * nextPrice,
+          };
           return {
             ...it,
             quantityOrdered: nextQty,
@@ -1630,6 +1704,25 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         const modDetail = patch.supplierId
           ? `Supplier diubah ke ${nextSupplierName} oleh ${actor}`
           : `Kuantitas disesuaikan oleh ${actor}`;
+        const nextSummary = `${nextItems.length} item (${nextItems.map((i) => `${i.quantityOrdered} ${i.unit} ${i.productName}`).join(", ")}) ke ${nextSupplierName}. Estimasi tiba ${nextLeadDays} hari.`;
+
+        if (updatedLine) {
+          const line = updatedLine as { id: string; qty: number; price: number; subtotal: number };
+          dbSyncTask = {
+            poId: po.id,
+            nextSupplierId,
+            nextTotal,
+            nextEta,
+            targetItemId: line.id,
+            nextQty: line.qty,
+            nextPrice: line.price,
+            nextSubtotal: line.subtotal,
+            nextSupplierName,
+            nextSummary,
+            updatedSnapshot,
+            newHash,
+          };
+        }
 
         return {
           ...prev,
@@ -1650,7 +1743,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
                   ...a,
                   supplierName: nextSupplierName,
                   amount: nextTotal,
-                  summary: `${nextItems.length} item (${nextItems.map((i) => `${i.quantityOrdered} ${i.unit} ${i.productName}`).join(", ")}) ke ${nextSupplierName}. Estimasi tiba ${nextLeadDays} hari.`,
+                  summary: nextSummary,
                   payloadSnapshot: updatedSnapshot,
                   previousPayloadHash: a.previousPayloadHash ?? a.payloadHash,
                   payloadHash: newHash,
@@ -1673,9 +1766,56 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
+      if (isLiveSession && supabase && dbSyncTask) {
+        const sync = dbSyncTask as {
+          poId: string;
+          nextSupplierId: string;
+          nextTotal: number;
+          nextEta: string;
+          targetItemId?: string;
+          nextQty: number;
+          nextPrice: number;
+          nextSubtotal: number;
+          nextSupplierName: string;
+          nextSummary: string;
+          updatedSnapshot: Record<string, unknown>;
+          newHash: string;
+        };
+        void Promise.all([
+          supabase
+            .from("purchase_orders")
+            .update({
+              supplier_id: sync.nextSupplierId,
+              total_amount: sync.nextTotal,
+              expected_delivery_date: sync.nextEta,
+            })
+            .eq("id", sync.poId),
+          sync.targetItemId
+            ? supabase
+                .from("purchase_order_items")
+                .update({
+                  quantity_ordered: sync.nextQty,
+                  unit_price: sync.nextPrice,
+                  subtotal: sync.nextSubtotal,
+                })
+                .eq("id", sync.targetItemId)
+            : Promise.resolve(),
+          supabase
+            .from("approvals")
+            .update({
+              supplier_name: sync.nextSupplierName,
+              amount: sync.nextTotal,
+              summary: sync.nextSummary,
+              payload_snapshot: sync.updatedSnapshot,
+              payload_hash: sync.newHash,
+            })
+            .eq("id", approvalId),
+        ]);
+      }
+
       toast.info("Draft diperbarui & Payload Integrity Hash dihitung ulang.");
     },
-    [state.activeRole, state.currentUser, updateActiveBusiness]
+    [isLiveSession, state.activeRole, state.currentUser, updateActiveBusiness]
   );
 
   const decideApproval = useCallback(
@@ -1710,7 +1850,54 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // Verify payload hash integrity (PRD Section 4.3)
+      // LIVE SUPABASE SERVER-VERIFIED EXECUTION (RBAC + Hash + Expiration + Dispatch)
+      if (isLiveSession && supabase && state.currentUser) {
+        setExecutingApprovalId(approvalId);
+        try {
+          const { data: fnData, error: fnErr } = await supabase.functions.invoke(
+            "execute-approval",
+            {
+              body: {
+                approval_id: approvalId,
+                decision,
+                expected_payload_hash: approval.payloadHash,
+                notes:
+                  notes ||
+                  (decision === "approve"
+                    ? "Disetujui & dieksekusi oleh Owner."
+                    : "Ditolak oleh Owner."),
+              },
+            }
+          );
+
+          if (fnErr || fnData?.error) {
+            toast.error(
+              fnData?.error ||
+                fnErr?.message ||
+                "Gagal mengeksekusi persetujuan di server."
+            );
+            return;
+          }
+
+          await hydrateFromSupabase(
+            state.currentUser.id,
+            state.currentUser.email,
+            state.currentUser.fullName
+          );
+          if (approval.taskId) setSelectedTaskId(approval.taskId);
+
+          toast.success(
+            decision === "approve"
+              ? `Disetujui & tereksekusi di Supabase${fnData?.tracking_code ? ` (Resi ${fnData.tracking_code})` : ""}: ${approval.title}`
+              : `Draft ditolak di Supabase: ${approval.title}`
+          );
+        } finally {
+          setExecutingApprovalId(null);
+        }
+        return;
+      }
+
+      // SANDBOX LOCAL MODE: Verify payload hash integrity locally (PRD Section 4.3)
       const currentHash = computePayloadHash(approval.payloadSnapshot);
       if (currentHash !== approval.payloadHash) {
         toast.error(
@@ -1985,21 +2172,10 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
-      if (isLiveSession && supabase) {
-        void supabase.functions.invoke("execute-approval", {
-          body: {
-            approval_id: approvalId,
-            decision: "approve",
-            expected_payload_hash: approval.payloadHash,
-            notes: notes || "Disetujui & dieksekusi oleh Owner.",
-          },
-        });
-      }
-
       setExecutingApprovalId(null);
       toast.success(`Disetujui & dieksekusi: ${approval.title}`);
     },
-    [dataset.approvals, isLiveSession, state.activeRole, state.currentUser, updateActiveBusiness]
+    [dataset.approvals, hydrateFromSupabase, isLiveSession, state.activeRole, state.currentUser, updateActiveBusiness]
   );
 
   const markAllNotificationsRead = useCallback(() => {

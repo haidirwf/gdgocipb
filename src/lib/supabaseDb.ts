@@ -1,3 +1,4 @@
+import { compareSuppliersForProduct } from "@/lib/engine";
 import { supabase } from "@/lib/supabase";
 import type {
   AgentPlanStep,
@@ -11,6 +12,7 @@ import type {
   NotificationItem,
   Payment,
   Product,
+  ProductComparisonEvidence,
   PurchaseOrder,
   Quotation,
   Sale,
@@ -335,19 +337,20 @@ export async function fetchLiveBusinessDataset(
     };
   });
 
-  const agentTasks: AgentTask[] = (tasksRes.data ?? []).map((t) => ({
-    id: String(t.id),
-    businessId: bizId,
-    instruction: String(t.instruction),
-    status: (t.status as AgentTask["status"]) ?? "completed",
-    planSteps: Array.isArray(t.plan_steps) ? (t.plan_steps as AgentPlanStep[]) : [],
-    summary: String(t.summary ?? ""),
-    assistantReply: t.summary ? String(t.summary) : undefined,
-    errorMessage: t.error_message ? String(t.error_message) : undefined,
-    modelUsed: String(t.model_used ?? rawBiz.gemini_model ?? "gemini-3.5-flash-lite"),
-    startedAt: String(t.started_at),
-    completedAt: t.completed_at ? String(t.completed_at) : undefined,
-  }));
+  const members = (membersRes.data ?? []).map((m) => {
+    const prof = m.profiles as unknown as { full_name?: string; email?: string } | null;
+    return {
+      id: String(m.id),
+      businessId: bizId,
+      userId: String(m.user_id),
+      fullName: prof?.full_name ?? "Anggota Tim",
+      email: prof?.email ?? "-",
+      role: (m.role as UserRole) ?? "staff",
+      createdAt: String(m.created_at),
+    };
+  });
+
+  const memberNameByUserId = new Map(members.map((m) => [m.userId, m.fullName]));
 
   const agentToolLogs: AgentToolLog[] = (logsRes.data ?? []).map((l) => ({
     id: String(l.id),
@@ -362,24 +365,99 @@ export async function fetchLiveBusinessDataset(
     createdAt: String(l.created_at),
   }));
 
-  const approvals: ApprovalRecord[] = (approvalsRes.data ?? []).map((a) => ({
-    id: String(a.id),
-    businessId: bizId,
-    taskId: a.task_id ? String(a.task_id) : undefined,
-    actionType: a.action_type as ApprovalRecord["actionType"],
-    title: String(a.title),
-    summary: String(a.summary),
-    targetEntityId: a.target_entity_id ? String(a.target_entity_id) : undefined,
-    supplierName: a.supplier_name ? String(a.supplier_name) : undefined,
-    amount: Number(a.amount ?? 0),
-    payloadSnapshot: (a.payload_snapshot as Record<string, unknown>) ?? {},
-    payloadHash: String(a.payload_hash),
-    status: (a.status as ApprovalRecord["status"]) ?? "pending",
-    expiresAt: String(a.expires_at),
-    decidedAt: a.decided_at ? String(a.decided_at) : undefined,
-    decisionNotes: a.decision_notes ? String(a.decision_notes) : undefined,
-    createdAt: String(a.created_at),
-  }));
+  const approvals: ApprovalRecord[] = (approvalsRes.data ?? []).map((a) => {
+    const execRes = a.execution_result as Record<string, unknown> | null;
+    const channelNote = execRes?.channel
+      ? `Dieksekusi server via kanal ${String(execRes.channel)}${execRes.tracking_code ? ` (Resi ${String(execRes.tracking_code)})` : ""}.`
+      : undefined;
+    return {
+      id: String(a.id),
+      businessId: bizId,
+      taskId: a.task_id ? String(a.task_id) : undefined,
+      actionType: a.action_type as ApprovalRecord["actionType"],
+      title: String(a.title),
+      summary: String(a.summary),
+      targetEntityId: a.target_entity_id ? String(a.target_entity_id) : undefined,
+      supplierName: a.supplier_name ? String(a.supplier_name) : undefined,
+      amount: Number(a.amount ?? 0),
+      payloadSnapshot: (a.payload_snapshot as Record<string, unknown>) ?? {},
+      payloadHash: String(a.payload_hash),
+      status: (a.status as ApprovalRecord["status"]) ?? "pending",
+      expiresAt: String(a.expires_at),
+      decidedBy: a.decided_by
+        ? memberNameByUserId.get(String(a.decided_by)) ?? "Business Owner"
+        : undefined,
+      decidedAt: a.decided_at ? String(a.decided_at) : undefined,
+      decisionNotes: a.decision_notes ? String(a.decision_notes) : undefined,
+      executionChannelNote: channelNote,
+      createdAt: String(a.created_at),
+    };
+  });
+
+  const agentTasks: AgentTask[] = (tasksRes.data ?? []).map((t) => {
+    const taskId = String(t.id);
+    const taskLogs = agentToolLogs.filter((l) => l.taskId === taskId);
+    const rawSteps = Array.isArray(t.plan_steps)
+      ? (t.plan_steps as AgentPlanStep[])
+      : [];
+
+    const hydratedSteps: AgentPlanStep[] = rawSteps.map((st) => {
+      if (st.toolLogId) return st;
+      const fallbackLog = taskLogs.find((l) => l.toolName === st.toolName);
+      return fallbackLog ? { ...st, toolLogId: fallbackLog.id } : st;
+    });
+
+    // Attach deterministic supplier comparison evidence for POs linked to this task
+    const linkedPos = purchaseOrders.filter(
+      (po) =>
+        po.createdByAgentTaskId === taskId ||
+        approvals.some((a) => a.taskId === taskId && a.targetEntityId === po.id)
+    );
+    const comparisonEvidence: ProductComparisonEvidence[] = [];
+    const seenProductIds = new Set<string>();
+    for (const po of linkedPos) {
+      for (const item of po.items) {
+        if (seenProductIds.has(item.productId)) continue;
+        seenProductIds.add(item.productId);
+        const opts = compareSuppliersForProduct(
+          item.productId,
+          item.quantityOrdered,
+          suppliers,
+          supplierProducts,
+          quotations
+        );
+        if (opts.length > 0) {
+          comparisonEvidence.push({
+            productId: item.productId,
+            productName: item.productName,
+            sku: item.sku,
+            unit: item.unit,
+            requiredQty: item.quantityOrdered,
+            selectedSupplierId: po.supplierId,
+            options: opts,
+          });
+        }
+      }
+    }
+
+    return {
+      id: taskId,
+      businessId: bizId,
+      instruction: String(t.instruction),
+      status: (t.status as AgentTask["status"]) ?? "completed",
+      planSteps: hydratedSteps,
+      summary: String(t.summary ?? ""),
+      assistantReply: t.summary ? String(t.summary) : undefined,
+      comparisonEvidence:
+        comparisonEvidence.length > 0 ? comparisonEvidence : undefined,
+      errorMessage: t.error_message ? String(t.error_message) : undefined,
+      modelUsed: String(
+        t.model_used ?? rawBiz.gemini_model ?? "gemini-3.5-flash-lite"
+      ),
+      startedAt: String(t.started_at),
+      completedAt: t.completed_at ? String(t.completed_at) : undefined,
+    };
+  });
 
   const notifications: NotificationItem[] = (notifsRes.data ?? []).map((n) => ({
     id: String(n.id),
@@ -391,19 +469,6 @@ export async function fetchLiveBusinessDataset(
     isRead: Boolean(n.is_read),
     createdAt: String(n.created_at),
   }));
-
-  const members = (membersRes.data ?? []).map((m) => {
-    const prof = m.profiles as unknown as { full_name?: string; email?: string } | null;
-    return {
-      id: String(m.id),
-      businessId: bizId,
-      userId: String(m.user_id),
-      fullName: prof?.full_name ?? "Anggota Tim",
-      email: prof?.email ?? "-",
-      role: (m.role as UserRole) ?? "staff",
-      createdAt: String(m.created_at),
-    };
-  });
 
   const dataset: BusinessDataset = {
     business: {
