@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Building2, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
 import { KeloolaMark } from "@/components/ui/KeloolaLogo";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { useOpsMate } from "@/context/OpsMateContext";
@@ -15,7 +15,12 @@ import {
 import { Input, Label, SelectNative } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export function AuthPage() {
+interface AuthPageProps {
+  onBackToLanding?: () => void;
+  onAuthenticated?: () => void;
+}
+
+export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {}) {
   const { loginDemo, loginWithSupabase, registerWorkspace } = useOpsMate();
   const [loginEmail, setLoginEmail] = useState("raka@kopinusantara.id");
   const [loginPassword, setLoginPassword] = useState("");
@@ -31,11 +36,13 @@ export function AuthPage() {
     e.preventDefault();
     if (isSupabaseConfigured && loginPassword.trim()) {
       setSubmitting(true);
-      await loginWithSupabase(loginEmail, loginPassword);
+      const ok = await loginWithSupabase(loginEmail, loginPassword);
       setSubmitting(false);
+      if (ok) onAuthenticated?.();
       return;
     }
     loginDemo(loginEmail, loginName);
+    onAuthenticated?.();
   };
 
   const handleRegister = (e: React.FormEvent) => {
@@ -47,22 +54,35 @@ export function AuthPage() {
       businessName: bizName.trim(),
       segment,
     });
+    onAuthenticated?.();
   };
 
   return (
     <div className="min-h-screen bg-[var(--surface)] flex flex-col lg:flex-row">
       {/* Left Value Proposition Column */}
       <div className="flex-1 flex flex-col justify-between p-8 lg:p-14 border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] bg-[var(--surface-card)]">
-        <div className="flex items-center gap-3">
-          <KeloolaMark size="lg" />
-          <div>
-            <p className="font-display text-[20px] font-extrabold tracking-[-0.02em]">
-              Keloola
-            </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Your AI Business Operations Assistant
-            </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <KeloolaMark size="lg" />
+            <div>
+              <p className="font-display text-[20px] font-extrabold tracking-[-0.02em]">
+                Keloola
+              </p>
+              <p className="text-[12px] text-[var(--on-surface-variant)]">
+                Your AI Business Operations Assistant
+              </p>
+            </div>
           </div>
+          {onBackToLanding && (
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-semibold text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] motion-state cursor-pointer"
+            >
+              <ArrowLeft className="size-3.5" />
+              Beranda
+            </button>
+          )}
         </div>
 
         <div className="my-10 max-w-xl flex flex-col gap-5">
@@ -140,7 +160,10 @@ export function AuthPage() {
                 type="button"
                 size="lg"
                 className="w-full"
-                onClick={() => loginDemo("raka@kopinusantara.id", "Raka Pratama")}
+                onClick={() => {
+                  loginDemo("raka@kopinusantara.id", "Raka Pratama");
+                  onAuthenticated?.();
+                }}
               >
                 Masuk Demo Langsung (1-Klik)
               </Button>
