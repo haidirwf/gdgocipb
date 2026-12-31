@@ -24,6 +24,7 @@ import {
   calculateFinancialSummary,
 } from "@/lib/engine";
 import { HitlApprovalCard } from "@/components/agent/HitlApprovalCard";
+import { MarkdownText } from "@/components/agent/MarkdownText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -586,9 +587,7 @@ export function AIWorkspacePage() {
                       <Bot className="size-4 text-[var(--primary)]" />
                       Ringkasan Keloola AI Agent
                     </div>
-                    <p className="text-[13.5px] leading-[1.65] text-[var(--on-surface)] whitespace-pre-line">
-                      {activeTask.assistantReply}
-                    </p>
+                    <MarkdownText content={activeTask.assistantReply} />
                   </div>
                 )}
               </>
