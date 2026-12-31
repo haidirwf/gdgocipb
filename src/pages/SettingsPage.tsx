@@ -82,11 +82,11 @@ export function SettingsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[var(--on-surface-variant)]">
-          Kelola profil bisnis, konfigurasi model Gemini, guardrails AI, dan hak akses tim (RBAC).
+          Kelola profil bisnis, batas otomatisasi asisten, dan hak akses tim.
         </p>
         <Button variant="outline" onClick={resetDemoData}>
           <RotateCcw />
-          {isLiveSupabase ? "Sinkronkan Data Live" : "Reset Data Demo"}
+          {isLiveSupabase ? "Sinkronkan Data" : "Reset Data Demo"}
         </Button>
       </div>
 
@@ -108,10 +108,10 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Cpu className="size-4 text-[var(--primary)]" />
-              Profil Bisnis & Guardrails AI Agent
+              Profil Bisnis &amp; Aturan Asisten
             </CardTitle>
             <CardDescription>
-              Model Gemini dan batas persetujuan dapat dikonfigurasi tanpa mengubah kode.
+              Atur identitas usaha, mode respons asisten, dan masa berlaku persetujuan pesanan.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -136,16 +136,16 @@ export function SettingsPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label>Model Google Gemini</Label>
+                  <Label>Mode Kecepatan Asisten</Label>
                   <SelectNative
                     value={geminiModel}
                     onChange={(e) => setGeminiModel(e.target.value)}
                     disabled={isStaff}
                   >
-                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-                    <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                    <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                    <option value="gemini-3.5-flash-lite">Cepat &amp; Ringan (Default)</option>
+                    <option value="gemini-2.5-flash-lite">Ringan Hemat</option>
+                    <option value="gemini-2.5-flash">Seimbang</option>
+                    <option value="gemini-2.5-pro">Analisis Mendalam</option>
                   </SelectNative>
                 </div>
               </div>
@@ -188,40 +188,40 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Backend & Integration Status + Create New Business */}
+        {/* Service Status Card */}
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Database className="size-4 text-[var(--primary)]" />
-                Status Infrastruktur & Integrasi
+                Status Layanan &amp; Koneksi
               </CardTitle>
               <CardDescription>
-                Arsitektur siap deploy ke Vercel + Supabase (PostgreSQL RLS & Edge Functions).
+                Ringkasan status sinkronisasi data, asisten otomatis, dan verifikasi persetujuan.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2.5 text-[13px]">
               {[
                 {
-                  name: "Supabase PostgreSQL + 21 Entitas RLS",
-                  status: isLiveSupabase ? "Terhubung Live" : "Skema Siap (Mode Lokal)",
+                  name: "Penyimpanan Data Bisnis & Isolasi Akun",
+                  status: isLiveSupabase ? "Terhubung" : "Mode Demo Lokal",
                   ok: isLiveSupabase,
                 },
                 {
-                  name: "Edge Function: opsmate-agent (Gemini Function Calling)",
-                  status: isLiveSupabase ? "Aktif" : "Tersedia di supabase/functions/",
+                  name: "Asisten Operasional Otomatis",
+                  status: isLiveSupabase ? "Aktif" : "Mode Demo Lokal",
                   ok: isLiveSupabase,
                 },
                 {
-                  name: "Edge Function: execute-approval (Payload Hash + Idempotency)",
-                  status: isLiveSupabase ? "Aktif" : "Tersedia di supabase/functions/",
-                  ok: isLiveSupabase,
+                  name: "Verifikasi Persetujuan Pemilik",
+                  status: isLiveSupabase ? "Aktif" : "Aktif (Lokal)",
+                  ok: true,
                 },
                 {
-                  name: "Kanal Supplier (Resend Email / Webhook)",
+                  name: "Pengiriman Pesanan ke Supplier",
                   status: isLiveSupabase
-                    ? "Siap Konfigurasi Secret"
-                    : "Simulasi Sandbox Lokal",
+                    ? "Siap Terkirim"
+                    : "Simulasi Demo",
                   ok: isLiveSupabase,
                 },
               ].map((item) => (
@@ -240,12 +240,12 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {/* Team & RBAC Members */}
+      {/* Team Members */}
       <Card>
         <CardHeader>
-          <CardTitle>Anggota Tim & Hak Akses (RBAC)</CardTitle>
+          <CardTitle>Anggota Tim &amp; Hak Akses</CardTitle>
           <CardDescription>
-            Business Owner & Admin memiliki otoritas persetujuan tindakan kritis; Staff fokus pada pencatatan operasional harian.
+            Pemilik &amp; Admin berwenang menyetujui pesanan dan pembayaran; Staf fokus pada operasional harian.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

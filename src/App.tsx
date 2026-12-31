@@ -109,7 +109,9 @@ function KeloolaRouter() {
     }
   };
 
-  return <AppShell>{renderSection()}</AppShell>;
+  return (
+    <AppShell onGoHome={() => navigate("landing")}>{renderSection()}</AppShell>
+  );
 }
 
 export function App() {

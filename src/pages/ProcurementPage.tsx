@@ -51,12 +51,19 @@ const PO_STATUS_LABEL: Record<PurchaseOrder["status"], string> = {
   delivery_failed: "Gagal Kirim",
 };
 
-export function ProcurementPage({ embedded = false }: { embedded?: boolean }) {
+export function ProcurementPage({
+  embedded = false,
+  activeTab,
+}: {
+  embedded?: boolean;
+  activeTab?: "orders" | "quotations" | "receipts";
+}) {
   const {
     dataset,
     createManualPO,
     receiveGoods,
     setActiveSection,
+    openApproval,
   } = useOpsMate();
 
   const [newPoOpen, setNewPoOpen] = useState(false);
@@ -164,18 +171,23 @@ export function ProcurementPage({ embedded = false }: { embedded?: boolean }) {
         </div>
       </div>
 
-      <Tabs defaultValue="orders">
-        <TabsList>
-          <TabsTrigger value="orders">
-            Purchase Orders ({dataset.purchaseOrders.length})
-          </TabsTrigger>
-          <TabsTrigger value="quotations">
-            Perbandingan Penawaran ({dataset.quotations.length})
-          </TabsTrigger>
-          <TabsTrigger value="receipts">
-            Penerimaan Barang ({dataset.goodsReceipts.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs
+        value={embedded && activeTab ? activeTab : undefined}
+        defaultValue={embedded && activeTab ? undefined : "orders"}
+      >
+        {!embedded && (
+          <TabsList>
+            <TabsTrigger value="orders">
+              Purchase Orders ({dataset.purchaseOrders.length})
+            </TabsTrigger>
+            <TabsTrigger value="quotations">
+              Perbandingan Penawaran ({dataset.quotations.length})
+            </TabsTrigger>
+            <TabsTrigger value="receipts">
+              Penerimaan Barang ({dataset.goodsReceipts.length})
+            </TabsTrigger>
+          </TabsList>
+        )}
 
         <TabsContent value="orders">
           <Card>
@@ -272,9 +284,9 @@ export function ProcurementPage({ embedded = false }: { embedded?: boolean }) {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => setActiveSection("ai-workspace")}
+                              onClick={() => openApproval(po.id)}
                             >
-                              Tinjau Approval
+                              Tinjau Persetujuan
                             </Button>
                           )}
                           {canReceive && (

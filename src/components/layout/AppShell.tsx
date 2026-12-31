@@ -35,15 +35,24 @@ const NAV_ITEMS: NavItem[] = [
   { id: "settings", label: "Pengaturan", icon: Settings, group: "Tata Kelola" },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  onGoHome,
+}: {
+  children: React.ReactNode;
+  onGoHome?: () => void;
+}) {
   const {
     state,
     dataset,
     activeSection,
     setActiveSection,
+    navigateTo,
+    openApproval,
     switchRole,
     logout,
     isLiveSupabase,
+    markNotificationRead,
     markAllNotificationsRead,
   } = useOpsMate();
 
@@ -69,17 +78,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col">
       {/* Brand */}
       <div className="flex items-center justify-between gap-2 px-4 h-14 shrink-0 border-b border-[var(--outline-variant)]">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          onClick={() => onGoHome?.()}
+          title="Kembali ke beranda"
+          className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+        >
           <KeloolaMark size="sm" className="size-7 shrink-0" />
           <div className="min-w-0">
-            <p className="font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--on-surface)]">
+            <p className="font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--on-surface)] group-hover:text-[var(--primary)] motion-state">
               Keloola
             </p>
             <p className="truncate text-[11px] text-[var(--on-surface-variant)]">
               {dataset.business.name}
             </p>
           </div>
-        </div>
+        </button>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
@@ -183,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <button
             type="button"
-            onClick={logout}
+            onClick={() => logout()}
             title="Keluar sesi"
             aria-label="Keluar sesi"
             className="rounded-[6px] p-1.5 text-[var(--on-surface-variant)] hover:bg-[var(--surface-container)] hover:text-[var(--on-surface)] motion-state cursor-pointer"
@@ -252,15 +266,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 shrink-0">
             {isLiveSupabase ? (
               <span className="hidden sm:inline-flex items-center gap-1.5 rounded-[7px] border border-[#0D9488]/25 bg-[#F0FDFA] px-2.5 py-1 text-[11.5px] font-semibold text-[#003732]">
-                Supabase Live
+                Akun Terhubung
               </span>
             ) : (
               <button
                 type="button"
-                onClick={logout}
+                onClick={() => logout(true)}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-[7px] border border-[#F59E0B]/40 bg-[#FFFBEB] px-2.5 py-1 text-[11.5px] font-semibold text-[#855300] hover:bg-[#FEF3C7] motion-state cursor-pointer"
               >
-                Mode Lokal · Login Live
+                Mode Demo · Masuk Akun
               </button>
             )}
 
@@ -300,10 +314,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </p>
                     ) : (
                       dataset.notifications.slice(0, 6).map((n) => (
-                        <div
+                        <button
                           key={n.id}
+                          type="button"
+                          onClick={() => {
+                            markNotificationRead(n.id);
+                            setNotifOpen(false);
+                            if (n.type === "low_stock") {
+                              navigateTo("operations", "inventory");
+                            } else if (n.type === "approval_required") {
+                              openApproval(n.id);
+                            } else if (n.type === "po_update") {
+                              navigateTo("supply-chain", "orders");
+                            } else {
+                              navigateTo("ai-workspace");
+                            }
+                          }}
                           className={cn(
-                            "px-4 py-3 text-[12.5px]",
+                            "w-full text-left px-4 py-3 text-[12.5px] hover:bg-[var(--surface-container)]/70 motion-state cursor-pointer",
                             !n.isRead && "bg-[var(--primary-container)]/25"
                           )}
                         >
@@ -316,7 +344,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <p className="mt-1 font-mono-data text-[11px] text-[var(--outline)]">
                             {formatDateTime(n.createdAt)}
                           </p>
-                        </div>
+                        </button>
                       ))
                     )}
                   </div>

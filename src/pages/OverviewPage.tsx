@@ -46,7 +46,7 @@ import {
 import { formatIDR, formatPercent } from "@/lib/utils";
 
 export function OverviewPage() {
-  const { dataset, navigateTo, runAgentInstruction } = useOpsMate();
+  const { dataset, navigateTo, openApproval, runAgentInstruction } = useOpsMate();
 
   const financial = useMemo(() => calculateFinancialSummary(dataset), [dataset]);
   const salesSeries = useMemo(
@@ -116,7 +116,7 @@ export function OverviewPage() {
       accent: pendingApprovals.length > 0 ? "text-[#855300]" : undefined,
       onClick: () =>
         pendingApprovals.length > 0
-          ? navigateTo("ai-workspace")
+          ? openApproval(pendingApprovals[0].id)
           : navigateTo("supply-chain", "orders"),
     },
   ];

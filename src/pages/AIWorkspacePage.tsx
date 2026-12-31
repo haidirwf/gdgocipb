@@ -33,8 +33,8 @@ const GOAL_BLUEPRINTS = [
   {
     id: "restock-10d",
     title: "Otomasi Restock 10 Hari",
-    desc: "Proyeksi stok deterministik, perbandingan supplier, dan draft PO siap setujui.",
-    meta: "6 tools · Gerbang HITL",
+    desc: "Hitung kebutuhan stok 10 hari, bandingkan harga supplier, dan siapkan draft PO.",
+    meta: "Otomatis · Perlu persetujuan",
     icon: PackageCheck,
     prompt:
       "Pastikan seluruh stok bisnis cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.",
@@ -42,8 +42,8 @@ const GOAL_BLUEPRINTS = [
   {
     id: "stock-audit",
     title: "Audit Kesehatan Stok",
-    desc: "Deteksi SKU rawan habis, overstock >45 hari, dan bahan mendekati kedaluwarsa.",
-    meta: "3 tools · Otomatis",
+    desc: "Deteksi produk rawan habis, kelebihan stok >45 hari, dan bahan mendekati kedaluwarsa.",
+    meta: "Analisis otomatis",
     icon: AlertTriangle,
     prompt:
       "Audit seluruh kesehatan stok, deteksi produk overstock, slow-moving, dan yang mendekati tanggal kedaluwarsa.",
@@ -51,17 +51,17 @@ const GOAL_BLUEPRINTS = [
   {
     id: "finance-report",
     title: "Laporan Laba Rugi & Kas",
-    desc: "Hitung Revenue, COGS, Gross/Net Profit, dan kewajiban supplier dari ledger.",
-    meta: "3 tools · Otomatis",
+    desc: "Ringkas omzet, HPP, laba kotor, laba bersih, dan tagihan supplier dari catatan bisnis.",
+    meta: "Analisis otomatis",
     icon: FileBarChart2,
     prompt:
       "Analisis laporan keuangan lengkap: revenue, COGS, laba kotor, laba bersih, arus kas, dan kewajiban supplier saat ini.",
   },
   {
     id: "track-orders",
-    title: "Lacak PO & Uji Auto-Retry",
-    desc: "Pantau pengiriman aktif sekaligus uji pemulihan retry otomatis saat kanal sibuk.",
-    meta: "3 tools · Auto-Retry",
+    title: "Lacak Pengiriman & PO Aktif",
+    desc: "Pantau status semua Purchase Order aktif dan estimasi kedatangan barang dari supplier.",
+    meta: "Pantau otomatis",
     icon: Truck,
     prompt:
       "Lacak status semua purchase order dan pengiriman aktif saat ini serta verifikasi pemulihan retry kanal supplier.",
@@ -74,6 +74,8 @@ export function AIWorkspacePage() {
     dataset,
     selectedTaskId,
     setSelectedTaskId,
+    selectedApprovalId,
+    setSelectedApprovalId,
     isAgentRunning,
     executingApprovalId,
     runAgentInstruction,
@@ -83,8 +85,6 @@ export function AIWorkspacePage() {
   } = useOpsMate();
 
   const [instruction, setInstruction] = useState("");
-  const [selectedStandaloneApprovalId, setSelectedStandaloneApprovalId] =
-    useState<string | null>(null);
   const [stepsOpenByTask, setStepsOpenByTask] = useState<
     Record<string, boolean>
   >({});
@@ -130,12 +130,12 @@ export function AIWorkspacePage() {
   }, [dataset.agentTasks, selectedTaskId]);
 
   const activeStandaloneApproval = useMemo(() => {
-    if (!selectedStandaloneApprovalId) return null;
+    if (!selectedApprovalId) return null;
     return (
-      dataset.approvals.find((a) => a.id === selectedStandaloneApprovalId) ??
+      dataset.approvals.find((a) => a.id === selectedApprovalId) ??
       null
     );
-  }, [dataset.approvals, selectedStandaloneApprovalId]);
+  }, [dataset.approvals, selectedApprovalId]);
 
   const taskApprovals = useMemo(() => {
     if (!activeTask) return [];
@@ -144,7 +144,7 @@ export function AIWorkspacePage() {
 
   const handleLaunchGoal = async (promptText: string) => {
     if (!promptText.trim() || isAgentRunning) return;
-    setSelectedStandaloneApprovalId(null);
+    setSelectedApprovalId(null);
     setInstruction("");
     await runAgentInstruction(promptText);
   };
@@ -178,7 +178,7 @@ export function AIWorkspacePage() {
             className="w-full justify-start"
             onClick={() => {
               setSelectedTaskId(null);
-              setSelectedStandaloneApprovalId(null);
+              setSelectedApprovalId(null);
             }}
           >
             <Plus />
@@ -222,11 +222,11 @@ export function AIWorkspacePage() {
                   type="button"
                   onClick={() => {
                     setSelectedTaskId(null);
-                    setSelectedStandaloneApprovalId(apr.id);
+                    setSelectedApprovalId(apr.id);
                   }}
                   className={cn(
                     "w-full text-left rounded-[8px] px-2.5 py-2 motion-state cursor-pointer",
-                    selectedStandaloneApprovalId === apr.id
+                    selectedApprovalId === apr.id
                       ? "bg-[var(--primary-container)]/60"
                       : "hover:bg-[var(--surface-container)]"
                   )}
@@ -235,7 +235,7 @@ export function AIWorkspacePage() {
                     {apr.title}
                   </p>
                   <p className="text-[11px] text-[var(--on-surface-variant)] truncate">
-                    Menunggu otorisasi Owner
+                    Menunggu persetujuan pemilik
                   </p>
                 </button>
               ))}
@@ -274,14 +274,14 @@ export function AIWorkspacePage() {
             ) : (
               dataset.agentTasks.map((task) => {
                 const isSelected =
-                  selectedTaskId === task.id && !selectedStandaloneApprovalId;
+                  selectedTaskId === task.id && !selectedApprovalId;
 
                 return (
                   <button
                     key={task.id}
                     type="button"
                     onClick={() => {
-                      setSelectedStandaloneApprovalId(null);
+                      setSelectedApprovalId(null);
                       setSelectedTaskId(task.id);
                     }}
                     className={cn(
@@ -356,7 +356,7 @@ export function AIWorkspacePage() {
                     Apa yang ingin Keloola kerjakan hari ini?
                   </h2>
                   <p className="text-[13.5px] text-[var(--on-surface-variant)] mt-1">
-                    Pilih misi di bawah atau tulis instruksi. Agen mengeksekusi tools data nyata dan selalu meminta persetujuan Anda untuk tindakan kritis.
+                    Pilih tugas di bawah atau tulis instruksi. Asisten bekerja dengan data bisnis Anda dan selalu meminta izin sebelum mengirim pesanan.
                   </p>
                 </div>
 
@@ -399,14 +399,20 @@ export function AIWorkspacePage() {
             ) : (
               /* ACTIVE MISSION CANVAS — Clean, Layered, Zero Clutter */
               <>
-                {/* Quiet Goal Heading + Inline Metadata */}
+                {/* Quiet Goal Heading + Clean Timestamp */}
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[var(--outline)]">
-                    <span className="font-code">{activeTask.id}</span>
-                    <span>·</span>
-                    <span className="font-code">{activeTask.modelUsed}</span>
-                    <span>·</span>
                     <span>{formatDateTime(activeTask.startedAt)}</span>
+                    <span>·</span>
+                    <span>
+                      {activeTask.status === "awaiting_approval"
+                        ? "Menunggu persetujuan pemilik"
+                        : activeTask.status === "completed"
+                          ? "Selesai"
+                          : activeTask.status === "running"
+                            ? "Sedang diproses"
+                            : "Dibatalkan"}
+                    </span>
                   </div>
                   <h2 className="font-display text-[19px] font-bold text-[var(--on-surface)] leading-snug">
                     {activeTask.instruction}
@@ -440,9 +446,9 @@ export function AIWorkspacePage() {
                       )}
                       <span className="font-semibold text-[var(--on-surface)] truncate">
                         {activeTask.status === "running"
-                          ? "Agen sedang menjalankan tools backend..."
+                          ? "Asisten sedang memeriksa data bisnis..."
                           : activeTask.status === "awaiting_approval"
-                            ? `${activeTask.planSteps.length} langkah dijalankan · Berhenti di Gerbang HITL`
+                            ? `${activeTask.planSteps.length} langkah selesai · Menunggu persetujuan pemilik`
                             : `${activeTask.planSteps.length} langkah selesai`}
                       </span>
                       {totalStepMs > 0 && (
@@ -452,7 +458,7 @@ export function AIWorkspacePage() {
                       )}
                     </div>
                     <span className="text-[12px] font-medium text-[var(--primary)] inline-flex items-center gap-1 shrink-0">
-                      {isStepsExpanded ? "Tutup" : "Lihat tools & JSON"}
+                      {isStepsExpanded ? "Tutup" : "Lihat rincian langkah"}
                       {isStepsExpanded ? (
                         <ChevronDown className="size-3.5" />
                       ) : (

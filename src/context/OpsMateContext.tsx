@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { toast } from "sonner";
@@ -59,6 +60,9 @@ interface OpsMateContextValue {
   navigateTo: (section: NavSection, subTab?: string) => void;
   selectedTaskId: string | null;
   setSelectedTaskId: (id: string | null) => void;
+  selectedApprovalId: string | null;
+  setSelectedApprovalId: (id: string | null) => void;
+  openApproval: (approvalOrEntityId: string) => void;
   isLiveSupabase: boolean;
   isAgentRunning: boolean;
   executingApprovalId: string | null;
@@ -73,7 +77,7 @@ interface OpsMateContextValue {
     businessName: string;
     segment: BusinessSegment;
   }) => void;
-  logout: () => void;
+  logout: (silent?: boolean) => void;
   switchBusiness: (businessId: string) => void;
   createBusiness: (input: {
     name: string;
@@ -147,6 +151,7 @@ interface OpsMateContextValue {
     decision: "approve" | "reject",
     notes?: string
   ) => Promise<void>;
+  markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
 }
 
@@ -180,9 +185,13 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     const activeBiz = initial.businesses[initial.activeBusinessId];
     return activeBiz?.agentTasks[0]?.id ?? null;
   });
+  const [selectedApprovalId, setSelectedApprovalId] = useState<string | null>(null);
   const [isAgentRunning, setIsAgentRunning] = useState(false);
   const [executingApprovalId, setExecutingApprovalId] = useState<string | null>(null);
   const [isLiveSession, setIsLiveSession] = useState(false);
+  const pendingApprovalSyncRef = useRef<
+    Record<string, Promise<unknown> | undefined>
+  >({});
 
   const hydrateFromSupabase = useCallback(async (userId: string, email?: string, fullName?: string): Promise<{ ok: boolean; error?: string }> => {
     const { payload: live, error } = await fetchLiveBusinessDataset(userId);
@@ -269,6 +278,42 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     setActiveSectionState(section);
     setActiveSubTab(subTab ?? null);
   }, []);
+
+  const openApproval = useCallback(
+    (approvalOrEntityId: string) => {
+      const activeBiz =
+        state.businesses[state.activeBusinessId] ??
+        Object.values(state.businesses)[0];
+      const match = activeBiz?.approvals.find(
+        (a) =>
+          a.id === approvalOrEntityId ||
+          a.targetEntityId === approvalOrEntityId
+      );
+
+      if (match?.taskId) {
+        setSelectedApprovalId(null);
+        setSelectedTaskId(match.taskId);
+      } else if (match) {
+        setSelectedTaskId(null);
+        setSelectedApprovalId(match.id);
+      } else {
+        const firstPending = activeBiz?.approvals.find(
+          (a) => a.status === "pending"
+        );
+        if (firstPending?.taskId) {
+          setSelectedApprovalId(null);
+          setSelectedTaskId(firstPending.taskId);
+        } else if (firstPending) {
+          setSelectedTaskId(null);
+          setSelectedApprovalId(firstPending.id);
+        }
+      }
+
+      setActiveSectionState("ai-workspace");
+      setActiveSubTab(null);
+    },
+    [state.activeBusinessId, state.businesses]
+  );
 
   useEffect(() => {
     if (isLiveSession) return;
@@ -376,7 +421,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           email: input.email,
           agentAutoQuoteLimit: 15000000,
           approvalExpiryMinutes: 120,
-          geminiModel: "gemini-2.5-flash",
+          geminiModel: "gemini-3.5-flash-lite",
           createdAt: now,
         },
         members: [
@@ -441,13 +486,15 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback((silent = false) => {
     if (isLiveSession && supabase) {
       void supabase.auth.signOut();
     }
     setIsLiveSession(false);
     setState((prev) => ({ ...prev, currentUser: null }));
-    toast.info("Sesi telah diakhiri.");
+    if (!silent) {
+      toast.info("Sesi telah diakhiri.");
+    }
   }, [isLiveSession]);
 
   const switchBusiness = useCallback((businessId: string) => {
@@ -482,7 +529,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           email: input.email,
           agentAutoQuoteLimit: 15000000,
           approvalExpiryMinutes: 120,
-          geminiModel: "gemini-2.5-flash",
+          geminiModel: "gemini-3.5-flash-lite",
           createdAt: now,
         },
         members: [
@@ -1475,7 +1522,17 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           }
         })();
       }
-      toast.success(`Draft ${poNumber} dibuat dan masuk antrean persetujuan.`);
+      toast.success(`Draft ${poNumber} dibuat dan masuk antrean persetujuan.`, {
+        action: {
+          label: "Tinjau sekarang",
+          onClick: () => {
+            setSelectedTaskId(null);
+            setSelectedApprovalId(approval.id);
+            setActiveSectionState("ai-workspace");
+            setActiveSubTab(null);
+          },
+        },
+      });
     },
     [dataset, hydrateFromSupabase, isLiveSession, state.currentUser, updateActiveBusiness]
   );
@@ -1595,7 +1652,16 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       }
 
       toast.success(
-        `Penerimaan barang ${po.poNumber} diverifikasi dan inventory otomatis bertambah.`
+        `Penerimaan barang ${po.poNumber} diverifikasi dan stok otomatis bertambah.`,
+        {
+          action: {
+            label: "Catat Pembayaran",
+            onClick: () => {
+              setActiveSectionState("finance-analytics");
+              setActiveSubTab("finance");
+            },
+          },
+        }
       );
     },
     [dataset.business.id, dataset.purchaseOrders, hydrateFromSupabase, isLiveSession, state.currentUser, updateActiveBusiness]
@@ -2059,7 +2125,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           updatedSnapshot: Record<string, unknown>;
           newHash: string;
         };
-        void Promise.all([
+        const syncPromise = Promise.all([
           supabase
             .from("purchase_orders")
             .update({
@@ -2088,10 +2154,15 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
               payload_hash: sync.newHash,
             })
             .eq("id", approvalId),
-        ]);
+        ]).finally(() => {
+          if (pendingApprovalSyncRef.current[approvalId] === syncPromise) {
+            delete pendingApprovalSyncRef.current[approvalId];
+          }
+        });
+        pendingApprovalSyncRef.current[approvalId] = syncPromise;
       }
 
-      toast.info("Draft diperbarui & Payload Integrity Hash dihitung ulang.");
+      toast.info("Rincian draft diperbarui dan terkunci ulang.");
     },
     [isLiveSession, state.activeRole, state.currentUser, updateActiveBusiness]
   );
@@ -2126,6 +2197,11 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         }));
         toast.error("Persetujuan kedaluwarsa. Minta AI Agent menyusun ulang.");
         return;
+      }
+
+      // Ensure any recent qty/supplier modification finished persisting before server hash verification
+      if (pendingApprovalSyncRef.current[approvalId]) {
+        await pendingApprovalSyncRef.current[approvalId];
       }
 
       // LIVE SUPABASE SERVER-VERIFIED EXECUTION (RBAC + Hash + Expiration + Dispatch)
@@ -2467,6 +2543,24 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     [dataset.approvals, hydrateFromSupabase, isLiveSession, state.activeRole, state.currentUser, updateActiveBusiness]
   );
 
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      updateActiveBusiness((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((n) =>
+          n.id === id ? { ...n, isRead: true } : n
+        ),
+      }));
+      if (isLiveSession && supabase) {
+        void supabase
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("id", id);
+      }
+    },
+    [isLiveSession, updateActiveBusiness]
+  );
+
   const markAllNotificationsRead = useCallback(() => {
     updateActiveBusiness((prev) => ({
       ...prev,
@@ -2490,6 +2584,9 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     navigateTo,
     selectedTaskId,
     setSelectedTaskId,
+    selectedApprovalId,
+    setSelectedApprovalId,
+    openApproval,
     isLiveSupabase: isLiveSession,
     isAgentRunning,
     executingApprovalId,
@@ -2521,6 +2618,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     runAgentInstruction,
     updatePendingApprovalItem,
     decideApproval,
+    markNotificationRead,
     markAllNotificationsRead,
   };
 

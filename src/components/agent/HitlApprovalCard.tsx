@@ -286,17 +286,17 @@ export function HitlApprovalCard({
         </div>
       )}
 
-      {/* Clean Footer: Integrity Hash + Action Buttons */}
+      {/* Clean Footer: Integrity Indicator + Action Buttons */}
       <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[11.5px] text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          <Fingerprint className="size-3.5 text-[var(--primary)] shrink-0" />
-          <span>Hash:</span>
-          <span className="font-code font-medium text-[var(--on-surface)]">
-            {approval.payloadHash}
-          </span>
-          {approval.previousPayloadHash && (
-            <span className="font-code text-[11px] text-[var(--outline)] line-through">
-              {approval.previousPayloadHash}
+        <div
+          className="text-[11.5px] text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+          title={`Kode verifikasi: ${approval.payloadHash}`}
+        >
+          <Fingerprint className="size-3.5 text-[var(--secondary)] shrink-0" />
+          <span>Rincian pesanan terkunci</span>
+          {approval.humanModified && (
+            <span className="text-[11px] font-medium text-[var(--primary)]">
+              · Diperbarui pemilik
             </span>
           )}
         </div>

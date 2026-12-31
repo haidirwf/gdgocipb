@@ -274,6 +274,9 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
                     <Building2 />
                     Buat Workspace Bisnis
                   </Button>
+                  <p className="text-[11.5px] text-[var(--on-surface-variant)] text-center">
+                    Membuat workspace uji coba baru secara langsung di browser tanpa verifikasi email.
+                  </p>
                 </form>
               </TabsContent>
             </Tabs>
