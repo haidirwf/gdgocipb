@@ -18,41 +18,41 @@ interface LandingPageProps {
 const CAPABILITIES = [
   {
     icon: Package,
-    title: "Stok & Prediksi Kebutuhan",
-    desc: "Pantau batas aman setiap produk dan hitung kebutuhan restok langsung dari histori penjualan harian.",
+    title: "Pantau Stok & Prediksi Habis",
+    desc: "Baca posisi stok dan riwayat penjualan harian untuk menghitung kebutuhan restok sebelum produk kehabisan.",
   },
   {
     icon: Truck,
-    title: "Komparasi Supplier & Draft PO",
-    desc: "Bandingkan harga serta estimasi kirim antar supplier, lalu siapkan draft Purchase Order secara otomatis.",
+    title: "Bandingkan Supplier & Draft PO",
+    desc: "Temukan harga dan estimasi kirim terbaik antar supplier, lalu siapkan draft Purchase Order secara otomatis.",
   },
   {
     icon: BarChart3,
-    title: "Laba Rugi & Arus Kas",
-    desc: "Lihat omzet, HPP, dan laba bersih yang otomatis terbarui setiap transaksi dan penerimaan barang.",
+    title: "Laba Rugi & Arus Kas Real-Time",
+    desc: "Pantau omzet, HPP, laba bersih, dan mutasi stok yang langsung terbarui setiap transaksi dan penerimaan barang.",
   },
 ];
 
 const FLOW_STEPS = [
   {
     num: "01",
-    title: "Berikan instruksi bisnis",
-    desc: "Tulis kebutuhan operasional dalam bahasa sehari-hari, misalnya amankan stok untuk 10 hari ke depan.",
+    title: "Tulis instruksi singkat",
+    desc: "Ketik kebutuhan operasional dalam bahasa sehari-hari seperti berbicara ke asisten bisnis Anda.",
   },
   {
     num: "02",
-    title: "Cek stok & bandingkan supplier",
-    desc: "Keloola memeriksa stok gudang, menghitung kekurangan, dan memilih supplier paling efisien.",
+    title: "Asisten cek data & susun draf",
+    desc: "Keloola memeriksa stok, menghitung kebutuhan, membandingkan supplier, dan menyiapkan draft PO.",
   },
   {
     num: "03",
-    title: "Tinjau & setujui pesanan",
-    desc: "Tidak ada PO yang dikirim tanpa izin Anda. Sesuaikan jumlah atau ganti supplier sebelum disetujui.",
+    title: "Berhenti di Persetujuan Pemilik",
+    desc: "Tidak ada pesanan atau pembayaran yang dikirim tanpa izin Anda. Ubah jumlah atau supplier sebelum setujui.",
   },
   {
     num: "04",
-    title: "Stok & laporan otomatis sinkron",
-    desc: "Begitu barang diterima di gudang, posisi stok dan catatan pengeluaran langsung terbarui.",
+    title: "Pesanan terkirim & stok sinkron",
+    desc: "Begitu disetujui dan barang diterima, stok gudang dan laporan keuangan otomatis diperbarui.",
   },
 ];
 
@@ -102,31 +102,51 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
             <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
               <div className="min-w-0 lg:col-span-7">
-                <p className="font-code text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--primary)]">
-                  Operasional UMKM Terpadu
+                <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
+                  Asisten Operasional AI untuk UMKM Indonesia
                 </p>
 
-                <h1 className="font-display mt-4 text-[34px] font-extrabold leading-[1.13] tracking-[-0.03em] text-[var(--on-surface)] sm:text-[46px]">
-                  Jangan hanya mengelola bisnis. Biarkan AI membantu menjalankannya.
+                <h1 className="font-display mt-4 text-[34px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[var(--on-surface)] sm:text-[48px]">
+                  Urus stok, supplier, dan pengadaan{" "}
+                  <span className="text-[var(--primary)]">dalam satu kendali.</span>
                 </h1>
 
-                <p className="mt-5 max-w-xl text-[16px] leading-[1.65] text-[var(--on-surface-variant)]">
-                  Keloola menghubungkan stok, penjualan, pengadaan supplier, dan keuangan dalam
-                  satu asisten operasional—dengan persetujuan akhir selalu di tangan pemilik.
+                <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-[var(--on-surface-variant)] sm:text-[17px]">
+                  Biarkan asisten AI membaca posisi stok, membandingkan harga supplier, dan
+                  menyiapkan Purchase Order—tetap dengan{" "}
+                  <strong className="font-semibold text-[var(--on-surface)]">
+                    persetujuan akhir di tangan Anda
+                  </strong>
+                  .
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Button onClick={onEnterDemo} className="h-11 px-6 text-[14px]">
-                    Coba Live Demo
+                  <Button onClick={onEnterDemo} className="min-h-[46px] px-6 text-[14.5px]">
+                    Buka Dashboard Demo
                     <ArrowRight className="size-4" />
                   </Button>
                   <Button
                     variant="outline"
                     onClick={onOpenAuth}
-                    className="h-11 px-5 text-[14px]"
+                    className="min-h-[46px] px-6 text-[14.5px]"
                   >
-                    Masuk Akun
+                    Masuk / Daftar Akun
                   </Button>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[var(--on-surface-variant)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
+                    Demo 1-klik tanpa daftar
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
+                    Stok, PO, &amp; Laba Rugi terhubung
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
+                    100% kendali di tangan pemilik
+                  </span>
                 </div>
               </div>
 
@@ -194,9 +214,15 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           className="border-b border-[var(--outline-variant)] bg-[var(--surface)]"
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <h2 className="font-display max-w-lg text-[26px] font-extrabold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[32px]">
-              Satu tempat untuk menggerakkan operasional harian.
-            </h2>
+            <div className="max-w-[540px]">
+              <h2 className="font-display text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
+                Dirancang khusus untuk operasional UMKM berbasis stok.
+              </h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-[var(--on-surface-variant)]">
+                Bukan sekadar obrolan teks—setiap instruksi terhubung langsung ke stok gudang,
+                daftar supplier, dan laporan keuangan Anda.
+              </p>
+            </div>
 
             <div className="mt-10 grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[var(--outline-variant)]">
               {CAPABILITIES.map((item, idx) => {
@@ -212,11 +238,13 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                           : "md:pl-8"
                     }
                   >
-                    <Icon className="size-5 text-[var(--primary)]" />
-                    <h3 className="font-display mt-4 text-[16.5px] font-bold text-[var(--on-surface)]">
+                    <div className="inline-flex size-10 items-center justify-center rounded-[10px] bg-[var(--primary-container)] text-[var(--primary)]">
+                      <Icon className="size-5" />
+                    </div>
+                    <h3 className="font-display mt-4 text-[16px] font-bold text-[var(--on-surface)]">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-[14px] leading-relaxed text-[var(--on-surface-variant)]">
+                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--on-surface-variant)]">
                       {item.desc}
                     </p>
                   </div>
@@ -234,11 +262,11 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <div className="grid gap-10 lg:grid-cols-12">
               <div className="lg:col-span-4">
-                <p className="font-code text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--primary)]">
+                <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
                   Cara Kerja
                 </p>
-                <h2 className="font-display mt-2.5 text-[26px] font-extrabold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
-                  Otomatis di belakang, tetap transparan di depan Anda.
+                <h2 className="font-display mt-2.5 text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
+                  Dari stok menipis sampai barang diterima, dalam 4 langkah jelas.
                 </h2>
               </div>
 
@@ -249,12 +277,12 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                     className="border-t border-[var(--outline-variant)] pt-4"
                   >
                     <span className="font-code text-[12px] font-semibold text-[var(--primary)]">
-                      {step.num}
+                      LANGKAH {step.num}
                     </span>
-                    <h3 className="font-display mt-2 text-[16px] font-bold text-[var(--on-surface)]">
+                    <h3 className="font-display mt-2 text-[15.5px] font-bold text-[var(--on-surface)]">
                       {step.title}
                     </h3>
-                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--on-surface-variant)]">
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--on-surface-variant)]">
                       {step.desc}
                     </p>
                   </div>
@@ -269,41 +297,30 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <div className="max-w-xl">
-                <div className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--primary)]">
+                <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--primary)]">
                   <ShieldCheck className="size-4" />
-                  Kontrol Penuh Pemilik
+                  Kendali Penuh Pemilik
                 </div>
-                <h2 className="font-display mt-2.5 text-[26px] font-extrabold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[32px]">
-                  Siap mencoba asisten operasional untuk bisnis Anda?
+                <h2 className="font-display mt-2 text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
+                  Asisten yang bekerja cepat, keputusan akhir tetap milik Anda.
                 </h2>
-                <p className="mt-3 text-[15px] leading-relaxed text-[var(--on-surface-variant)]">
-                  Setiap pengiriman pesanan dan pembayaran selalu menunggu persetujuan Anda.
-                  Masuk langsung ke workspace contoh tanpa perlu mendaftar.
+                <p className="mt-2.5 text-[14.5px] leading-relaxed text-[var(--on-surface-variant)]">
+                  Coba langsung dengan data bisnis contoh Kopi &amp; Roastery Nusantara tanpa
+                  perlu registrasi atau formulir panjang.
                 </p>
-
-                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-[var(--on-surface-variant)]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="size-4 text-[var(--secondary)]" />
-                    Akses demo 1-klik
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="size-4 text-[var(--secondary)]" />
-                    Bisa ubah jumlah sebelum setujui PO
-                  </span>
-                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <Button onClick={onEnterDemo} className="h-11 px-6 text-[14px]">
-                  Buka Live Demo
+                <Button onClick={onEnterDemo} className="min-h-[46px] px-6 text-[14.5px]">
+                  Mulai Demo Sekarang
                   <ArrowRight className="size-4" />
                 </Button>
                 <Button
                   variant="outline"
                   onClick={onOpenAuth}
-                  className="h-11 px-5 text-[14px]"
+                  className="min-h-[46px] px-5 text-[14.5px]"
                 >
-                  Masuk Akun
+                  Masuk / Daftar Akun
                 </Button>
               </div>
             </div>
