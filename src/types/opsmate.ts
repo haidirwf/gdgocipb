@@ -7,15 +7,12 @@ export type BusinessSegment =
   | "manufacturer";
 
 export type NavSection =
-  | "overview"
-  | "inventory"
-  | "sales"
-  | "procurement"
-  | "suppliers"
-  | "finance"
-  | "analytics"
   | "ai-workspace"
-  | "activity-logs"
+  | "overview"
+  | "operations"
+  | "supply-chain"
+  | "finance-analytics"
+  | "audit-logs"
   | "settings";
 
 export interface Profile {
@@ -288,14 +285,29 @@ export interface AgentPlanStep {
   id: string;
   title: string;
   toolName?: AgentToolName;
+  toolLogId?: string;
   status: "pending" | "running" | "completed" | "awaiting_approval" | "failed";
   detail?: string;
+  reasoning?: string;
+  durationMs?: number;
+  retryNote?: string;
+}
+
+export interface ProductComparisonEvidence {
+  productId: string;
+  productName: string;
+  sku: string;
+  unit: string;
+  requiredQty: number;
+  selectedSupplierId: string;
+  options: SupplierComparisonOption[];
 }
 
 export interface AgentTask {
   id: string;
   businessId: string;
   instruction: string;
+  category?: "procurement" | "finance" | "orders" | "stock_audit";
   status:
     | "queued"
     | "running"
@@ -305,6 +317,8 @@ export interface AgentTask {
     | "cancelled";
   planSteps: AgentPlanStep[];
   summary: string;
+  assistantReply?: string;
+  comparisonEvidence?: ProductComparisonEvidence[];
   errorMessage?: string;
   modelUsed: string;
   startedAt: string;
@@ -318,7 +332,8 @@ export interface AgentToolLog {
   toolName: AgentToolName;
   inputPayload: Record<string, unknown>;
   outputPayload: Record<string, unknown>;
-  status: "success" | "error" | "blocked_for_approval";
+  status: "success" | "error" | "blocked_for_approval" | "retried_success";
+  attempts?: number;
   durationMs: number;
   errorMessage?: string;
   createdAt: string;
@@ -343,6 +358,9 @@ export interface ApprovalRecord {
   amount: number;
   payloadSnapshot: Record<string, unknown>;
   payloadHash: string;
+  previousPayloadHash?: string;
+  humanModified?: boolean;
+  modificationNote?: string;
   status: "pending" | "approved" | "rejected" | "expired" | "executed" | "failed";
   expiresAt: string;
   decidedBy?: string;

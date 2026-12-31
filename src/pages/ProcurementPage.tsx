@@ -51,7 +51,7 @@ const PO_STATUS_LABEL: Record<PurchaseOrder["status"], string> = {
   delivery_failed: "Gagal Kirim",
 };
 
-export function ProcurementPage() {
+export function ProcurementPage({ embedded = false }: { embedded?: boolean }) {
   const {
     dataset,
     createManualPO,
@@ -141,11 +141,13 @@ export function ProcurementPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold">
-            Pengadaan & Penerimaan Barang (Procurement)
-          </h2>
+          {!embedded && (
+            <h2 className="font-display text-[20px] font-bold">
+              Pengadaan & Penerimaan Barang (Procurement)
+            </h2>
+          )}
           <p className="text-[13px] text-[var(--on-surface-variant)]">
-            Kelola Purchase Order, bandingkan penawaran supplier, dan konfirmasi penerimaan barang (termasuk parsial).
+            Kelola Purchase Order, bandingkan penawaran supplier, dan konfirmasi penerimaan barang (penuh atau parsial).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -187,11 +189,10 @@ export function ProcurementPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>No. PO & Tanggal</TableHead>
-                    <TableHead>Supplier</TableHead>
+                    <TableHead>No. PO & Supplier</TableHead>
                     <TableHead>Rincian Item</TableHead>
                     <TableHead className="text-right">Total Nilai</TableHead>
-                    <TableHead>Estimasi & Resi</TableHead>
+                    <TableHead>ETA & Resi</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Aksi</TableHead>
                   </TableRow>
@@ -207,15 +208,15 @@ export function ProcurementPage() {
                     return (
                       <TableRow key={po.id}>
                         <TableCell>
-                          <p className="font-mono-data text-[12px] font-bold">
+                          <p className="font-code text-[12px] font-semibold">
                             {po.poNumber}
+                          </p>
+                          <p className="text-[12px] font-semibold text-[var(--on-surface)] mt-0.5">
+                            {sup?.name ?? po.supplierId}
                           </p>
                           <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
                             {formatDateTime(po.createdAt)}
                           </p>
-                        </TableCell>
-                        <TableCell className="font-semibold">
-                          {sup?.name ?? po.supplierId}
                         </TableCell>
                         <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
                           {po.items.map((it) => (
@@ -228,16 +229,16 @@ export function ProcurementPage() {
                             </div>
                           ))}
                         </TableCell>
-                        <TableCell className="text-right font-mono-data font-bold">
+                        <TableCell className="text-right font-mono-data font-bold whitespace-nowrap">
                           {formatIDR(po.totalAmount)}
                         </TableCell>
-                        <TableCell className="text-[12px]">
+                        <TableCell className="text-[12px] whitespace-nowrap">
                           <p className="font-mono-data">
                             ETA: {formatDate(po.expectedDeliveryDate)}
                           </p>
                           {po.shipmentTrackingCode && (
-                            <p className="font-mono-data text-[11px] text-[var(--primary)]">
-                              Resi: {po.shipmentTrackingCode}
+                            <p className="font-code text-[11px] text-[var(--primary)]">
+                              {po.shipmentTrackingCode}
                             </p>
                           )}
                         </TableCell>

@@ -1,0 +1,7 @@
+node_modules
+.git
+supabase
+PRD.md
+DESIGN.md
+AGENTS.md
+*.log

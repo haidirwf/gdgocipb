@@ -29,7 +29,7 @@ import { runDeterministicAgentWorkflow } from "@/lib/agentRuntime";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { computePayloadHash, formatIDR, generateId } from "@/lib/utils";
 
-const STORAGE_KEY = "opsmate_workspace_state_v1";
+const STORAGE_KEY = "keloola_workspace_state_v2";
 
 interface ImportSaleRow {
   invoiceNumber: string;
@@ -53,9 +53,14 @@ interface OpsMateContextValue {
   state: AppState;
   dataset: BusinessDataset;
   activeSection: NavSection;
+  activeSubTab: string | null;
   setActiveSection: (s: NavSection) => void;
+  navigateTo: (section: NavSection, subTab?: string) => void;
+  selectedTaskId: string | null;
+  setSelectedTaskId: (id: string | null) => void;
   isLiveSupabase: boolean;
   isAgentRunning: boolean;
+  executingApprovalId: string | null;
 
   // Auth & Workspace
   loginDemo: (email: string, fullName?: string) => void;
@@ -129,6 +134,11 @@ interface OpsMateContextValue {
 
   // AI Agent & Approvals
   runAgentInstruction: (instruction: string) => Promise<void>;
+  updatePendingApprovalItem: (
+    approvalId: string,
+    productId: string,
+    patch: { quantityOrdered?: number; supplierId?: string; unitPrice?: number }
+  ) => void;
   decideApproval: (
     approvalId: string,
     decision: "approve" | "reject",
@@ -155,8 +165,25 @@ function loadState(): AppState {
 
 export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(loadState);
-  const [activeSection, setActiveSection] = useState<NavSection>("overview");
+  const [activeSection, setActiveSectionState] = useState<NavSection>("ai-workspace");
+  const [activeSubTab, setActiveSubTab] = useState<string | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(() => {
+    const initial = loadState();
+    const activeBiz = initial.businesses[initial.activeBusinessId];
+    return activeBiz?.agentTasks[0]?.id ?? null;
+  });
   const [isAgentRunning, setIsAgentRunning] = useState(false);
+  const [executingApprovalId, setExecutingApprovalId] = useState<string | null>(null);
+
+  const setActiveSection = useCallback((s: NavSection) => {
+    setActiveSectionState(s);
+    setActiveSubTab(null);
+  }, []);
+
+  const navigateTo = useCallback((section: NavSection, subTab?: string) => {
+    setActiveSectionState(section);
+    setActiveSubTab(subTab ?? null);
+  }, []);
 
   useEffect(() => {
     try {
@@ -298,6 +325,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   const switchBusiness = useCallback((businessId: string) => {
     setState((prev) => {
       if (!prev.businesses[businessId]) return prev;
+      const nextBiz = prev.businesses[businessId];
+      setSelectedTaskId(nextBiz.agentTasks[0]?.id ?? null);
       return { ...prev, activeBusinessId: businessId };
     });
     toast.success("Berpindah workspace bisnis (isolasi multi-tenant aktif).");
@@ -429,6 +458,10 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   const resetDemoData = useCallback(() => {
     const fresh = createInitialAppState();
     setState(fresh);
+    const activeBiz = fresh.businesses[fresh.activeBusinessId];
+    setSelectedTaskId(activeBiz?.agentTasks[0]?.id ?? null);
+    setActiveSectionState("ai-workspace");
+    setActiveSubTab(null);
     toast.success("Data demo berhasil dikembalikan ke kondisi awal.");
   }, []);
 
@@ -1196,15 +1229,67 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Brief realistic orchestration delay for step visibility
-        await new Promise((r) => setTimeout(r, 450));
-
         const result = runDeterministicAgentWorkflow(dataset, trimmed);
+        const totalSteps = result.task.planSteps.length;
+
+        // Immediately insert running task with decomposed plan so UI streams execution live
+        const initialTask = {
+          ...result.task,
+          status: "running" as const,
+          completedAt: undefined,
+          summary: "Agen sedang memecah tugas dan mengeksekusi tools backend...",
+          planSteps: result.task.planSteps.map((s, idx) => ({
+            ...s,
+            status: idx === 0 ? ("running" as const) : ("pending" as const),
+          })),
+        };
+
+        setSelectedTaskId(result.task.id);
+        updateActiveBusiness((prev) => ({
+          ...prev,
+          agentTasks: [initialTask, ...prev.agentTasks],
+        }));
+
+        // Reveal each step & its structured tool log sequentially for transparent execution visibility
+        const revealedLogIds = new Set<string>();
+        for (let i = 0; i < totalSteps; i++) {
+          await new Promise((r) => setTimeout(r, 260));
+          const stepLogId = result.task.planSteps[i]?.toolLogId;
+          const stepLog = stepLogId
+            ? result.toolLogs.find((l) => l.id === stepLogId)
+            : undefined;
+          if (stepLog) revealedLogIds.add(stepLog.id);
+
+          updateActiveBusiness((prev) => ({
+            ...prev,
+            agentTasks: prev.agentTasks.map((t) => {
+              if (t.id !== result.task.id) return t;
+              return {
+                ...t,
+                planSteps: result.task.planSteps.map((s, idx) => {
+                  if (idx < i) return s;
+                  if (idx === i) return s;
+                  if (idx === i + 1) return { ...s, status: "running" as const };
+                  return { ...s, status: "pending" as const };
+                }),
+              };
+            }),
+            agentToolLogs: stepLog
+              ? [stepLog, ...prev.agentToolLogs]
+              : prev.agentToolLogs,
+          }));
+        }
+
+        const remainingLogs = result.toolLogs.filter(
+          (l) => !revealedLogIds.has(l.id)
+        );
 
         updateActiveBusiness((prev) => ({
           ...prev,
-          agentTasks: [result.task, ...prev.agentTasks],
-          agentToolLogs: [...result.toolLogs, ...prev.agentToolLogs],
+          agentTasks: prev.agentTasks.map((t) =>
+            t.id === result.task.id ? result.task : t
+          ),
+          agentToolLogs: [...remainingLogs, ...prev.agentToolLogs],
           quotations: [...result.newQuotations, ...prev.quotations],
           supplierMessages: [
             ...result.newSupplierMessages,
@@ -1259,8 +1344,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
 
         toast.success(
           result.newApprovals.length > 0
-            ? `AI Agent menyiapkan ${result.newApprovals.length} tindakan untuk persetujuan Anda.`
-            : "AI Agent menyelesaikan tugas operasional."
+            ? `AI Agent menjeda eksekusi — ${result.newApprovals.length} draft menunggu persetujuan Owner.`
+            : "AI Agent menyelesaikan misi operasional."
         );
       } catch (err) {
         toast.error(
@@ -1271,6 +1356,118 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       }
     },
     [dataset, isAgentRunning, updateActiveBusiness]
+  );
+
+  const updatePendingApprovalItem = useCallback(
+    (
+      approvalId: string,
+      productId: string,
+      patch: { quantityOrdered?: number; supplierId?: string; unitPrice?: number }
+    ) => {
+      if (state.activeRole === "staff") {
+        toast.error("Hanya Business Owner atau Admin yang dapat merevisi draft persetujuan.");
+        return;
+      }
+
+      updateActiveBusiness((prev) => {
+        const apr = prev.approvals.find((a) => a.id === approvalId);
+        if (!apr || apr.status !== "pending" || !apr.targetEntityId) return prev;
+        const po = prev.purchaseOrders.find((p) => p.id === apr.targetEntityId);
+        if (!po) return prev;
+
+        const targetSupplier = patch.supplierId
+          ? prev.suppliers.find((s) => s.id === patch.supplierId)
+          : prev.suppliers.find((s) => s.id === po.supplierId);
+
+        const nextItems = po.items.map((it) => {
+          if (it.productId !== productId) return it;
+          const nextQty = Math.max(1, patch.quantityOrdered ?? it.quantityOrdered);
+          const nextPrice = patch.unitPrice ?? it.unitPrice;
+          return {
+            ...it,
+            quantityOrdered: nextQty,
+            unitPrice: nextPrice,
+            subtotal: nextQty * nextPrice,
+          };
+        });
+
+        const nextTotal = nextItems.reduce((acc, it) => acc + it.subtotal, 0);
+        const nextSupplierId = targetSupplier?.id ?? po.supplierId;
+        const nextSupplierName = targetSupplier?.name ?? apr.supplierName ?? "Supplier";
+        const nextLeadDays = targetSupplier?.deliveryLeadDays ?? 2;
+        const nextEta = new Date(Date.now() + nextLeadDays * 86400000)
+          .toISOString()
+          .slice(0, 10);
+
+        const updatedSnapshot = {
+          poId: po.id,
+          poNumber: po.poNumber,
+          supplierId: nextSupplierId,
+          supplierName: nextSupplierName,
+          totalAmount: nextTotal,
+          expectedDeliveryDate: nextEta,
+          items: nextItems.map((it) => ({
+            productId: it.productId,
+            sku: it.sku,
+            productName: it.productName,
+            unit: it.unit,
+            quantityOrdered: it.quantityOrdered,
+            unitPrice: it.unitPrice,
+            subtotal: it.subtotal,
+          })),
+        };
+
+        const newHash = computePayloadHash(updatedSnapshot);
+        const actor = state.currentUser?.fullName ?? "Business Owner";
+        const modDetail = patch.supplierId
+          ? `Supplier diubah ke ${nextSupplierName} oleh ${actor}`
+          : `Kuantitas disesuaikan oleh ${actor}`;
+
+        return {
+          ...prev,
+          purchaseOrders: prev.purchaseOrders.map((order) =>
+            order.id === po.id
+              ? {
+                  ...order,
+                  supplierId: nextSupplierId,
+                  items: nextItems,
+                  totalAmount: nextTotal,
+                  expectedDeliveryDate: nextEta,
+                }
+              : order
+          ),
+          approvals: prev.approvals.map((a) =>
+            a.id === approvalId
+              ? {
+                  ...a,
+                  supplierName: nextSupplierName,
+                  amount: nextTotal,
+                  summary: `${nextItems.length} item (${nextItems.map((i) => `${i.quantityOrdered} ${i.unit} ${i.productName}`).join(", ")}) ke ${nextSupplierName}. Estimasi tiba ${nextLeadDays} hari.`,
+                  payloadSnapshot: updatedSnapshot,
+                  previousPayloadHash: a.previousPayloadHash ?? a.payloadHash,
+                  payloadHash: newHash,
+                  humanModified: true,
+                  modificationNote: modDetail,
+                }
+              : a
+          ),
+          agentTasks: prev.agentTasks.map((t) => {
+            if (t.id !== apr.taskId || !t.comparisonEvidence) return t;
+            return {
+              ...t,
+              comparisonEvidence: t.comparisonEvidence.map((ev) =>
+                ev.productId === productId && patch.supplierId
+                  ? { ...ev, selectedSupplierId: patch.supplierId }
+                  : ev
+              ),
+            };
+          }),
+        };
+      });
+
+      toast.info("Draft diperbarui & Payload Integrity Hash dihitung ulang.");
+    },
+    [state.activeRole, state.currentUser, updateActiveBusiness]
   );
 
   const decideApproval = useCallback(
@@ -1318,43 +1515,79 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       const actor = state.currentUser?.fullName ?? "Business Owner";
 
       if (decision === "reject") {
-        updateActiveBusiness((prev) => ({
-          ...prev,
-          approvals: prev.approvals.map((a) =>
+        updateActiveBusiness((prev) => {
+          const nextApprovals = prev.approvals.map((a) =>
             a.id === approvalId
               ? {
                   ...a,
-                  status: "rejected",
+                  status: "rejected" as const,
                   decidedBy: actor,
                   decidedAt: now,
                   decisionNotes: notes || "Ditolak oleh Business Owner.",
                 }
               : a
-          ),
-          purchaseOrders:
-            approval.actionType === "submit_purchase_order" &&
-            approval.targetEntityId
-              ? prev.purchaseOrders.map((po) =>
-                  po.id === approval.targetEntityId
-                    ? { ...po, status: "cancelled" }
-                    : po
-                )
-              : prev.purchaseOrders,
-        }));
+          );
+
+          const nextTasks = prev.agentTasks.map((t) => {
+            if (t.id !== approval.taskId) return t;
+            const remaining = nextApprovals.filter(
+              (a) => a.taskId === t.id && a.status === "pending"
+            );
+            if (remaining.length > 0) return t;
+            const anyExecuted = nextApprovals.some(
+              (a) => a.taskId === t.id && a.status === "executed"
+            );
+            return {
+              ...t,
+              status: anyExecuted ? ("completed" as const) : ("cancelled" as const),
+              completedAt: now,
+              planSteps: t.planSteps.map((s) =>
+                s.status === "awaiting_approval"
+                  ? {
+                      ...s,
+                      status: anyExecuted
+                        ? ("completed" as const)
+                        : ("failed" as const),
+                      detail: notes || "Ditolak oleh Business Owner di Gerbang HITL.",
+                    }
+                  : s
+              ),
+            };
+          });
+
+          return {
+            ...prev,
+            approvals: nextApprovals,
+            agentTasks: nextTasks,
+            purchaseOrders:
+              approval.actionType === "submit_purchase_order" &&
+              approval.targetEntityId
+                ? prev.purchaseOrders.map((po) =>
+                    po.id === approval.targetEntityId
+                      ? { ...po, status: "cancelled" }
+                      : po
+                  )
+                : prev.purchaseOrders,
+          };
+        });
         toast.info("Tindakan ditolak dan draft terkait dibatalkan.");
         return;
       }
 
-      // Approved execution
+      // Approved execution with visible post-approval verification
+      setExecutingApprovalId(approvalId);
+      await new Promise((r) => setTimeout(r, 420));
+
       const dispatchChannelNote = isSupabaseConfigured
         ? "Terkirim via Supabase Edge Function (terverifikasi)."
-        : "Mode Sandbox Lokal: PO dikonfirmasi & disimulasikan terkirim (hubungkan Resend/Webhook di Settings untuk pengiriman eksternal live).";
+        : "Mode Sandbox Lokal: PO terverifikasi & disimulasikan terkirim ke kanal supplier (hubungkan Resend/Webhook di Pengaturan untuk pengiriman live).";
 
       updateActiveBusiness((prev) => {
         let nextPOs = prev.purchaseOrders;
         let nextProducts = prev.products;
         let nextMovements = prev.stockMovements;
         let nextMessages = prev.supplierMessages;
+        let generatedTracking: string | undefined;
 
         if (
           approval.actionType === "submit_purchase_order" &&
@@ -1367,6 +1600,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             ? prev.suppliers.find((s) => s.id === targetPo.supplierId)
             : undefined;
           const trackingCode = `TRK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+          generatedTracking = trackingCode;
 
           nextPOs = prev.purchaseOrders.map((po) =>
             po.id === approval.targetEntityId
@@ -1440,33 +1674,15 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
                 status: "executed" as const,
                 decidedBy: actor,
                 decidedAt: now,
-                decisionNotes: notes || "Disetujui & dieksekusi.",
+                decisionNotes: notes || "Disetujui & dieksekusi oleh Owner.",
                 executionChannelNote: dispatchChannelNote,
               }
             : a
         );
 
-        // Complete parent agent task if all its approvals are resolved
-        const nextTasks = prev.agentTasks.map((t) => {
-          if (t.id !== approval.taskId) return t;
-          const remaining = nextApprovals.filter(
-            (a) => a.taskId === t.id && a.status === "pending"
-          );
-          if (remaining.length > 0) return t;
-          return {
-            ...t,
-            status: "completed" as const,
-            completedAt: now,
-            planSteps: t.planSteps.map((s) =>
-              s.status === "awaiting_approval"
-                ? { ...s, status: "completed" as const }
-                : s
-            ),
-          };
-        });
-
+        const execLogId = generateId("LOG");
         const execLog = {
-          id: generateId("LOG"),
+          id: execLogId,
           businessId: prev.business.id,
           taskId: approval.taskId ?? "MANUAL-APPROVAL",
           toolName:
@@ -1476,16 +1692,63 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           inputPayload: {
             approval_id: approval.id,
             payload_hash: approval.payloadHash,
+            human_modified: Boolean(approval.humanModified),
             approved_by: actor,
           },
           outputPayload: {
             status: "executed",
+            tracking_code: generatedTracking ?? null,
             channel_note: dispatchChannelNote,
           },
           status: "success" as const,
+          attempts: 1,
           durationMs: 84,
           createdAt: now,
         };
+
+        // Complete parent agent task & append verified post-approval step
+        const nextTasks = prev.agentTasks.map((t) => {
+          if (t.id !== approval.taskId) return t;
+          const remaining = nextApprovals.filter(
+            (a) => a.taskId === t.id && a.status === "pending"
+          );
+          const updatedSteps = t.planSteps.map((s) =>
+            s.status === "awaiting_approval"
+              ? {
+                  ...s,
+                  status: "completed" as const,
+                  detail: `Disetujui oleh ${actor} (Hash ${approval.payloadHash} terverifikasi).`,
+                }
+              : s
+          );
+          const postStep = {
+            id: `st-exec-${approval.id.slice(-4)}`,
+            title:
+              approval.actionType === "submit_purchase_order"
+                ? `Mengeksekusi pengiriman PO ke ${approval.supplierName ?? "Supplier"}`
+                : "Mengeksekusi pembaruan stok terotorisasi",
+            toolName: execLog.toolName,
+            toolLogId: execLogId,
+            status: "completed" as const,
+            durationMs: execLog.durationMs,
+            reasoning:
+              "Hash payload cocok & peran Owner terverifikasi — agen mengeksekusi aksi final dan mencatat jejak audit.",
+            detail: generatedTracking
+              ? `PO terkirim dengan resi ${generatedTracking}. Siap dikonfirmasi saat barang tiba.`
+              : "Perubahan tercatat permanen di database.",
+          };
+
+          if (remaining.length > 0) {
+            return { ...t, planSteps: [...updatedSteps, postStep] };
+          }
+          return {
+            ...t,
+            status: "completed" as const,
+            completedAt: now,
+            summary: `Misi selesai — ${approval.title} disetujui oleh ${actor} dan berhasil dieksekusi.`,
+            planSteps: [...updatedSteps, postStep],
+          };
+        });
 
         return {
           ...prev,
@@ -1501,8 +1764,10 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
               id: generateId("NOT"),
               businessId: prev.business.id,
               type: "po_update",
-              title: `Tindakan Disetujui: ${approval.title}`,
-              message: dispatchChannelNote,
+              title: `Tindakan Tereksekusi: ${approval.title}`,
+              message: generatedTracking
+                ? `Resi ${generatedTracking} diterbitkan. ${dispatchChannelNote}`
+                : dispatchChannelNote,
               severity: "success",
               isRead: false,
               createdAt: now,
@@ -1512,6 +1777,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
+      setExecutingApprovalId(null);
       toast.success(`Disetujui & dieksekusi: ${approval.title}`);
     },
     [dataset.approvals, state.activeRole, state.currentUser, updateActiveBusiness]
@@ -1528,9 +1794,14 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     state,
     dataset,
     activeSection,
+    activeSubTab,
     setActiveSection,
+    navigateTo,
+    selectedTaskId,
+    setSelectedTaskId,
     isLiveSupabase: isSupabaseConfigured,
     isAgentRunning,
+    executingApprovalId,
     loginDemo,
     registerWorkspace,
     logout,
@@ -1556,6 +1827,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     addExpense,
     recordPayment,
     runAgentInstruction,
+    updatePendingApprovalItem,
     decideApproval,
     markAllNotificationsRead,
   };

@@ -100,14 +100,9 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-[22px] font-bold">
-            Pengaturan Workspace, AI Guardrails & Integrasi
-          </h2>
-          <p className="text-[13px] text-[var(--on-surface-variant)]">
-            Kelola profil bisnis, konfigurasi model Gemini, anggota tim RBAC, dan isolasi workspace multi-tenant.
-          </p>
-        </div>
+        <p className="text-[13px] text-[var(--on-surface-variant)]">
+          Kelola profil bisnis, konfigurasi model Gemini, anggota tim RBAC, dan isolasi workspace multi-tenant.
+        </p>
         <Button variant="outline" onClick={resetDemoData}>
           <RotateCcw />
           Reset Data Demo

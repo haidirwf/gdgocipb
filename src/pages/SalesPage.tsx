@@ -55,7 +55,7 @@ interface ParsedImportRow {
   soldAt?: string;
 }
 
-export function SalesPage() {
+export function SalesPage({ embedded = false }: { embedded?: boolean }) {
   const { dataset, recordSale, importSalesBatch, refundSale } = useOpsMate();
 
   const [newSaleOpen, setNewSaleOpen] = useState(false);
@@ -170,9 +170,11 @@ export function SalesPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold">
-            Penjualan & Transaksi
-          </h2>
+          {!embedded && (
+            <h2 className="font-display text-[20px] font-bold">
+              Penjualan & Transaksi
+            </h2>
+          )}
           <p className="text-[13px] text-[var(--on-surface-variant)]">
             Setiap transaksi otomatis mengurangi stok inventory dan menghitung HPP (COGS).
           </p>
@@ -246,10 +248,8 @@ export function SalesPage() {
               <TableRow>
                 <TableHead>Invoice & Waktu</TableHead>
                 <TableHead>Pelanggan</TableHead>
-                <TableHead>Item Terjual</TableHead>
-                <TableHead>Kanal</TableHead>
-                <TableHead className="text-right">Pendapatan</TableHead>
-                <TableHead className="text-right">Laba Kotor</TableHead>
+                <TableHead>Ringkasan Item</TableHead>
+                <TableHead className="text-right">Pendapatan / Laba</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
@@ -257,32 +257,40 @@ export function SalesPage() {
             <TableBody>
               {dataset.sales.map((sale) => (
                 <TableRow key={sale.id}>
-                  <TableCell>
-                    <p className="font-mono-data text-[12px] font-bold">
+                  <TableCell className="whitespace-nowrap">
+                    <p className="font-code text-[12px] font-semibold">
                       {sale.invoiceNumber}
                     </p>
                     <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
                       {formatDateTime(sale.soldAt)}
                     </p>
                   </TableCell>
-                  <TableCell className="font-medium">
-                    {sale.customerName}
-                  </TableCell>
-                  <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
-                    {sale.items
-                      .map((it) => `${it.quantity}× ${it.productName}`)
-                      .join(", ")}
-                  </TableCell>
                   <TableCell>
-                    <Badge variant="neutral">
+                    <p className="font-medium text-[13px]">{sale.customerName}</p>
+                    <Badge variant="neutral" className="mt-0.5">
                       {sale.channel === "csv_import" ? "CSV/Excel" : "Manual"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right font-mono-data font-semibold">
-                    {formatIDR(sale.totalRevenue)}
+                  <TableCell className="text-[12px] text-[var(--on-surface-variant)] max-w-[260px]">
+                    <p className="truncate font-medium text-[var(--on-surface)]">
+                      {sale.items[0]
+                        ? `${sale.items[0].quantity}× ${sale.items[0].productName}`
+                        : "-"}
+                    </p>
+                    {sale.items.length > 1 && (
+                      <p className="text-[11px] text-[var(--outline)]">
+                        +{sale.items.length - 1} item lainnya (total{" "}
+                        {sale.items.reduce((acc, i) => acc + i.quantity, 0)} unit)
+                      </p>
+                    )}
                   </TableCell>
-                  <TableCell className="text-right font-mono-data text-[var(--secondary)] font-semibold">
-                    {formatIDR(sale.totalRevenue - sale.totalCogs)}
+                  <TableCell className="text-right font-mono-data whitespace-nowrap">
+                    <p className="font-semibold text-[13px]">
+                      {formatIDR(sale.totalRevenue)}
+                    </p>
+                    <p className="text-[11px] text-[var(--secondary)] font-semibold">
+                      Laba {formatIDR(sale.totalRevenue - sale.totalCogs)}
+                    </p>
                   </TableCell>
                   <TableCell>
                     <Badge

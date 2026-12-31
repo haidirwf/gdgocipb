@@ -122,7 +122,21 @@ export function AuthPage() {
               Akses akun bisnis Anda atau buat workspace UMKM baru dalam hitungan detik.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
+            <div className="rounded-[10px] border border-[var(--primary)]/25 bg-[var(--primary-container)]/55 p-3.5 flex flex-col gap-2">
+              <p className="text-[12px] font-semibold text-[var(--on-primary-container)]">
+                Akses Cepat Juri & Evaluasi (Tanpa Daftar)
+              </p>
+              <Button
+                type="button"
+                size="lg"
+                className="w-full"
+                onClick={() => loginDemo("raka@kopinusantara.id", "Raka Pratama")}
+              >
+                Masuk Demo Langsung (1-Klik)
+              </Button>
+            </div>
+
             <Tabs defaultValue="login">
               <TabsList className="w-full grid grid-cols-2">
                 <TabsTrigger value="login">Masuk</TabsTrigger>

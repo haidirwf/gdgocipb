@@ -41,7 +41,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime, formatIDR } from "@/lib/utils";
 
-export function InventoryPage() {
+export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
   const {
     dataset,
     state,
@@ -157,9 +157,11 @@ export function InventoryPage() {
       {/* Header Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold">
-            Manajemen Inventory & Pergerakan Stok
-          </h2>
+          {!embedded && (
+            <h2 className="font-display text-[20px] font-bold">
+              Manajemen Inventory & Pergerakan Stok
+            </h2>
+          )}
           <p className="text-[13px] text-[var(--on-surface-variant)]">
             Valuasi total:{" "}
             <span className="font-mono-data font-bold text-[var(--on-surface)]">
@@ -249,10 +251,8 @@ export function InventoryPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>SKU & Produk</TableHead>
-                    <TableHead>Kategori</TableHead>
                     <TableHead className="text-right">Stok / Min</TableHead>
-                    <TableHead className="text-right">Harga Beli</TableHead>
-                    <TableHead className="text-right">Harga Jual</TableHead>
+                    <TableHead className="text-right">Harga Beli / Jual</TableHead>
                     <TableHead className="text-right">Valuasi</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Aksi</TableHead>
@@ -268,27 +268,27 @@ export function InventoryPage() {
                       <TableRow key={p.id}>
                         <TableCell>
                           <p className="font-semibold text-[13px]">{p.name}</p>
-                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
-                            {p.sku}
+                          <p className="text-[11px] text-[var(--on-surface-variant)]">
+                            <span className="font-code">{p.sku}</span> •{" "}
+                            {cat?.name ?? "-"}
                             {p.expiryDate ? ` • Exp ${p.expiryDate}` : ""}
                           </p>
                         </TableCell>
-                        <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
-                          {cat?.name ?? "-"}
-                        </TableCell>
-                        <TableCell className="text-right font-mono-data">
+                        <TableCell className="text-right font-mono-data whitespace-nowrap">
                           <span className="font-bold">{p.stockQty}</span>{" "}
                           <span className="text-[var(--on-surface-variant)]">
                             / {p.minStockThreshold} {p.unit}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right font-mono-data">
-                          {formatIDR(p.purchasePrice)}
+                        <TableCell className="text-right font-mono-data whitespace-nowrap">
+                          <p className="font-semibold text-[12.5px]">
+                            {formatIDR(p.sellingPrice)}
+                          </p>
+                          <p className="text-[11px] text-[var(--on-surface-variant)]">
+                            Beli {formatIDR(p.purchasePrice)}
+                          </p>
                         </TableCell>
-                        <TableCell className="text-right font-mono-data">
-                          {formatIDR(p.sellingPrice)}
-                        </TableCell>
-                        <TableCell className="text-right font-mono-data font-semibold">
+                        <TableCell className="text-right font-mono-data font-semibold whitespace-nowrap">
                           {formatIDR(p.stockQty * p.purchasePrice)}
                         </TableCell>
                         <TableCell>
@@ -297,7 +297,7 @@ export function InventoryPage() {
                             {isLow ? "Stok Rendah" : "Aman"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
                             <Button
                               variant="outline"
@@ -325,7 +325,7 @@ export function InventoryPage() {
                   {filteredProducts.length === 0 && (
                     <TableRow>
                       <TableCell
-                        colSpan={8}
+                        colSpan={6}
                         className="py-10 text-center text-[var(--on-surface-variant)]"
                       >
                         Tidak ada produk yang cocok dengan filter.

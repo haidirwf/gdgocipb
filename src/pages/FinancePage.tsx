@@ -46,7 +46,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate, formatIDR, formatPercent } from "@/lib/utils";
 
-export function FinancePage() {
+export function FinancePage({ embedded = false }: { embedded?: boolean }) {
   const { dataset, addExpense, recordPayment } = useOpsMate();
   const fin = useMemo(() => calculateFinancialSummary(dataset), [dataset]);
 
@@ -132,9 +132,11 @@ export function FinancePage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold">
-            Manajemen Keuangan & Laporan Laba Rugi
-          </h2>
+          {!embedded && (
+            <h2 className="font-display text-[20px] font-bold">
+              Manajemen Keuangan & Laporan Laba Rugi
+            </h2>
+          )}
           <p className="text-[13px] text-[var(--on-surface-variant)]">
             Pemisahan tegas antara Revenue, COGS, Gross Profit, Net Profit, dan Arus Kas (Cash Flow).
           </p>
@@ -238,11 +240,13 @@ export function FinancePage() {
                     tickLine={false}
                   />
                   <YAxis
-                    tickFormatter={(v: number) => `${Math.round(v / 1000000)}jt`}
+                    tickFormatter={(v: number) =>
+                      v === 0 ? "0" : `${(v / 1000000).toFixed(1).replace(/\.0$/, "")}jt`
+                    }
                     tick={{ fontSize: 11, fill: "#505F76" }}
                     axisLine={false}
                     tickLine={false}
-                    width={46}
+                    width={48}
                   />
                   <Tooltip
                     formatter={(val: number) => formatIDR(val)}
@@ -252,7 +256,12 @@ export function FinancePage() {
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey="nilai" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                  <Bar
+                    dataKey="nilai"
+                    fill="#2563EB"
+                    radius={[6, 6, 0, 0]}
+                    animationDuration={220}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

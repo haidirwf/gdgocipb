@@ -39,8 +39,8 @@ import {
 } from "@/components/ui/table";
 import { formatIDR, formatPercent } from "@/lib/utils";
 
-export function AnalyticsPage() {
-  const { dataset, setActiveSection, runAgentInstruction } = useOpsMate();
+export function AnalyticsPage({ embedded = false }: { embedded?: boolean }) {
+  const { dataset, navigateTo, runAgentInstruction } = useOpsMate();
   const [horizonDays, setHorizonDays] = useState(10);
 
   const forecasts = useMemo(
@@ -62,7 +62,7 @@ export function AnalyticsPage() {
   );
 
   const handleDelegateRestock = async () => {
-    setActiveSection("ai-workspace");
+    navigateTo("ai-workspace");
     await runAgentInstruction(
       `Pastikan seluruh stok bisnis cukup untuk operasional ${horizonDays} hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.`
     );
@@ -72,9 +72,11 @@ export function AnalyticsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold">
-            Business Intelligence & Demand Forecasting
-          </h2>
+          {!embedded && (
+            <h2 className="font-display text-[20px] font-bold">
+              Business Intelligence & Demand Forecasting
+            </h2>
+          )}
           <p className="text-[13px] text-[var(--on-surface-variant)]">
             Peramalan permintaan berbasis weighted moving average (60% tren 7 hari + 40% tren 30 hari) secara deterministik.
           </p>
@@ -196,19 +198,19 @@ export function AnalyticsPage() {
         </CardContent>
       </Card>
 
-      {/* Product Profitability Chart + Supplier Performance */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      {/* Product Profitability Chart + Margin Table (Clean full-width stack — zero squeezed labels or white void) */}
+      <div className="grid grid-cols-1 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Profitabilitas per Produk</CardTitle>
             <CardDescription>
-              Perbandingan pendapatan dan kontribusi laba kotor per SKU.
+              Perbandingan pendapatan (biru) dan kontribusi laba kotor (teal) per SKU.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={productPerf.slice(0, 6)}>
+                <BarChart data={productPerf.slice(0, 8)}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                   <XAxis
                     dataKey="sku"
@@ -217,11 +219,13 @@ export function AnalyticsPage() {
                     tickLine={false}
                   />
                   <YAxis
-                    tickFormatter={(v: number) => `${Math.round(v / 1000000)}jt`}
+                    tickFormatter={(v: number) =>
+                      v === 0 ? "0" : `${(v / 1000000).toFixed(1).replace(/\.0$/, "")}jt`
+                    }
                     tick={{ fontSize: 11, fill: "#505F76" }}
                     axisLine={false}
                     tickLine={false}
-                    width={44}
+                    width={48}
                   />
                   <Tooltip
                     formatter={(val: number, key: string) => [
@@ -234,8 +238,18 @@ export function AnalyticsPage() {
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey="revenue" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="profit" fill="#0D9488" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="revenue"
+                    fill="#2563EB"
+                    radius={[4, 4, 0, 0]}
+                    animationDuration={220}
+                  />
+                  <Bar
+                    dataKey="profit"
+                    fill="#0D9488"
+                    radius={[4, 4, 0, 0]}
+                    animationDuration={220}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

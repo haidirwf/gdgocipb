@@ -38,7 +38,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime, formatIDR } from "@/lib/utils";
 
-export function SuppliersPage() {
+export function SuppliersPage({ embedded = false }: { embedded?: boolean }) {
   const { dataset, addSupplier, sendSupplierInquiry } = useOpsMate();
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
@@ -111,9 +111,11 @@ export function SuppliersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold">
-            Manajemen Supplier & Komunikasi
-          </h2>
+          {!embedded && (
+            <h2 className="font-display text-[20px] font-bold">
+              Manajemen Supplier & Komunikasi
+            </h2>
+          )}
           <p className="text-[13px] text-[var(--on-surface-variant)]">
             {dataset.suppliers.length} supplier terdaftar • Katalog harga, MOQ, performa pengiriman, dan riwayat inquiry.
           </p>
