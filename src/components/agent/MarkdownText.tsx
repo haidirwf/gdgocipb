@@ -105,11 +105,27 @@ export function MarkdownText({ content }: { content: string }) {
           key={key++}
           className="list-disc pl-6 space-y-1 text-[13px] leading-[1.6] text-[var(--on-surface-variant)]"
         >
-          {items.map((item, idx) => (
-            <li key={idx} className="marker:text-[var(--outline)]">
-              {renderInline(item)}
-            </li>
-          ))}
+          {items.map((item, idx) => {
+            const kvMatch =
+              !item.includes("**") &&
+              item.match(/^([A-Za-zÀ-ÿ0-9\s/()-]{2,28}):\s+(.+)$/);
+            return (
+              <li key={idx} className="marker:text-[var(--outline)]">
+                {kvMatch ? (
+                  <>
+                    <span className="text-[var(--on-surface-variant)]">
+                      {kvMatch[1]}:{" "}
+                    </span>
+                    <span className="font-medium text-[var(--on-surface)]">
+                      {renderInline(kvMatch[2])}
+                    </span>
+                  </>
+                ) : (
+                  renderInline(item)
+                )}
+              </li>
+            );
+          })}
         </ul>
       );
       continue;

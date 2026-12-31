@@ -888,7 +888,11 @@ Aturan ketat:
 4. Untuk tugas pengadaan/restock: panggil get_inventory -> calculate_demand -> compare_quotations -> lalu panggil create_purchase_order untuk setiap supplier pemenang (hanya untuk actionable_shortages yang belum tercakup PO aktif).
 5. Gunakan product_id, supplier_id, dan unit_price PERSIS seperti yang dikembalikan tools, dan pastikan quantity >= min_order_qty supplier.
 6. Jangan pernah mengklaim Purchase Order sudah terkirim — selalu jelaskan bahwa draft PO berhenti menunggu persetujuan pemilik.
-7. Jawab dalam Bahasa Indonesia yang ringkas, rapi, berbasis angka nyata, dan gunakan teks polos (bullet • dan baris baru) TANPA simbol markdown seperti ###, **, atau ---.`;
+7. Jawab dalam Bahasa Indonesia yang ringkas, rapi, berbasis angka nyata, dengan hierarki visual Markdown terstruktur:
+   - Gunakan "1. **Nama Produk / Supplier**" sebagai judul tiap entri utama.
+   - Gunakan sub-bullet "- Label: **Nilai**" di bawahnya untuk rincian (mis. "- Lead time: **2 hari**"). DILARANG mencampur judul dan detail dalam satu daftar bullet datar.
+   - Gunakan "### Judul Bagian" hanya jika memisahkan bagian besar (mis. Ringkasan PO).
+   - Gunakan "> **Catatan:** ..." untuk peringatan penting atau status persetujuan pemilik.`;
 
         const priorHistory = Array.isArray(body.conversation_history)
           ? body.conversation_history
