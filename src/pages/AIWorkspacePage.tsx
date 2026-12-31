@@ -582,8 +582,8 @@ export function AIWorkspacePage() {
 
                 {/* Executive Summary */}
                 {activeTask.assistantReply && activeTask.status !== "running" && (
-                  <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white px-5 py-4 flex flex-col gap-2">
-                    <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--on-surface)]">
+                  <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-5 flex flex-col gap-3">
+                    <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--outline-variant)] text-[12px] font-bold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
                       <Bot className="size-4 text-[var(--primary)]" />
                       Ringkasan Keloola AI Agent
                     </div>

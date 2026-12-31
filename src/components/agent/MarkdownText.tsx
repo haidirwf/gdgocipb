@@ -1,9 +1,9 @@
 import React from "react";
 
 /**
- * Lightweight, safe Markdown renderer for AI Agent responses.
- * Renders headings, bold, italic, inline code, bullet/numbered lists,
- * blockquotes, and horizontal rules cleanly without raw markdown symbols.
+ * Structured executive Markdown renderer for AI Agent responses.
+ * Establishes clear visual hierarchy across section headings, numbered items,
+ * sub-bullets (muted labels with high-contrast bold values), code chips, and callouts.
  */
 function renderInline(text: string): React.ReactNode[] {
   const tokens: React.ReactNode[] = [];
@@ -27,7 +27,7 @@ function renderInline(text: string): React.ReactNode[] {
       tokens.push(
         <code
           key={key++}
-          className="rounded-[5px] bg-[var(--surface-container)] px-1.5 py-0.5 font-code text-[12px] text-[var(--on-surface)]"
+          className="rounded-[5px] border border-[var(--outline-variant)] bg-[var(--surface)] px-1.5 py-0.5 font-code text-[11.5px] font-medium text-[var(--primary)]"
         >
           {raw.slice(1, -1)}
         </code>
@@ -62,7 +62,7 @@ export function MarkdownText({ content }: { content: string }) {
 
     if (/^-{3,}$|^\*{3,}$/.test(trimmed)) {
       blocks.push(
-        <hr key={key++} className="my-2.5 border-[var(--outline-variant)]" />
+        <hr key={key++} className="my-3 border-[var(--outline-variant)]" />
       );
       continue;
     }
@@ -70,12 +70,12 @@ export function MarkdownText({ content }: { content: string }) {
     const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
     if (headingMatch) {
       blocks.push(
-        <p
+        <h4
           key={key++}
-          className="font-display text-[14px] font-bold text-[var(--on-surface)] mt-2.5 first:mt-0"
+          className="font-display text-[15px] font-bold tracking-[-0.015em] text-[var(--on-surface)] mt-4 pt-3 border-t border-[var(--outline-variant)] first:mt-0 first:pt-0 first:border-t-0"
         >
           {renderInline(headingMatch[1])}
-        </p>
+        </h4>
       );
       continue;
     }
@@ -84,7 +84,7 @@ export function MarkdownText({ content }: { content: string }) {
       blocks.push(
         <div
           key={key++}
-          className="mt-2 border-l-2 border-[var(--primary)] bg-[var(--surface)] px-3 py-2 rounded-r-[6px] text-[12.5px] leading-relaxed text-[var(--on-surface)]"
+          className="mt-2.5 border-l-2 border-[var(--primary)] bg-[var(--primary-container)]/35 px-3.5 py-2.5 rounded-r-[8px] text-[12.5px] leading-relaxed text-[var(--on-surface)]"
         >
           {renderInline(trimmed.replace(/^>\s*/, ""))}
         </div>
@@ -92,7 +92,7 @@ export function MarkdownText({ content }: { content: string }) {
       continue;
     }
 
-    // Group consecutive bullet items
+    // Group consecutive bullet items (slightly muted label copy, crisp dark bold values)
     if (/^[-*•]\s+/.test(trimmed)) {
       const items: string[] = [];
       while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
@@ -103,29 +103,31 @@ export function MarkdownText({ content }: { content: string }) {
       blocks.push(
         <ul
           key={key++}
-          className="list-disc pl-5 space-y-1 text-[13.5px] leading-[1.6] text-[var(--on-surface)]"
+          className="list-disc pl-6 space-y-1 text-[13px] leading-[1.6] text-[var(--on-surface-variant)]"
         >
           {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
+            <li key={idx} className="marker:text-[var(--outline)]">
+              {renderInline(item)}
+            </li>
           ))}
         </ul>
       );
       continue;
     }
 
-    // Numbered item line (keep clean with bold prefix)
+    // Numbered item header (prominent structured title)
     const numMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
     if (numMatch) {
       blocks.push(
-        <p
+        <div
           key={key++}
-          className="text-[13.5px] leading-[1.6] text-[var(--on-surface)] mt-1.5 first:mt-0"
+          className="flex items-start gap-2.5 mt-3 first:mt-0 text-[14px] leading-snug text-[var(--on-surface)]"
         >
-          <span className="font-mono-data font-semibold mr-1.5">
-            {numMatch[1]}.
+          <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[var(--surface-container)] font-mono-data text-[11px] font-bold text-[var(--on-surface)]">
+            {numMatch[1]}
           </span>
-          {renderInline(numMatch[2])}
-        </p>
+          <div className="font-medium">{renderInline(numMatch[2])}</div>
+        </div>
       );
       continue;
     }
