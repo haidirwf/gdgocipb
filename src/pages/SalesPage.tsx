@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   Plus,
   RotateCcw,
+  Settings2,
   ShoppingCart,
   Trash2,
   Upload,
@@ -60,6 +61,11 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
 
   const [newSaleOpen, setNewSaleOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
+  const selectedSale = useMemo(
+    () => dataset.sales.find((s) => s.id === selectedSaleId) ?? null,
+    [dataset.sales, selectedSaleId]
+  );
   const [customerName, setCustomerName] = useState("");
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<CartLine[]>(() => {
@@ -307,16 +313,14 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    {sale.status === "completed" && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => refundSale(sale.id)}
-                      >
-                        <RotateCcw />
-                        Retur
-                      </Button>
-                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedSaleId(sale.id)}
+                    >
+                      <Settings2 />
+                      Atur
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -586,6 +590,110 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
             >
               Validasi & Impor ({parsedRows.length} baris)
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Atur / Detail Transaksi Penjualan */}
+      <Dialog
+        open={Boolean(selectedSale)}
+        onOpenChange={(open) => !open && setSelectedSaleId(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-code text-[16px]">
+              {selectedSale?.invoiceNumber}
+            </DialogTitle>
+            <DialogDescription>
+              Rincian transaksi penjualan dan opsi pengembalian (retur).
+            </DialogDescription>
+          </DialogHeader>
+          {selectedSale && (
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-3 text-[12.5px]">
+                <div>
+                  <p className="text-[var(--on-surface-variant)]">Pelanggan</p>
+                  <p className="font-semibold text-[var(--on-surface)] mt-0.5">
+                    {selectedSale.customerName}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[var(--on-surface-variant)]">Status</p>
+                  <div className="mt-0.5 flex justify-end">
+                    <Badge
+                      variant={
+                        selectedSale.status === "completed"
+                          ? "success"
+                          : "destructive"
+                      }
+                    >
+                      {selectedSale.status === "completed" ? "Selesai" : "Retur"}
+                    </Badge>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[var(--on-surface-variant)]">Waktu</p>
+                  <p className="font-mono-data text-[var(--on-surface)] mt-0.5">
+                    {formatDateTime(selectedSale.soldAt)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[var(--on-surface-variant)]">Total</p>
+                  <p className="font-mono-data font-bold text-[var(--on-surface)] mt-0.5">
+                    {formatIDR(selectedSale.totalRevenue)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-[10px] border border-[var(--outline-variant)] divide-y divide-[var(--outline-variant)] overflow-hidden">
+                {selectedSale.items.map((it) => (
+                  <div
+                    key={it.id}
+                    className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12.5px]"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-[var(--on-surface)] truncate">
+                        {it.productName}
+                      </p>
+                      <p className="font-mono-data text-[11.5px] text-[var(--on-surface-variant)]">
+                        {it.quantity} × {formatIDR(it.unitPrice)}
+                      </p>
+                    </div>
+                    <span className="font-mono-data font-semibold shrink-0">
+                      {formatIDR(it.subtotal)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {selectedSale.status === "completed" && (
+                <p className="text-[12px] text-[var(--on-surface-variant)]">
+                  Retur akan mengubah status transaksi menjadi <strong>Retur</strong> dan mengembalikan stok produk ke inventaris secara otomatis.
+                </p>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedSaleId(null)}
+            >
+              Tutup
+            </Button>
+            {selectedSale?.status === "completed" && (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  refundSale(selectedSale.id);
+                  setSelectedSaleId(null);
+                }}
+              >
+                <RotateCcw />
+                Retur Transaksi
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
