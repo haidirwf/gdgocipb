@@ -208,7 +208,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--surface)] text-[var(--on-surface)] flex">
+    <div
+      className={cn(
+        "w-full max-w-full overflow-x-clip bg-[var(--surface)] text-[var(--on-surface)] flex",
+        isSplitWorkspace ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
+      )}
+    >
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-[228px] lg:shrink-0 lg:flex-col border-r border-[var(--outline-variant)] bg-[var(--surface-card)] sticky top-0 h-screen">
         {renderNavContent()}
@@ -228,7 +233,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+      <div
+        className={cn(
+          "flex-1 min-w-0 flex flex-col",
+          isSplitWorkspace ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
+        )}
+      >
         {/* Minimal Single-Row Header */}
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--outline-variant)] bg-[var(--surface-card)] px-4 lg:px-6">
           <div className="flex items-center gap-3 min-w-0">
@@ -329,7 +339,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           className={
             isSplitWorkspace
-              ? "flex-1 min-h-0 lg:h-[calc(100vh-56px)] lg:overflow-hidden"
+              ? "flex-1 min-h-0 lg:overflow-hidden"
               : "flex-1 p-4 lg:p-6 max-w-[1360px] w-full mx-auto motion-surface"
           }
         >
