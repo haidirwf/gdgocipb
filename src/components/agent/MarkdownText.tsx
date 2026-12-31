@@ -92,7 +92,9 @@ export function MarkdownText({ content }: { content: string }) {
       continue;
     }
 
-    // Group consecutive bullet items (slightly muted label copy, crisp dark bold values)
+    // Group consecutive bullet items.
+    // Automatically promote standalone header bullets (e.g. "PT Roastery Gayo Mandiri (Bandung)")
+    // into crisp bold group headings when followed by "Label: Value" detail bullets.
     if (/^[-*•]\s+/.test(trimmed)) {
       const items: string[] = [];
       while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
@@ -100,34 +102,99 @@ export function MarkdownText({ content }: { content: string }) {
         i++;
       }
       i--;
-      blocks.push(
-        <ul
-          key={key++}
-          className="list-disc pl-6 space-y-1 text-[13px] leading-[1.6] text-[var(--on-surface-variant)]"
-        >
-          {items.map((item, idx) => {
-            const kvMatch =
-              !item.includes("**") &&
-              item.match(/^([A-Za-zÀ-ÿ0-9\s/()-]{2,28}):\s+(.+)$/);
-            return (
-              <li key={idx} className="marker:text-[var(--outline)]">
-                {kvMatch ? (
-                  <>
-                    <span className="text-[var(--on-surface-variant)]">
-                      {kvMatch[1]}:{" "}
-                    </span>
-                    <span className="font-medium text-[var(--on-surface)]">
-                      {renderInline(kvMatch[2])}
-                    </span>
-                  </>
-                ) : (
-                  renderInline(item)
-                )}
-              </li>
-            );
-          })}
-        </ul>
+
+      const isKvLine = (line: string) =>
+        /^([A-Za-zÀ-ÿ0-9\s/()-]{2,28}):\s+(.+)$/.test(line);
+
+      const hasEntityGroups = items.some(
+        (item, idx) =>
+          !isKvLine(item) && idx < items.length - 1 && isKvLine(items[idx + 1])
       );
+
+      if (hasEntityGroups) {
+        const groups: Array<{ title?: string; details: string[] }> = [];
+        for (const item of items) {
+          if (!isKvLine(item)) {
+            groups.push({ title: item, details: [] });
+          } else {
+            if (groups.length === 0) groups.push({ details: [] });
+            groups[groups.length - 1].details.push(item);
+          }
+        }
+
+        blocks.push(
+          <div key={key++} className="flex flex-col divide-y divide-[var(--outline-variant)] my-1">
+            {groups.map((grp, gIdx) => (
+              <div key={gIdx} className="py-3 first:pt-1 last:pb-1 flex flex-col gap-1.5">
+                {grp.title && (
+                  <div className="flex items-start gap-2.5 text-[14px] leading-snug text-[var(--on-surface)]">
+                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[var(--primary-container)] font-mono-data text-[11px] font-bold text-[var(--primary)]">
+                      {gIdx + 1}
+                    </span>
+                    <div className="font-display font-bold text-[var(--on-surface)]">
+                      {renderInline(grp.title)}
+                    </div>
+                  </div>
+                )}
+                {grp.details.length > 0 && (
+                  <ul className="list-disc pl-11 space-y-1 text-[13px] leading-[1.55] text-[var(--on-surface-variant)]">
+                    {grp.details.map((detail, dIdx) => {
+                      const kvMatch =
+                        !detail.includes("**") &&
+                        detail.match(/^([A-Za-zÀ-ÿ0-9\s/()-]{2,28}):\s+(.+)$/);
+                      return (
+                        <li key={dIdx} className="marker:text-[var(--outline)]">
+                          {kvMatch ? (
+                            <>
+                              <span className="text-[var(--on-surface-variant)]">
+                                {kvMatch[1]}:{" "}
+                              </span>
+                              <span className="font-medium text-[var(--on-surface)]">
+                                {renderInline(kvMatch[2])}
+                              </span>
+                            </>
+                          ) : (
+                            renderInline(detail)
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      } else {
+        blocks.push(
+          <ul
+            key={key++}
+            className="list-disc pl-6 space-y-1 text-[13px] leading-[1.6] text-[var(--on-surface-variant)]"
+          >
+            {items.map((item, idx) => {
+              const kvMatch =
+                !item.includes("**") &&
+                item.match(/^([A-Za-zÀ-ÿ0-9\s/()-]{2,28}):\s+(.+)$/);
+              return (
+                <li key={idx} className="marker:text-[var(--outline)]">
+                  {kvMatch ? (
+                    <>
+                      <span className="text-[var(--on-surface-variant)]">
+                        {kvMatch[1]}:{" "}
+                      </span>
+                      <span className="font-medium text-[var(--on-surface)]">
+                        {renderInline(kvMatch[2])}
+                      </span>
+                    </>
+                  ) : (
+                    renderInline(item)
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        );
+      }
       continue;
     }
 
