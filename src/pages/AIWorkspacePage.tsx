@@ -153,12 +153,12 @@ export function AIWorkspacePage() {
     await handleLaunchGoal(instruction);
   };
 
-  // Steps stay open automatically while streaming OR when task has no HITL cards (read-only analysis).
-  // When paused at HITL, user can toggle steps with 1 click so the HITL Decision Card takes clean primary focus.
+  // Steps open automatically only while actively running/streaming; once finished,
+  // default collapsed so the AI answer / HITL decision stays crisp, and toggle cleanly on click.
   const isStepsExpanded = activeTask
     ? activeTask.status === "running"
       ? true
-      : stepsOpenByTask[activeTask.id] ?? taskApprovals.length === 0
+      : Boolean(stepsOpenByTask[activeTask.id])
     : false;
 
   const totalStepMs = activeTask
@@ -417,13 +417,15 @@ export function AIWorkspacePage() {
                   <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white overflow-hidden">
                   <button
                     type="button"
-                    onClick={() =>
+                    disabled={activeTask.status === "running"}
+                    onClick={() => {
+                      const taskId = activeTask.id;
                       setStepsOpenByTask((prev) => ({
                         ...prev,
-                        [activeTask.id]: !isStepsExpanded,
-                      }))
-                    }
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer"
+                        [taskId]: !Boolean(prev[taskId]),
+                      }));
+                    }}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer disabled:cursor-default"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 text-[13px]">
                       {activeTask.status === "running" ? (
@@ -584,7 +586,7 @@ export function AIWorkspacePage() {
                       <Bot className="size-4 text-[var(--primary)]" />
                       Ringkasan Keloola AI Agent
                     </div>
-                    <p className="text-[13px] leading-relaxed text-[var(--on-surface-variant)] whitespace-pre-line">
+                    <p className="text-[13.5px] leading-[1.65] text-[var(--on-surface)] whitespace-pre-line">
                       {activeTask.assistantReply}
                     </p>
                   </div>
