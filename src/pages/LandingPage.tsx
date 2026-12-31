@@ -273,46 +273,6 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Key Proof Strip */}
-        <section className="border-b border-[var(--outline-variant)] bg-[var(--surface)]">
-          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-              {[
-                {
-                  metric: "Terpadu",
-                  label: "Satu Pusat Kendali",
-                  sub: "Stok, penjualan, PO, & keuangan",
-                },
-                {
-                  metric: "Akurat",
-                  label: "Berbasis Data Nyata",
-                  sub: "Prediksi stok dari histori jual",
-                },
-                {
-                  metric: "Aman",
-                  label: "Kendali Penuh Pemilik",
-                  sub: "Pesanan & bayar wajib izin Anda",
-                },
-                {
-                  metric: "1-Klik",
-                  label: "Langsung Coba Demo",
-                  sub: "Tanpa perlu daftar akun dulu",
-                },
-              ].map((item) => (
-                <div key={item.label} className="flex flex-col gap-0.5">
-                  <p className="font-display text-[22px] sm:text-[24px] font-extrabold tracking-[-0.02em] text-[var(--on-surface)]">
-                    {item.metric}
-                  </p>
-                  <p className="text-[13.5px] font-semibold text-[var(--on-surface)]">
-                    {item.label}
-                  </p>
-                  <p className="text-[12px] text-[var(--on-surface-variant)]">{item.sub}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* How It Works */}
         <section id="cara-kerja" className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
