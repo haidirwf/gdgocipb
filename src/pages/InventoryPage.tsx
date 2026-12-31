@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownUp,
-  Bot,
   CheckCircle2,
   FolderPlus,
   History,
@@ -50,7 +49,6 @@ export function InventoryPage() {
     addCategory,
     deleteProduct,
     adjustInventory,
-    delegateToAgent,
   } = useOpsMate();
 
   const [query, setQuery] = useState("");
@@ -157,32 +155,21 @@ export function InventoryPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[22px] font-bold">
-            Stok & Produk
+            Manajemen Inventory & Pergerakan Stok
           </h2>
-          <p className="mt-1 text-[13px] text-[var(--on-surface-variant)]">
+          <p className="text-[13px] text-[var(--on-surface-variant)]">
             Valuasi total:{" "}
-            <span className="font-mono-data font-semibold text-[var(--on-surface)]">
+            <span className="font-mono-data font-bold text-[var(--on-surface)]">
               {formatIDR(totalValuation)}
             </span>{" "}
             • {dataset.products.length} produk aktif • {lowStockProducts.length} di
             bawah batas minimum.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            onClick={() =>
-              delegateToAgent(
-                "Pastikan seluruh stok bisnis cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian."
-              )
-            }
-          >
-            <Bot />
-            Minta Agent Restock
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => setCatOpen(true)}>
             <FolderPlus />
             Tambah Kategori
@@ -258,115 +245,14 @@ export function InventoryPage() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {/* Mobile Card List */}
-              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
-                {filteredProducts.map((p) => {
-                  const cat = dataset.categories.find(
-                    (c) => c.id === p.categoryId
-                  );
-                  const isLow = p.stockQty <= p.minStockThreshold;
-                  return (
-                    <div key={p.id} className="p-4 flex flex-col gap-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[14px] text-[var(--on-surface)] leading-snug">
-                            {p.name}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--on-surface-variant)]">
-                            <span className="font-code">{p.sku}</span>
-                            {cat ? ` · ${cat.name}` : ""}
-                          </p>
-                        </div>
-                        <Badge
-                          variant={isLow ? "destructive" : "success"}
-                          className="shrink-0"
-                        >
-                          {isLow ? <AlertTriangle /> : <CheckCircle2 />}
-                          {isLow ? "Rendah" : "Aman"}
-                        </Badge>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2 rounded-[10px] bg-[var(--surface)] p-2.5 text-[12px]">
-                        <div>
-                          <p className="text-[11px] text-[var(--on-surface-variant)]">
-                            Stok / Min
-                          </p>
-                          <p className="font-mono-data font-bold mt-0.5">
-                            {p.stockQty}/{p.minStockThreshold} {p.unit}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-[var(--on-surface-variant)]">
-                            Harga Jual
-                          </p>
-                          <p className="font-mono-data font-semibold mt-0.5">
-                            {formatIDR(p.sellingPrice)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-[var(--on-surface-variant)]">
-                            Valuasi
-                          </p>
-                          <p className="font-mono-data font-semibold mt-0.5">
-                            {formatIDR(p.stockQty * p.purchasePrice)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {isLow && (
-                          <Button
-                            size="sm"
-                            className="flex-1"
-                            onClick={() =>
-                              delegateToAgent(
-                                `Cari supplier terbaik dan siapkan PO restock untuk ${p.name} (${p.sku}) agar aman untuk 10 hari ke depan.`
-                              )
-                            }
-                          >
-                            <Bot />
-                            Restock AI
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={isLow ? "" : "flex-1"}
-                          onClick={() => setAdjustProductId(p.id)}
-                        >
-                          <SlidersHorizontal />
-                          Koreksi
-                        </Button>
-                        {state.activeRole !== "staff" && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 shrink-0"
-                            onClick={() => deleteProduct(p.id)}
-                            aria-label={`Hapus ${p.name}`}
-                          >
-                            <Trash2 className="text-[var(--error)]" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-                {filteredProducts.length === 0 && (
-                  <p className="p-8 text-center text-[13px] text-[var(--on-surface-variant)]">
-                    Tidak ada produk yang cocok dengan filter.
-                  </p>
-                )}
-              </div>
-
-              {/* Desktop Table */}
-              <div className="hidden md:block">
-                <Table>
+              <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Produk</TableHead>
+                    <TableHead>SKU & Produk</TableHead>
+                    <TableHead>Kategori</TableHead>
                     <TableHead className="text-right">Stok / Min</TableHead>
-                    <TableHead className="text-right">Harga</TableHead>
+                    <TableHead className="text-right">Harga Beli</TableHead>
+                    <TableHead className="text-right">Harga Jual</TableHead>
                     <TableHead className="text-right">Valuasi</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Aksi</TableHead>
@@ -380,59 +266,42 @@ export function InventoryPage() {
                     const isLow = p.stockQty <= p.minStockThreshold;
                     return (
                       <TableRow key={p.id}>
-                        <TableCell className="max-w-[230px]">
-                          <p className="font-semibold text-[13px] leading-snug truncate">
-                            {p.name}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--on-surface-variant)] truncate">
-                            <span className="font-code">{p.sku}</span>
-                            {cat ? ` · ${cat.name}` : ""}
+                        <TableCell>
+                          <p className="font-semibold text-[13px]">{p.name}</p>
+                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                            {p.sku}
+                            {p.expiryDate ? ` • Exp ${p.expiryDate}` : ""}
                           </p>
                         </TableCell>
-                        <TableCell className="text-right font-mono-data whitespace-nowrap">
+                        <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
+                          {cat?.name ?? "-"}
+                        </TableCell>
+                        <TableCell className="text-right font-mono-data">
                           <span className="font-bold">{p.stockQty}</span>{" "}
                           <span className="text-[var(--on-surface-variant)]">
                             / {p.minStockThreshold} {p.unit}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right font-mono-data whitespace-nowrap">
-                          <p className="text-[12px] font-semibold">
-                            {formatIDR(p.sellingPrice)}
-                          </p>
-                          <p className="text-[11px] text-[var(--on-surface-variant)]">
-                            Beli {formatIDR(p.purchasePrice)}
-                          </p>
+                        <TableCell className="text-right font-mono-data">
+                          {formatIDR(p.purchasePrice)}
                         </TableCell>
-                        <TableCell className="text-right font-mono-data font-semibold whitespace-nowrap">
+                        <TableCell className="text-right font-mono-data">
+                          {formatIDR(p.sellingPrice)}
+                        </TableCell>
+                        <TableCell className="text-right font-mono-data font-semibold">
                           {formatIDR(p.stockQty * p.purchasePrice)}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell>
                           <Badge variant={isLow ? "destructive" : "success"}>
                             {isLow ? <AlertTriangle /> : <CheckCircle2 />}
-                            {isLow ? "Rendah" : "Aman"}
+                            {isLow ? "Stok Rendah" : "Aman"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
+                        <TableCell className="text-right">
                           <div className="inline-flex items-center gap-1">
-                            {isLow && (
-                              <Button
-                                variant="default"
-                                size="sm"
-                                className="h-7 px-2 text-[11px]"
-                                onClick={() =>
-                                  delegateToAgent(
-                                    `Cari supplier terbaik dan siapkan PO restock untuk ${p.name} (${p.sku}) agar aman untuk 10 hari ke depan.`
-                                  )
-                                }
-                              >
-                                <Bot />
-                                Restock
-                              </Button>
-                            )}
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 px-2 text-[11px]"
                               onClick={() => setAdjustProductId(p.id)}
                             >
                               <SlidersHorizontal />
@@ -442,7 +311,6 @@ export function InventoryPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="size-7"
                                 onClick={() => deleteProduct(p.id)}
                                 aria-label={`Hapus ${p.name}`}
                               >
@@ -457,7 +325,7 @@ export function InventoryPage() {
                   {filteredProducts.length === 0 && (
                     <TableRow>
                       <TableCell
-                        colSpan={6}
+                        colSpan={8}
                         className="py-10 text-center text-[var(--on-surface-variant)]"
                       >
                         Tidak ada produk yang cocok dengan filter.
@@ -466,7 +334,6 @@ export function InventoryPage() {
                   )}
                 </TableBody>
               </Table>
-              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -496,22 +363,15 @@ export function InventoryPage() {
                     const prod = dataset.products.find(
                       (p) => p.id === m.productId
                     );
-                    const moveLabel: Record<string, string> = {
-                      sale: "Penjualan",
-                      purchase_receipt: "Terima PO",
-                      adjustment: "Koreksi",
-                      return: "Retur",
-                      initial: "Stok Awal",
-                    };
                     return (
                       <TableRow key={m.id}>
-                        <TableCell className="font-mono-data text-[12px] whitespace-nowrap">
+                        <TableCell className="font-mono-data text-[12px]">
                           {formatDateTime(m.createdAt)}
                         </TableCell>
                         <TableCell className="font-semibold text-[13px]">
                           {prod?.name ?? m.productId}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell>
                           <Badge
                             variant={
                               m.movementType === "purchase_receipt"
@@ -522,11 +382,11 @@ export function InventoryPage() {
                             }
                           >
                             <ArrowDownUp />
-                            {moveLabel[m.movementType] ?? m.movementType}
+                            {m.movementType}
                           </Badge>
                         </TableCell>
                         <TableCell
-                          className={`text-right font-mono-data font-bold whitespace-nowrap ${
+                          className={`text-right font-mono-data font-bold ${
                             m.quantityDelta > 0
                               ? "text-[var(--secondary)]"
                               : "text-[var(--error)]"
@@ -536,14 +396,14 @@ export function InventoryPage() {
                             ? `+${m.quantityDelta}`
                             : m.quantityDelta}
                         </TableCell>
-                        <TableCell className="text-right font-mono-data whitespace-nowrap">
+                        <TableCell className="text-right font-mono-data">
                           {m.quantityAfter}
                         </TableCell>
                         <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
-                          <p>{m.notes}</p>
-                          <p className="text-[11px] font-medium text-[var(--on-surface)] mt-0.5">
-                            Oleh {m.actorName}
-                          </p>
+                          {m.notes} •{" "}
+                          <span className="font-semibold text-[var(--on-surface)]">
+                            {m.actorName}
+                          </span>
                         </TableCell>
                       </TableRow>
                     );

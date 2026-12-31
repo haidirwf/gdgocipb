@@ -290,14 +290,6 @@ export interface AgentPlanStep {
   toolName?: AgentToolName;
   status: "pending" | "running" | "completed" | "awaiting_approval" | "failed";
   detail?: string;
-  resultTag?: string;
-}
-
-export interface LiveApprovalExecution {
-  approvalId: string;
-  title: string;
-  activeLabel: string;
-  steps: AgentPlanStep[];
 }
 
 export interface AgentTask {

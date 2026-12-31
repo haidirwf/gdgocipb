@@ -189,44 +189,44 @@ export function SalesPage() {
         </div>
       </div>
 
-      {/* Summary Strip: 1 highlight + 2 side-by-side on mobile */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-        <Card className="col-span-2 sm:col-span-1">
-          <CardContent className="p-4 sm:p-5">
-            <p className="text-[11px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)]">
+      {/* Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-5">
+            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
               Total Pendapatan
             </p>
-            <p className="mt-1 font-mono-data text-[19px] sm:text-[22px] font-bold">
+            <p className="mt-1 font-mono-data text-[22px] font-bold">
               {formatIDR(stats.revenue)}
             </p>
-            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)]">
+            <p className="text-[12px] text-[var(--on-surface-variant)]">
               Dari {stats.count} transaksi selesai
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 sm:p-5">
-            <p className="text-[11px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
-              Laba Kotor
+          <CardContent className="p-5">
+            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+              Laba Kotor Penjualan
             </p>
-            <p className="mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold text-[var(--secondary)] whitespace-nowrap">
+            <p className="mt-1 font-mono-data text-[22px] font-bold text-[var(--secondary)]">
               {formatIDR(stats.grossProfit)}
             </p>
-            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
-              Dikurangi HPP aktual
+            <p className="text-[12px] text-[var(--on-surface-variant)]">
+              Pendapatan dikurangi COGS aktual
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 sm:p-5">
-            <p className="text-[11px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
-              Rata-Rata / Order
+          <CardContent className="p-5">
+            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+              Rata-Rata Nilai Transaksi
             </p>
-            <p className="mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold whitespace-nowrap">
+            <p className="mt-1 font-mono-data text-[22px] font-bold">
               {formatIDR(stats.avgOrder)}
             </p>
-            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
-              Nilai transaksi (AOV)
+            <p className="text-[12px] text-[var(--on-surface-variant)]">
+              Average Order Value (AOV)
             </p>
           </CardContent>
         </Card>
@@ -241,52 +241,64 @@ export function SalesPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          {/* Mobile Card List */}
-          <div className="md:hidden divide-y divide-[var(--outline-variant)]">
-            {dataset.sales.map((sale) => {
-              const firstItem = sale.items[0];
-              const extraCount = sale.items.length - 1;
-              return (
-                <div key={sale.id} className="p-4 flex flex-col gap-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-code text-[12px] font-semibold text-[var(--on-surface)]">
-                        {sale.invoiceNumber}
-                      </p>
-                      <p className="text-[13px] font-semibold text-[var(--on-surface)] mt-0.5">
-                        {sale.customerName}
-                      </p>
-                      <p className="text-[11px] text-[var(--on-surface-variant)]">
-                        {formatDateTime(sale.soldAt)} ·{" "}
-                        {sale.channel === "csv_import" ? "CSV" : "Manual"}
-                      </p>
-                    </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Invoice & Waktu</TableHead>
+                <TableHead>Pelanggan</TableHead>
+                <TableHead>Item Terjual</TableHead>
+                <TableHead>Kanal</TableHead>
+                <TableHead className="text-right">Pendapatan</TableHead>
+                <TableHead className="text-right">Laba Kotor</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {dataset.sales.map((sale) => (
+                <TableRow key={sale.id}>
+                  <TableCell>
+                    <p className="font-mono-data text-[12px] font-bold">
+                      {sale.invoiceNumber}
+                    </p>
+                    <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                      {formatDateTime(sale.soldAt)}
+                    </p>
+                  </TableCell>
+                  <TableCell className="font-medium">
+                    {sale.customerName}
+                  </TableCell>
+                  <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
+                    {sale.items
+                      .map((it) => `${it.quantity}× ${it.productName}`)
+                      .join(", ")}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="neutral">
+                      {sale.channel === "csv_import" ? "CSV/Excel" : "Manual"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-mono-data font-semibold">
+                    {formatIDR(sale.totalRevenue)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono-data text-[var(--secondary)] font-semibold">
+                    {formatIDR(sale.totalRevenue - sale.totalCogs)}
+                  </TableCell>
+                  <TableCell>
                     <Badge
                       variant={
                         sale.status === "completed" ? "success" : "destructive"
                       }
-                      className="shrink-0"
                     >
+                      {sale.status === "completed" ? (
+                        <CheckCircle2 />
+                      ) : (
+                        <RotateCcw />
+                      )}
                       {sale.status === "completed" ? "Selesai" : "Retur"}
                     </Badge>
-                  </div>
-
-                  {firstItem && (
-                    <p className="text-[12px] text-[var(--on-surface-variant)]">
-                      {firstItem.quantity}× {firstItem.productName}
-                      {extraCount > 0 ? ` (+${extraCount} item lainnya)` : ""}
-                    </p>
-                  )}
-
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--outline-variant)]">
-                    <div>
-                      <p className="font-mono-data text-[14px] font-bold text-[var(--on-surface)]">
-                        {formatIDR(sale.totalRevenue)}
-                      </p>
-                      <p className="font-mono-data text-[11px] font-medium text-[var(--secondary)]">
-                        Laba {formatIDR(sale.totalRevenue - sale.totalCogs)}
-                      </p>
-                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
                     {sale.status === "completed" && (
                       <Button
                         variant="outline"
@@ -297,103 +309,11 @@ export function SalesPage() {
                         Retur
                       </Button>
                     )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Desktop Table */}
-          <div className="hidden md:block">
-            <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Invoice & Waktu</TableHead>
-                <TableHead>Pelanggan</TableHead>
-                <TableHead>Item Terjual</TableHead>
-                <TableHead className="text-right">Pendapatan / Laba</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dataset.sales.map((sale) => {
-                const firstItem = sale.items[0];
-                const extraCount = sale.items.length - 1;
-                const fullItemsTooltip = sale.items
-                  .map((it) => `${it.quantity}× ${it.productName}`)
-                  .join("\n");
-                return (
-                  <TableRow key={sale.id}>
-                    <TableCell className="whitespace-nowrap">
-                      <p className="font-code text-[12px] font-semibold">
-                        {sale.invoiceNumber}
-                      </p>
-                      <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)] mt-0.5">
-                        {formatDateTime(sale.soldAt)} ·{" "}
-                        {sale.channel === "csv_import" ? "CSV" : "Manual"}
-                      </p>
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {sale.customerName}
-                    </TableCell>
-                    <TableCell title={fullItemsTooltip}>
-                      {firstItem ? (
-                        <div>
-                          <p className="text-[13px] font-medium text-[var(--on-surface)] truncate max-w-[220px]">
-                            {firstItem.quantity}× {firstItem.productName}
-                          </p>
-                          {extraCount > 0 && (
-                            <p className="text-[11px] text-[var(--on-surface-variant)] mt-0.5">
-                              +{extraCount} produk lainnya ({sale.items.length} item)
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-mono-data whitespace-nowrap">
-                      <p className="text-[13px] font-semibold text-[var(--on-surface)]">
-                        {formatIDR(sale.totalRevenue)}
-                      </p>
-                      <p className="text-[11px] font-medium text-[var(--secondary)] mt-0.5">
-                        Laba {formatIDR(sale.totalRevenue - sale.totalCogs)}
-                      </p>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <Badge
-                        variant={
-                          sale.status === "completed" ? "success" : "destructive"
-                        }
-                      >
-                        {sale.status === "completed" ? (
-                          <CheckCircle2 />
-                        ) : (
-                          <RotateCcw />
-                        )}
-                        {sale.status === "completed" ? "Selesai" : "Retur"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
-                      {sale.status === "completed" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-8 px-2.5 text-[12px]"
-                          onClick={() => refundSale(sale.id)}
-                        >
-                          <RotateCcw />
-                          Retur
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
-          </div>
         </CardContent>
       </Card>
 

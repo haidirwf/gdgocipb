@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Bot,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -43,11 +42,11 @@ import { formatDate, formatDateTime, formatIDR } from "@/lib/utils";
 
 const PO_STATUS_LABEL: Record<PurchaseOrder["status"], string> = {
   draft: "Draft",
-  pending_approval: "Menunggu",
+  pending_approval: "Menunggu Persetujuan",
   approved: "Disetujui",
-  submitted: "Terkirim",
-  partially_received: "Parsial",
-  received: "Diterima",
+  submitted: "Terkirim ke Supplier",
+  partially_received: "Diterima Sebagian",
+  received: "Diterima Penuh",
   cancelled: "Dibatalkan",
   delivery_failed: "Gagal Kirim",
 };
@@ -58,7 +57,6 @@ export function ProcurementPage() {
     createManualPO,
     receiveGoods,
     setActiveSection,
-    delegateToAgent,
   } = useOpsMate();
 
   const [newPoOpen, setNewPoOpen] = useState(false);
@@ -141,26 +139,21 @@ export function ProcurementPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[22px] font-bold">
-            Pengadaan & Penerimaan (PO)
+            Pengadaan & Penerimaan Barang (Procurement)
           </h2>
-          <p className="mt-1 text-[13px] text-[var(--on-surface-variant)]">
-            Kelola Purchase Order, komparasi penawaran supplier, dan penerimaan barang parsial.
+          <p className="text-[13px] text-[var(--on-surface-variant)]">
+            Kelola Purchase Order, bandingkan penawaran supplier, dan konfirmasi penerimaan barang (termasuk parsial).
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            onClick={() =>
-              delegateToAgent(
-                "Pastikan seluruh stok bisnis cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian."
-              )
-            }
+            onClick={() => setActiveSection("ai-workspace")}
           >
-            <Bot />
-            Otomasi via Agent
+            Otomasi via AI Agent
           </Button>
           <Button onClick={() => setNewPoOpen(true)}>
             <Plus />
@@ -191,99 +184,11 @@ export function ProcurementPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              {/* Mobile Card List */}
-              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
-                {dataset.purchaseOrders.map((po) => {
-                  const sup = dataset.suppliers.find(
-                    (s) => s.id === po.supplierId
-                  );
-                  const canReceive =
-                    po.status === "submitted" ||
-                    po.status === "partially_received";
-                  return (
-                    <div key={po.id} className="p-4 flex flex-col gap-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[14px] text-[var(--on-surface)]">
-                            {sup?.name ?? po.supplierId}
-                          </p>
-                          <p className="text-[11px] text-[var(--on-surface-variant)] mt-0.5">
-                            <span className="font-code font-medium text-[var(--on-surface)]">
-                              {po.poNumber}
-                            </span>{" "}
-                            · ETA {formatDate(po.expectedDeliveryDate)}
-                          </p>
-                        </div>
-                        <Badge
-                          variant={
-                            po.status === "received"
-                              ? "success"
-                              : po.status === "pending_approval"
-                                ? "warning"
-                                : po.status === "cancelled" ||
-                                    po.status === "delivery_failed"
-                                  ? "destructive"
-                                  : "default"
-                          }
-                          className="shrink-0"
-                        >
-                          {PO_STATUS_LABEL[po.status]}
-                        </Badge>
-                      </div>
-
-                      <div className="rounded-[10px] bg-[var(--surface)] p-2.5 text-[12px] text-[var(--on-surface-variant)] flex flex-col gap-1">
-                        {po.items.map((it) => (
-                          <div key={it.id} className="flex justify-between gap-2">
-                            <span className="truncate">{it.productName}</span>
-                            <span className="font-mono-data font-semibold text-[var(--on-surface)] shrink-0">
-                              {it.quantityReceived}/{it.quantityOrdered} {it.unit}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <div>
-                          <p className="font-mono-data text-[15px] font-bold text-[var(--on-surface)]">
-                            {formatIDR(po.totalAmount)}
-                          </p>
-                          {po.shipmentTrackingCode && (
-                            <p className="font-code text-[11px] text-[var(--primary)]">
-                              Resi {po.shipmentTrackingCode}
-                            </p>
-                          )}
-                        </div>
-                        {po.status === "pending_approval" && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setActiveSection("ai-workspace")}
-                          >
-                            Tinjau
-                          </Button>
-                        )}
-                        {canReceive && (
-                          <Button
-                            size="sm"
-                            variant="success"
-                            onClick={() => openReceiveModal(po)}
-                          >
-                            <PackageCheck />
-                            Terima
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Desktop Table */}
-              <div className="hidden md:block">
-                <Table>
+              <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>No. PO & Supplier</TableHead>
+                    <TableHead>No. PO & Tanggal</TableHead>
+                    <TableHead>Supplier</TableHead>
                     <TableHead>Rincian Item</TableHead>
                     <TableHead className="text-right">Total Nilai</TableHead>
                     <TableHead>Estimasi & Resi</TableHead>
@@ -302,41 +207,41 @@ export function ProcurementPage() {
                     return (
                       <TableRow key={po.id}>
                         <TableCell>
-                          <p className="font-semibold text-[13px]">
-                            {sup?.name ?? po.supplierId}
+                          <p className="font-mono-data text-[12px] font-bold">
+                            {po.poNumber}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--on-surface-variant)] whitespace-nowrap">
-                            <span className="font-code font-medium text-[var(--on-surface)]">
-                              {po.poNumber}
-                            </span>{" "}
-                            · {formatDateTime(po.createdAt)}
+                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                            {formatDateTime(po.createdAt)}
                           </p>
+                        </TableCell>
+                        <TableCell className="font-semibold">
+                          {sup?.name ?? po.supplierId}
                         </TableCell>
                         <TableCell className="text-[12px] text-[var(--on-surface-variant)]">
                           {po.items.map((it) => (
-                            <div key={it.id} className="leading-snug">
-                              <span>{it.productName}</span>{" "}
-                              <span className="font-mono-data font-semibold text-[var(--on-surface)] whitespace-nowrap">
-                                ({it.quantityReceived}/{it.quantityOrdered}{" "}
-                                {it.unit})
+                            <div key={it.id}>
+                              {it.productName}:{" "}
+                              <span className="font-mono-data font-semibold text-[var(--on-surface)]">
+                                {it.quantityReceived}/{it.quantityOrdered}{" "}
+                                {it.unit}
                               </span>
                             </div>
                           ))}
                         </TableCell>
-                        <TableCell className="text-right font-mono-data font-bold whitespace-nowrap">
+                        <TableCell className="text-right font-mono-data font-bold">
                           {formatIDR(po.totalAmount)}
                         </TableCell>
-                        <TableCell className="text-[12px] whitespace-nowrap">
+                        <TableCell className="text-[12px]">
                           <p className="font-mono-data">
-                            ETA {formatDate(po.expectedDeliveryDate)}
+                            ETA: {formatDate(po.expectedDeliveryDate)}
                           </p>
                           {po.shipmentTrackingCode && (
-                            <p className="font-code text-[11px] text-[var(--primary)] mt-0.5">
-                              {po.shipmentTrackingCode}
+                            <p className="font-mono-data text-[11px] text-[var(--primary)]">
+                              Resi: {po.shipmentTrackingCode}
                             </p>
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell>
                           <Badge
                             variant={
                               po.status === "received"
@@ -361,14 +266,14 @@ export function ProcurementPage() {
                             {PO_STATUS_LABEL[po.status]}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
+                        <TableCell className="text-right">
                           {po.status === "pending_approval" && (
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => setActiveSection("ai-workspace")}
                             >
-                              Tinjau
+                              Tinjau Approval
                             </Button>
                           )}
                           {canReceive && (
@@ -378,7 +283,7 @@ export function ProcurementPage() {
                               onClick={() => openReceiveModal(po)}
                             >
                               <PackageCheck />
-                              Terima
+                              Konfirmasi Terima
                             </Button>
                           )}
                         </TableCell>
@@ -387,7 +292,6 @@ export function ProcurementPage() {
                   })}
                 </TableBody>
               </Table>
-              </div>
             </CardContent>
           </Card>
         </TabsContent>

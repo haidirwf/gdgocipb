@@ -641,7 +641,7 @@ function createKopiNusantaraSeed(): BusinessDataset {
       businessId,
       role: "assistant" as const,
       content:
-        "Asisten AI Keloola siap membantu operasional Kopi & Roastery Nusantara. Saat ini terdeteksi 4 SKU kritis mendekati batas minimum dan 1 draft PO (PO-20261226-002) yang menunggu persetujuan Anda. Ketik instruksi operasional atau gunakan skenario cepat di bawah.",
+        "Keloola AI Agent siap membantu operasional Kopi & Roastery Nusantara. Saat ini terdeteksi 4 SKU kritis mendekati batas minimum dan 1 draft PO (PO-20261226-002) yang menunggu persetujuan Anda. Ketik instruksi operasional atau gunakan skenario cepat di bawah.",
       taskId: "task-seed-1",
       approvalIds: ["apr-seed-1"],
       createdAt: daysAgo(0, 8),

@@ -51,7 +51,7 @@ export function AuthPage() {
               Keloola
             </p>
             <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Asisten Operasional AI untuk UMKM
+              Your AI Business Operations Assistant
             </p>
           </div>
         </div>
