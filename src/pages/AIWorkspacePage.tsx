@@ -125,6 +125,22 @@ export function AIWorkspacePage() {
     [dataset.approvals]
   );
 
+  const sortedTasks = useMemo(() => {
+    const getLastActiveMs = (t: (typeof dataset.agentTasks)[number]) => {
+      let latest = new Date(t.completedAt || t.startedAt).getTime();
+      for (const s of t.planSteps) {
+        if (s.createdAt) {
+          const ts = new Date(s.createdAt).getTime();
+          if (ts > latest) latest = ts;
+        }
+      }
+      return latest;
+    };
+    return [...dataset.agentTasks].sort(
+      (a, b) => getLastActiveMs(b) - getLastActiveMs(a)
+    );
+  }, [dataset.agentTasks]);
+
   const activeTask = useMemo(() => {
     if (!selectedTaskId) return null;
     return dataset.agentTasks.find((t) => t.id === selectedTaskId) ?? null;
@@ -296,12 +312,12 @@ export function AIWorkspacePage() {
               Riwayat Misi
             </p>
 
-            {dataset.agentTasks.length === 0 ? (
+            {sortedTasks.length === 0 ? (
               <p className="px-1.5 py-3 text-[12px] text-[var(--on-surface-variant)]">
                 Belum ada misi di workspace ini.
               </p>
             ) : (
-              dataset.agentTasks.map((task) => {
+              sortedTasks.map((task) => {
                 const isSelected =
                   selectedTaskId === task.id && !selectedApprovalId;
 

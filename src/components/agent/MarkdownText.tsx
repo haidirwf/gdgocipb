@@ -52,6 +52,7 @@ export function MarkdownText({ content }: { content: string }) {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
   let key = 0;
+  let listCounter = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
@@ -61,6 +62,7 @@ export function MarkdownText({ content }: { content: string }) {
     }
 
     if (/^-{3,}$|^\*{3,}$/.test(trimmed)) {
+      listCounter = 0;
       blocks.push(
         <hr key={key++} className="my-3 border-[var(--outline-variant)]" />
       );
@@ -69,6 +71,7 @@ export function MarkdownText({ content }: { content: string }) {
 
     const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
     if (headingMatch) {
+      listCounter = 0;
       blocks.push(
         <h4
           key={key++}
@@ -124,12 +127,14 @@ export function MarkdownText({ content }: { content: string }) {
 
         blocks.push(
           <div key={key++} className="flex flex-col divide-y divide-[var(--outline-variant)] my-1">
-            {groups.map((grp, gIdx) => (
+            {groups.map((grp, gIdx) => {
+              const displayNum = grp.title ? ++listCounter : 0;
+              return (
               <div key={gIdx} className="py-3 first:pt-1 last:pb-1 flex flex-col gap-1.5">
                 {grp.title && (
                   <div className="flex items-start gap-2.5 text-[14px] leading-snug text-[var(--on-surface)]">
                     <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[var(--primary-container)] font-mono-data text-[11px] font-bold text-[var(--primary)]">
-                      {gIdx + 1}
+                      {displayNum}
                     </span>
                     <div className="font-display font-bold text-[var(--on-surface)]">
                       {renderInline(grp.title)}
@@ -162,7 +167,8 @@ export function MarkdownText({ content }: { content: string }) {
                   </ul>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         );
       } else {
@@ -198,23 +204,25 @@ export function MarkdownText({ content }: { content: string }) {
       continue;
     }
 
-    // Numbered item header (prominent structured title)
+    // Numbered item header (auto-incrementing counter so repeated "1." still renders 1, 2, 3...)
     const numMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
     if (numMatch) {
+      const displayNum = ++listCounter;
       blocks.push(
         <div
           key={key++}
           className="flex items-start gap-2.5 mt-3 first:mt-0 text-[14px] leading-snug text-[var(--on-surface)]"
         >
-          <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[var(--surface-container)] font-mono-data text-[11px] font-bold text-[var(--on-surface)]">
-            {numMatch[1]}
+          <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[var(--primary-container)] font-mono-data text-[11px] font-bold text-[var(--primary)]">
+            {displayNum}
           </span>
-          <div className="font-medium">{renderInline(numMatch[2])}</div>
+          <div className="font-display font-bold">{renderInline(numMatch[2])}</div>
         </div>
       );
       continue;
     }
 
+    listCounter = 0;
     blocks.push(
       <p
         key={key++}
