@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
@@ -14,6 +15,8 @@ interface LandingPageProps {
   onEnterDemo: () => void;
   onOpenAuth: () => void;
 }
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const CAPABILITIES = [
   {
@@ -56,14 +59,40 @@ const FLOW_STEPS = [
   },
 ];
 
+const HERO_TRACE_STEPS = [
+  {
+    title: "Membaca stok & histori penjualan",
+    detail: " — 3 produk di bawah batas aman",
+    pending: false,
+  },
+  {
+    title: "Membandingkan harga supplier",
+    detail: " — hemat Rp 75.400 (kirim 1 hari)",
+    pending: false,
+  },
+  {
+    title: "Menunggu persetujuan pemilik",
+    detail: " — draft PO siap ditinjau",
+    pending: true,
+  },
+];
+
 export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-[var(--surface-card)] text-[var(--on-surface)] overflow-x-clip">
       {/* Navbar */}
-      <header className="sticky top-0 z-30 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]/95 backdrop-blur-sm">
+      <motion.header
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: EASE }}
+        className="sticky top-0 z-30 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]/95 backdrop-blur-sm"
+      >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <a href="#top" className="flex items-center gap-2.5 shrink-0">
-            <KeloolaMark size="md" />
+          <a href="#top" className="group flex items-center gap-2.5 shrink-0">
+            <KeloolaMark
+              size="md"
+              className="transition-transform duration-200 group-hover:scale-105"
+            />
             <span className="font-display text-[17px] font-extrabold tracking-[-0.02em] text-[var(--on-surface)]">
               Keloola
             </span>
@@ -94,7 +123,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
             </Button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <main id="top">
         {/* Hero — Clean Left-Aligned Split */}
@@ -102,25 +131,45 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
             <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
               <div className="min-w-0 lg:col-span-7">
-                <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
+                <motion.p
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: EASE }}
+                  className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]"
+                >
                   Asisten Operasional AI untuk UMKM Indonesia
-                </p>
+                </motion.p>
 
-                <h1 className="font-display mt-4 text-[34px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[var(--on-surface)] sm:text-[48px]">
+                <motion.h1
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.42, delay: 0.06, ease: EASE }}
+                  className="font-display mt-4 text-[34px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[var(--on-surface)] sm:text-[48px]"
+                >
                   Urus stok, supplier, dan pengadaan{" "}
                   <span className="text-[var(--primary)]">dalam satu kendali.</span>
-                </h1>
+                </motion.h1>
 
-                <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-[var(--on-surface-variant)] sm:text-[17px]">
+                <motion.p
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.42, delay: 0.12, ease: EASE }}
+                  className="mt-5 max-w-xl text-[16px] leading-relaxed text-[var(--on-surface-variant)] sm:text-[17px]"
+                >
                   Biarkan asisten AI membaca posisi stok, membandingkan harga supplier, dan
                   menyiapkan Purchase Order—tetap dengan{" "}
                   <strong className="font-semibold text-[var(--on-surface)]">
                     persetujuan akhir di tangan Anda
                   </strong>
                   .
-                </p>
+                </motion.p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3">
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: 0.18, ease: EASE }}
+                  className="mt-8 flex flex-wrap items-center gap-3"
+                >
                   <Button onClick={onEnterDemo} className="min-h-[46px] px-6 text-[14.5px]">
                     Buka Dashboard Demo
                     <ArrowRight className="size-4" />
@@ -132,9 +181,14 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                   >
                     Masuk / Daftar Akun
                   </Button>
-                </div>
+                </motion.div>
 
-                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[var(--on-surface-variant)]">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.45, delay: 0.25 }}
+                  className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[var(--on-surface-variant)]"
+                >
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
                     Demo 1-klik tanpa daftar
@@ -147,14 +201,23 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                     <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
                     100% kendali di tangan pemilik
                   </span>
-                </div>
+                </motion.div>
               </div>
 
               {/* Right Product Preview Stack */}
-              <div className="min-w-0 lg:col-span-5">
+              <motion.div
+                initial={{ opacity: 0, y: 22, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.52, delay: 0.2, ease: EASE }}
+                className="min-w-0 lg:col-span-5"
+              >
                 <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface)] p-4 flex flex-col gap-3">
                   {/* Top Approval Card */}
-                  <div className="min-w-0 rounded-[12px] border border-[#F59E0B]/40 bg-[var(--surface-card)] p-4">
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                    className="min-w-0 rounded-[12px] border border-[#F59E0B]/40 bg-[var(--surface-card)] p-4"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="font-display text-[13.5px] font-bold text-[var(--on-surface)]">
@@ -195,51 +258,55 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                       <span className="truncate">CV Sumber Dairy Nusantara · Kirim 1 hari</span>
                       <span className="font-code font-medium shrink-0">PO-1EY3</span>
                     </div>
-                  </div>
+                  </motion.div>
 
                   {/* Bottom Step Summary Card */}
-                  <div className="min-w-0 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4">
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                    className="min-w-0 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4"
+                  >
                     <div className="font-display text-[13px] font-bold text-[var(--on-surface)]">
                       Ringkasan Langkah Asisten
                     </div>
                     <ol className="mt-3 space-y-2.5 text-[12px]">
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--secondary)]" />
-                        <div className="min-w-0">
-                          <span className="font-semibold text-[var(--on-surface)]">
-                            Membaca stok &amp; histori penjualan
-                          </span>
-                          <span className="text-[var(--on-surface-variant)]">
-                            {" "}— 3 produk di bawah batas aman
-                          </span>
-                        </div>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--secondary)]" />
-                        <div className="min-w-0">
-                          <span className="font-semibold text-[var(--on-surface)]">
-                            Membandingkan harga supplier
-                          </span>
-                          <span className="text-[var(--on-surface-variant)]">
-                            {" "}— hemat Rp 75.400 (kirim 1 hari)
-                          </span>
-                        </div>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <ClipboardCheck className="mt-0.5 size-3.5 shrink-0 text-[var(--warning)]" />
-                        <div className="min-w-0">
-                          <span className="font-semibold text-[var(--warning)]">
-                            Menunggu persetujuan pemilik
-                          </span>
-                          <span className="text-[var(--on-surface-variant)]">
-                            {" "}— draft PO siap ditinjau
-                          </span>
-                        </div>
-                      </li>
+                      {HERO_TRACE_STEPS.map((item, idx) => (
+                        <motion.li
+                          key={item.title}
+                          initial={{ opacity: 0, x: -8 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{
+                            duration: 0.3,
+                            delay: 0.36 + idx * 0.12,
+                            ease: EASE,
+                          }}
+                          className="flex items-start gap-2.5"
+                        >
+                          {item.pending ? (
+                            <ClipboardCheck className="mt-0.5 size-3.5 shrink-0 text-[var(--warning)]" />
+                          ) : (
+                            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--secondary)]" />
+                          )}
+                          <div className="min-w-0">
+                            <span
+                              className={
+                                item.pending
+                                  ? "font-semibold text-[var(--warning)]"
+                                  : "font-semibold text-[var(--on-surface)]"
+                              }
+                            >
+                              {item.title}
+                            </span>
+                            <span className="text-[var(--on-surface-variant)]">
+                              {item.detail}
+                            </span>
+                          </div>
+                        </motion.li>
+                      ))}
                     </ol>
-                  </div>
+                  </motion.div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
@@ -250,7 +317,13 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           className="border-b border-[var(--outline-variant)] bg-[var(--surface)]"
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <div className="max-w-[540px]">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.4, ease: EASE }}
+              className="max-w-[540px]"
+            >
               <h2 className="font-display text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
                 Dirancang khusus untuk operasional UMKM berbasis stok.
               </h2>
@@ -258,14 +331,22 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                 Bukan sekadar obrolan teks—setiap instruksi terhubung langsung ke stok gudang,
                 daftar supplier, dan laporan keuangan Anda.
               </p>
-            </div>
+            </motion.div>
 
             <div className="mt-10 grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[var(--outline-variant)]">
               {CAPABILITIES.map((item, idx) => {
                 const Icon = item.icon;
                 return (
-                  <div
+                  <motion.div
                     key={item.title}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{
+                      duration: 0.4,
+                      delay: idx * 0.08,
+                      ease: EASE,
+                    }}
                     className={
                       idx === 0
                         ? "md:pr-8"
@@ -283,7 +364,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                     <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--on-surface-variant)]">
                       {item.desc}
                     </p>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -297,19 +378,33 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <div className="grid gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-4">
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.4, ease: EASE }}
+                className="lg:col-span-4"
+              >
                 <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
                   Cara Kerja
                 </p>
                 <h2 className="font-display mt-2.5 text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
                   Dari stok menipis sampai barang diterima, dalam 4 langkah jelas.
                 </h2>
-              </div>
+              </motion.div>
 
               <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:col-span-8">
-                {FLOW_STEPS.map((step) => (
-                  <div
+                {FLOW_STEPS.map((step, idx) => (
+                  <motion.div
                     key={step.num}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{
+                      duration: 0.38,
+                      delay: idx * 0.07,
+                      ease: EASE,
+                    }}
                     className="border-t border-[var(--outline-variant)] pt-4"
                   >
                     <span className="font-code text-[12px] font-semibold text-[var(--primary)]">
@@ -321,7 +416,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                     <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--on-surface-variant)]">
                       {step.desc}
                     </p>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </div>
@@ -331,7 +426,13 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
         {/* Owner Control + Closing CTA (Gray) */}
         <section id="kendali" className="bg-[var(--surface)]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.44, ease: EASE }}
+              className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end"
+            >
               <div className="max-w-xl">
                 <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--primary)]">
                   <ShieldCheck className="size-4" />
@@ -359,7 +460,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                   Masuk / Daftar Akun
                 </Button>
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
       </main>

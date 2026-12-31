@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { OpsMateProvider, useOpsMate } from "@/context/OpsMateContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -117,10 +118,12 @@ function KeloolaRouter() {
 export function App() {
   return (
     <ErrorBoundary>
-      <OpsMateProvider>
-        <KeloolaRouter />
-        <Toaster position="top-right" richColors closeButton />
-      </OpsMateProvider>
+      <MotionConfig reducedMotion="user">
+        <OpsMateProvider>
+          <KeloolaRouter />
+          <Toaster position="top-right" richColors closeButton />
+        </OpsMateProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

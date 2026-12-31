@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
@@ -367,12 +368,16 @@ export function AIWorkspacePage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {GOAL_BLUEPRINTS.map((bp) => {
+                  {GOAL_BLUEPRINTS.map((bp, idx) => {
                     const Icon = bp.icon;
                     return (
-                      <button
+                      <motion.button
                         key={bp.id}
                         type="button"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.28, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                        whileHover={{ y: -2 }}
                         disabled={isAgentRunning}
                         onClick={() => handleLaunchGoal(bp.prompt)}
                         className="group text-left rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 hover:border-[var(--primary)] motion-state cursor-pointer flex flex-col justify-between gap-3.5 disabled:opacity-60"
@@ -397,7 +402,7 @@ export function AIWorkspacePage() {
                           </span>
                           <ArrowRight className="size-3.5 text-[var(--primary)] opacity-75 group-hover:opacity-100 motion-state" />
                         </div>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -571,36 +576,47 @@ export function AIWorkspacePage() {
                 {/* Primary Hero: Interactive HITL Approval Cards */}
                 {taskApprovals.length > 0 && (
                   <div className="flex flex-col gap-3">
-                    {taskApprovals.map((apr) => (
-                      <HitlApprovalCard
+                    {taskApprovals.map((apr, idx) => (
+                      <motion.div
                         key={apr.id}
-                        approval={apr}
-                        linkedPo={dataset.purchaseOrders.find(
-                          (po) => po.id === apr.targetEntityId
-                        )}
-                        comparisonEvidence={activeTask.comparisonEvidence}
-                        activeRole={state.activeRole}
-                        currentNetCashFlow={financial.netCashFlow}
-                        isExecuting={executingApprovalId === apr.id}
-                        onUpdateItem={updatePendingApprovalItem}
-                        onDecide={decideApproval}
-                        onGoToReceive={() =>
-                          navigateTo("supply-chain", "orders")
-                        }
-                      />
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.28, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <HitlApprovalCard
+                          approval={apr}
+                          linkedPo={dataset.purchaseOrders.find(
+                            (po) => po.id === apr.targetEntityId
+                          )}
+                          comparisonEvidence={activeTask.comparisonEvidence}
+                          activeRole={state.activeRole}
+                          currentNetCashFlow={financial.netCashFlow}
+                          isExecuting={executingApprovalId === apr.id}
+                          onUpdateItem={updatePendingApprovalItem}
+                          onDecide={decideApproval}
+                          onGoToReceive={() =>
+                            navigateTo("supply-chain", "orders")
+                          }
+                        />
+                      </motion.div>
                     ))}
                   </div>
                 )}
 
                 {/* Executive Summary */}
                 {activeTask.assistantReply && activeTask.status !== "running" && (
-                  <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-5 flex flex-col gap-3">
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-5 flex flex-col gap-3"
+                  >
                     <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--outline-variant)] text-[12px] font-bold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
                       <Bot className="size-4 text-[var(--primary)]" />
                       Ringkasan Keloola AI Agent
                     </div>
                     <MarkdownText content={activeTask.assistantReply} />
-                  </div>
+                  </motion.div>
                 )}
               </>
             )}

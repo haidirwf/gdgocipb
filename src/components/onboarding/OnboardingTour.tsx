@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const TOUR_STORAGE_KEY = "keloola_onboarding_tour_seen_v1";
 
@@ -286,91 +289,108 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, handleClose]);
 
-  if (!open) return null;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
 
   const cutout = rect
     ? {
         x: Math.max(4, rect.left - CUTOUT_PAD),
         y: Math.max(4, rect.top - CUTOUT_PAD),
-        w: Math.min(window.innerWidth - 8, rect.width + CUTOUT_PAD * 2),
-        h: Math.min(window.innerHeight - 8, rect.height + CUTOUT_PAD * 2),
+        w: Math.min(vw - 8, rect.width + CUTOUT_PAD * 2),
+        h: Math.min(vh - 8, rect.height + CUTOUT_PAD * 2),
       }
     : null;
 
   const popoverPos = rect
     ? computePopoverPosition(rect, step.preferredPlacement, popoverHeight)
     : {
-        top: Math.max(80, window.innerHeight / 2 - popoverHeight / 2),
-        left: Math.max(
-          VIEWPORT_MARGIN,
-          window.innerWidth / 2 - POPOVER_WIDTH / 2
-        ),
+        top: Math.max(80, vh / 2 - popoverHeight / 2),
+        left: Math.max(VIEWPORT_MARGIN, vw / 2 - POPOVER_WIDTH / 2),
         placement: "bottom" as Placement,
         arrowOffset: POPOVER_WIDTH / 2,
       };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="keloola-tour-title"
-      className="fixed inset-0 z-50"
-    >
-      {/* Dimmed Overlay with SVG Cutout Highlight */}
-      <svg
-        onClick={handleClose}
-        className="fixed inset-0 h-full w-full cursor-pointer"
-      >
-        <defs>
-          <mask id="keloola-spotlight-mask">
-            <rect x="0" y="0" width="100%" height="100%" fill="white" />
-            {cutout && (
-              <rect
-                x={cutout.x}
-                y={cutout.y}
-                width={cutout.w}
-                height={cutout.h}
-                rx={12}
-                ry={12}
-                fill="black"
-              />
-            )}
-          </mask>
-        </defs>
-        <rect
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          fill="rgba(11, 28, 48, 0.52)"
-          mask="url(#keloola-spotlight-mask)"
-        />
-      </svg>
-
-      {/* Crisp Primary Highlight Frame */}
-      {cutout && (
+    <AnimatePresence>
+      {open && (
         <div
-          aria-hidden="true"
-          style={{
-            top: cutout.y,
-            left: cutout.x,
-            width: cutout.w,
-            height: cutout.h,
-          }}
-          className="pointer-events-none fixed rounded-[12px] border-2 border-[var(--primary)] transition-all duration-200 ease-out"
-        />
-      )}
-
-      {/* Anchored Popover Card (Flat Border, Clean Corporate Modern) */}
-      <div
-        ref={popoverRef}
-        style={{
-          top: popoverPos.top,
-          left: popoverPos.left,
-          width: Math.min(POPOVER_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2),
-        }}
-        className="fixed z-10 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4 transition-all duration-200 ease-out"
+          key="keloola-onboarding-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="keloola-tour-title"
+        className="fixed inset-0 z-50"
       >
+        {/* Dimmed Overlay with Animated SVG Cutout Highlight */}
+        <motion.svg
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={handleClose}
+          className="fixed inset-0 h-full w-full cursor-pointer"
+        >
+          <defs>
+            <mask id="keloola-spotlight-mask">
+              <rect x="0" y="0" width="100%" height="100%" fill="white" />
+              {cutout && (
+                <motion.rect
+                  animate={{
+                    x: cutout.x,
+                    y: cutout.y,
+                    width: cutout.w,
+                    height: cutout.h,
+                  }}
+                  transition={{ duration: 0.28, ease: EASE }}
+                  rx={12}
+                  ry={12}
+                  fill="black"
+                />
+              )}
+            </mask>
+          </defs>
+          <rect
+            x="0"
+            y="0"
+            width="100%"
+            height="100%"
+            fill="rgba(11, 28, 48, 0.52)"
+            mask="url(#keloola-spotlight-mask)"
+          />
+        </motion.svg>
+
+        {/* Crisp Animated Primary Highlight Frame */}
+        {cutout && (
+          <motion.div
+            aria-hidden="true"
+            animate={{
+              top: cutout.y,
+              left: cutout.x,
+              width: cutout.w,
+              height: cutout.h,
+            }}
+            transition={{ duration: 0.28, ease: EASE }}
+            className="pointer-events-none fixed rounded-[12px] border-2 border-[var(--primary)]"
+          />
+        )}
+
+        {/* Anchored Popover Card with Smooth Motion */}
+        <motion.div
+          key={step.target}
+          ref={popoverRef}
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{
+            opacity: 1,
+            scale: 1,
+            top: popoverPos.top,
+            left: popoverPos.left,
+          }}
+          exit={{ opacity: 0, scale: 0.96 }}
+          transition={{ duration: 0.24, ease: EASE }}
+          style={{
+            width: Math.min(POPOVER_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2),
+          }}
+          className="fixed z-10 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4"
+        >
         {/* Directional Arrow */}
         {cutout && popoverPos.placement === "bottom" && (
           <span
@@ -465,8 +485,10 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
               </Button>
             )}
           </div>
-        </div>
+          </div>
+        </motion.div>
       </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }
