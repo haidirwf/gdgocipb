@@ -570,7 +570,28 @@ Deno.serve(async (req: Request) => {
             throw new Error(`Supplier ${supplierId} not found in business`);
           }
 
-          const totalAmount = items.reduce(
+          // Server-side duplicate PO guard: filter out SKUs already covered by an open PO
+          const { data: openPos } = await supabase
+            .from("purchase_orders")
+            .select("po_number, purchase_order_items(product_id)")
+            .eq("business_id", body.business_id)
+            .in("status", ["draft", "pending_approval", "submitted"]);
+
+          const coveredIds = new Set<string>();
+          for (const op of (openPos ?? []) as Array<Record<string, unknown>>) {
+            const lines = (op.purchase_order_items as Array<{ product_id: string }>) ?? [];
+            for (const l of lines) coveredIds.add(String(l.product_id));
+          }
+
+          const filteredItems = items.filter((it) => !coveredIds.has(String(it.product_id)));
+          const skippedCount = items.length - filteredItems.length;
+          if (filteredItems.length === 0) {
+            output = {
+              skipped: true,
+              reason: "Seluruh produk pada permintaan ini sudah tercakup dalam Purchase Order aktif atau menunggu persetujuan Owner (proteksi idempotensi).",
+            };
+          } else {
+          const totalAmount = filteredItems.reduce(
             (acc, it) => acc + Number(it.quantity) * Number(it.unit_price),
             0
           );
@@ -590,7 +611,7 @@ Deno.serve(async (req: Request) => {
               status: "pending_approval",
               total_amount: totalAmount,
               expected_delivery_date: expectedDate,
-              idempotency_key: `IDEM-${task.id}-${supplierId}`,
+              idempotency_key: `IDEM-${task.id}-${supplierId}-${crypto.randomUUID().slice(0, 6)}`,
               created_by_agent_task_id: task.id,
               notes: String(
                 args.notes ??
@@ -602,7 +623,7 @@ Deno.serve(async (req: Request) => {
           if (poErr) throw poErr;
 
           await supabase.from("purchase_order_items").insert(
-            items.map((it) => ({
+            filteredItems.map((it) => ({
               business_id: body.business_id,
               purchase_order_id: po.id,
               product_id: it.product_id,
@@ -619,7 +640,7 @@ Deno.serve(async (req: Request) => {
             supplierName: supplier.name,
             totalAmount,
             expectedDeliveryDate: expectedDate,
-            items,
+            items: filteredItems,
           };
           const payloadHash = await sha256Hex(JSON.stringify(snapshot));
           const expiryMin = Number(biz?.approval_expiry_minutes ?? 120);
@@ -632,7 +653,7 @@ Deno.serve(async (req: Request) => {
               task_id: task.id,
               action_type: "submit_purchase_order",
               title: `Kirim Purchase Order ${poNumber}`,
-              summary: `Draft PO (${items.length} item) ke ${supplier.name} senilai Rp ${totalAmount.toLocaleString("id-ID")}. Estimasi tiba ${supplier.delivery_lead_days} hari.`,
+              summary: `Draft PO (${filteredItems.length} item) ke ${supplier.name} senilai Rp ${totalAmount.toLocaleString("id-ID")}. Estimasi tiba ${supplier.delivery_lead_days} hari.`,
               target_entity_id: po.id,
               supplier_name: supplier.name,
               amount: totalAmount,
@@ -654,10 +675,12 @@ Deno.serve(async (req: Request) => {
               total_amount: totalAmount,
               supplier_name: supplier.name,
             },
+            skipped_duplicate_items: skippedCount,
             approval_id: approval?.id ?? null,
             payload_hash: payloadHash,
             requires_human_approval: true,
           };
+          }
         } else if (toolName === "get_order_status") {
           const { data, error } = await supabase
             .from("purchase_orders")

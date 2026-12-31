@@ -86,7 +86,7 @@ export function SettingsPage() {
         </p>
         <Button variant="outline" onClick={resetDemoData}>
           <RotateCcw />
-          Reset Data Demo
+          {isLiveSupabase ? "Sinkronkan Data Live" : "Reset Data Demo"}
         </Button>
       </div>
 
