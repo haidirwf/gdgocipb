@@ -167,6 +167,9 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
               >
                 Masuk Demo Langsung (1-Klik)
               </Button>
+              <p className="text-[11px] leading-snug text-[var(--on-surface-variant)]">
+                Mode demo berjalan lokal tanpa login. Untuk menguji AI server langsung, masuk lewat tab <strong>Masuk</strong> menggunakan email <span className="font-code font-medium text-[var(--on-surface)]">raka@kopinusantara.id</span>.
+              </p>
             </div>
 
             <Tabs defaultValue="login">

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -92,6 +92,14 @@ export function AIWorkspacePage() {
   const [expandedStepIds, setExpandedStepIds] = useState<
     Record<string, boolean>
   >({});
+  const [autoMonitor, setAutoMonitor] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("keloola_auto_monitor_v1") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const autoTriggeredRef = useRef(false);
 
   const financial = useMemo(() => calculateFinancialSummary(dataset), [dataset]);
   const forecasts = useMemo(
@@ -166,6 +174,28 @@ export function AIWorkspacePage() {
     await runAgentInstruction(promptText);
   };
 
+  // Bounded autonomous mode: when enabled, auto-draft a restock PO once per session
+  // for uncovered critical SKUs — still strictly stops at Owner approval.
+  useEffect(() => {
+    if (!autoMonitor || autoTriggeredRef.current || isAgentRunning) return;
+    if (uncoveredShortages.length === 0) return;
+    autoTriggeredRef.current = true;
+    void runAgentInstruction(GOAL_BLUEPRINTS[0].prompt);
+  }, [autoMonitor, isAgentRunning, uncoveredShortages.length, runAgentInstruction]);
+
+  const toggleAutoMonitor = () => {
+    setAutoMonitor((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("keloola_auto_monitor_v1", String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      if (next) autoTriggeredRef.current = false;
+      return next;
+    });
+  };
+
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await handleLaunchGoal(instruction);
@@ -237,9 +267,24 @@ export function AIWorkspacePage() {
             standaloneApprovals.length > 0 ||
             receivablePos.length > 0) && (
             <div className="p-3 flex flex-col gap-1.5">
-              <p className="px-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--outline)]">
-                Perlu Perhatian
-              </p>
+              <div className="px-1.5 flex items-center justify-between gap-2">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--outline)]">
+                  Perlu Perhatian
+                </p>
+                <button
+                  type="button"
+                  onClick={toggleAutoMonitor}
+                  title="Otomatis siapkan draft PO saat ada stok kritis (tetap menunggu izin pemilik)"
+                  className={cn(
+                    "text-[10.5px] font-semibold rounded-[5px] px-1.5 py-0.5 motion-state cursor-pointer",
+                    autoMonitor
+                      ? "bg-[var(--primary-container)] text-[var(--primary)]"
+                      : "text-[var(--outline)] hover:bg-[var(--surface-container)]"
+                  )}
+                >
+                  Auto: {autoMonitor ? "ON" : "OFF"}
+                </button>
+              </div>
 
               {uncoveredShortages.length > 0 && (
                 <button

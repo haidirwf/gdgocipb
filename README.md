@@ -291,7 +291,9 @@ IPB/
 
 ## 📚 Akses Demo & Dokumentasi Terkait
 
-- **Akses Demo Langsung (Tanpa Daftar):** Klik tombol **Buka Dashboard Demo** pada `/` (Landing Page) untuk langsung masuk ke workspace *Kopi & Roastery Nusantara* (`raka@kopinusantara.id`) dengan opsi ganti peran `Owner` / `Staff` di sidebar.
+- **Akses Demo Langsung (Tanpa Daftar):** Klik tombol **Buka Dashboard Demo** pada `/` (Landing Page) untuk langsung masuk ke workspace *Kopi & Roastery Nusantara* (`raka@kopinusantara.id`) dalam mode sandbox lokal (lengkap dengan opsi ganti peran `Owner` / `Staff` dan toggle **Auto: ON/OFF** di panel *Perlu Perhatian*).
+- **Mode Live (AI Server Asli):** Buka `/login` → tab **Masuk** menggunakan akun Supabase (`raka@kopinusantara.id`) untuk menguji pemanggilan fungsi **Google Gemini 3.5 Flash-Lite** langsung melalui Edge Function `opsmate-agent`.
+- **Pengiriman PO Eksternal:** Edge Function `execute-approval` mendukung pengiriman **Webhook** (`suppliers.webhook_url`) dan **Email Resend** (`RESEND_API_KEY`). Jika secret belum diatur, pengiriman otomatis tercatat pada mode simulasi terverifikasi (`sandbox_logged`).
 - **Panduan Interaktif:** Klik tombol **Panduan** di header kanan atas kapan saja untuk memutar ulang tur 5 langkah.
 - **Data Sintetis:** Seluruh produk, transaksi, pemasok, dan profil pengguna di aplikasi merupakan data contoh untuk keperluan demonstrasi.
 - **Spesifikasi Produk:** Baca selengkapnya pada [PRD.md](PRD.md).
