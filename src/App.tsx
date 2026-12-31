@@ -50,9 +50,10 @@ function KeloolaRouter() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // Automatically enter workspace when an active live Supabase session is detected
+  // Only redirect away from /login when an active live Supabase session is already authenticated.
+  // Never force-redirect from "/" so users can always inspect the Landing Page.
   useEffect(() => {
-    if (isLiveSupabase && state.currentUser && viewMode !== "app") {
+    if (isLiveSupabase && state.currentUser && viewMode === "auth") {
       navigate("app", true);
     }
   }, [isLiveSupabase, state.currentUser, viewMode]);
