@@ -41,7 +41,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     dataset,
     activeSection,
     setActiveSection,
-    switchBusiness,
     switchRole,
     logout,
     markAllNotificationsRead,
@@ -62,7 +61,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ).length;
   const unreadNotifs = dataset.notifications.filter((n) => !n.isRead).length;
 
-  const businessList = Object.values(state.businesses).map((b) => b.business);
   const isSplitWorkspace = activeSection === "ai-workspace";
   const currentNav = NAV_ITEMS.find((i) => i.id === activeSection);
 
@@ -70,11 +68,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col">
       {/* Brand */}
       <div className="flex items-center justify-between gap-2 px-4 h-14 shrink-0 border-b border-[var(--outline-variant)]">
-        <div className="flex items-center gap-2.5">
-          <KeloolaMark size="sm" className="size-7" />
-          <span className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[var(--on-surface)]">
-            Keloola
-          </span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <KeloolaMark size="sm" className="size-7 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--on-surface)]">
+              Keloola
+            </p>
+            <p className="truncate text-[11px] text-[var(--on-surface-variant)]">
+              {dataset.business.name}
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -84,22 +87,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <X className="size-4" />
         </button>
-      </div>
-
-      {/* Workspace Switcher */}
-      <div className="px-3 py-3 border-b border-[var(--outline-variant)] shrink-0">
-        <select
-          aria-label="Pilih workspace bisnis"
-          value={state.activeBusinessId}
-          onChange={(e) => switchBusiness(e.target.value)}
-          className="h-8 w-full rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] px-2.5 text-[12.5px] font-medium text-[var(--on-surface)] focus:border-[var(--primary)] focus:outline-none cursor-pointer"
-        >
-          {businessList.map((biz) => (
-            <option key={biz.id} value={biz.id}>
-              {biz.name}
-            </option>
-          ))}
-        </select>
       </div>
 
       {/* Navigation */}

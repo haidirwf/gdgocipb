@@ -787,133 +787,8 @@ function createKopiNusantaraSeed(): BusinessDataset {
   };
 }
 
-function createSembakoMajuSeed(): BusinessDataset {
-  const businessId = "biz-sembako-maju";
-  const categories = [
-    { id: "cat-sb-1", businessId, name: "Bahan Pokok", description: "Beras, gula, dan minyak goreng" },
-    { id: "cat-sb-2", businessId, name: "Bahan Kue", description: "Tepung terigu, mentega, dan cokelat" },
-  ];
-  const products = [
-    {
-      id: "prod-sb-1",
-      businessId,
-      categoryId: "cat-sb-1",
-      sku: "SMB-BRS-01",
-      name: "Beras Pandan Wangi (5 kg)",
-      description: "Beras premium wangi kemasan karung 5 kg.",
-      unit: "karung",
-      stockQty: 18,
-      minStockThreshold: 20,
-      purchasePrice: 68000,
-      sellingPrice: 82000,
-      primarySupplierId: "sup-sb-1",
-      updatedAt: daysAgo(0),
-    },
-    {
-      id: "prod-sb-2",
-      businessId,
-      categoryId: "cat-sb-2",
-      sku: "SMB-TPG-02",
-      name: "Tepung Terigu Protein Tinggi (1 kg)",
-      description: "Tepung roti dan pastry kemasan 1 kg.",
-      unit: "kg",
-      stockQty: 65,
-      minStockThreshold: 25,
-      purchasePrice: 12500,
-      sellingPrice: 16500,
-      primarySupplierId: "sup-sb-1",
-      updatedAt: daysAgo(0),
-    },
-  ];
-  const suppliers = [
-    {
-      id: "sup-sb-1",
-      businessId,
-      name: "UD Pangan Sejahtera Karawang",
-      contactPerson: "Slamet Riyadi",
-      email: "order@pangansejahtera.id",
-      phone: "+62 812-7700-1122",
-      channelType: "email" as const,
-      city: "Karawang",
-      paymentTerms: "Net 14",
-      deliveryLeadDays: 2,
-      onTimeRate: 95.0,
-      fillRate: 97.0,
-      isVerified: true,
-    },
-  ];
-  const supplierProducts = [
-    { id: "sp-sb-1", businessId, supplierId: "sup-sb-1", productId: "prod-sb-1", unitPrice: 67000, minOrderQty: 20, leadTimeDays: 2, isAvailable: true },
-    { id: "sp-sb-2", businessId, supplierId: "sup-sb-1", productId: "prod-sb-2", unitPrice: 12200, minOrderQty: 50, leadTimeDays: 2, isAvailable: true },
-  ];
-  const sales: Sale[] = [
-    {
-      id: "sale-sb-1",
-      businessId,
-      invoiceNumber: "INV-SB-001",
-      customerName: "Toko Roti Melati",
-      channel: "manual",
-      status: "completed",
-      totalRevenue: 1150000,
-      totalCogs: 930000,
-      items: [
-        { id: "sisb-1", productId: "prod-sb-1", productName: "Beras Pandan Wangi (5 kg)", sku: "SMB-BRS-01", quantity: 10, unitPrice: 82000, unitCost: 68000, subtotal: 820000 },
-        { id: "sisb-2", productId: "prod-sb-2", productName: "Tepung Terigu Protein Tinggi (1 kg)", sku: "SMB-TPG-02", quantity: 20, unitPrice: 16500, unitCost: 12500, subtotal: 330000 },
-      ],
-      soldAt: daysAgo(1),
-    },
-  ];
-
-  return {
-    business: {
-      id: businessId,
-      name: "Toko Bahan Kue & Sembako Maju",
-      segment: "retail",
-      currency: "IDR",
-      address: "Jl. Raya Dramaga KM 7, Kabupaten Bogor",
-      phone: "+62 251-8620-411",
-      email: "admin@sembakomaju.id",
-      agentAutoQuoteLimit: 10000000,
-      approvalExpiryMinutes: 120,
-      geminiModel: "gemini-2.5-flash",
-      createdAt: daysAgo(30),
-    },
-    members: [
-      { id: "mem-sb-1", businessId, userId: "usr-owner", fullName: "Raka Pratama", email: "raka@kopinusantara.id", role: "owner", createdAt: daysAgo(30) },
-    ],
-    categories,
-    products,
-    stockMovements: [],
-    sales,
-    suppliers,
-    supplierProducts,
-    supplierMessages: [],
-    quotations: [],
-    purchaseOrders: [],
-    goodsReceipts: [],
-    expenses: [
-      { id: "exp-sb-1", businessId, category: "Utilitas", description: "Listrik & sewa kios", amount: 1800000, expenseDate: daysAgo(5).slice(0, 10) },
-    ],
-    payments: [],
-    agentTasks: [],
-    agentToolLogs: [],
-    approvals: [],
-    notifications: [],
-    chatMessages: [
-      {
-        id: "chat-sb-1",
-        businessId,
-        role: "assistant",
-        content: "Workspace Toko Bahan Kue & Sembako Maju terisolasi penuh (multi-tenant). Berikan instruksi operasional untuk memulai analisis.",
-        createdAt: daysAgo(0, 7),
-      },
-    ],
-  };
-}
-
 export function createInitialAppState(): AppState {
   const kopi = createKopiNusantaraSeed();
-  const sembako = createSembakoMajuSeed();
 
   return {
     currentUser: {
@@ -926,7 +801,6 @@ export function createInitialAppState(): AppState {
     activeBusinessId: kopi.business.id,
     businesses: {
       [kopi.business.id]: kopi,
-      [sembako.business.id]: sembako,
     },
   };
 }

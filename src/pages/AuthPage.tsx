@@ -81,8 +81,8 @@ export function AuthPage() {
                 desc: "Kirim PO, pembayaran, dan koreksi besar wajib otorisasi Owner.",
               },
               {
-                title: "Isolasi Multi-Tenant RLS",
-                desc: "Setiap bisnis terisolasi penuh dengan audit trail per tool call.",
+                title: "Keamanan & Jejak Audit",
+                desc: "Setiap pemanggilan tool dan persetujuan tercatat lengkap dengan hash integritas.",
               },
             ].map((feat) => (
               <div
@@ -168,7 +168,7 @@ export function AuthPage() {
                     Masuk ke Dashboard
                   </Button>
                   <p className="text-[12px] text-[var(--on-surface-variant)] text-center">
-                    Tersedia 2 workspace demo terisolasi (Kopi & Roastery Nusantara dan Toko Sembako Maju).
+                    Workspace demo siap pakai: Kopi & Roastery Nusantara.
                   </p>
                 </form>
               </TabsContent>

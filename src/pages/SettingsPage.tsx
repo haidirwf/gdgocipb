@@ -1,16 +1,14 @@
 import React, { useState } from "react";
 import {
-  Building2,
   Cpu,
   Database,
-  Plus,
   RotateCcw,
   Save,
   ShieldCheck,
   UserPlus,
 } from "lucide-react";
 import { useOpsMate } from "@/context/OpsMateContext";
-import type { BusinessSegment, UserRole } from "@/types/opsmate";
+import type { UserRole } from "@/types/opsmate";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,7 +37,6 @@ export function SettingsPage() {
     isLiveSupabase,
     updateBusinessSettings,
     inviteMember,
-    createBusiness,
     resetDemoData,
   } = useOpsMate();
 
@@ -58,10 +55,6 @@ export function SettingsPage() {
   const [memberName, setMemberName] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
   const [memberRole, setMemberRole] = useState<UserRole>("staff");
-
-  // New tenant workspace form
-  const [newBizName, setNewBizName] = useState("");
-  const [newBizSegment, setNewBizSegment] = useState<BusinessSegment>("retail");
 
   const isStaff = state.activeRole === "staff";
 
@@ -85,23 +78,11 @@ export function SettingsPage() {
     setMemberEmail("");
   };
 
-  const handleCreateBiz = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newBizName.trim()) return;
-    createBusiness({
-      name: newBizName.trim(),
-      segment: newBizSegment,
-      address: "Indonesia",
-      email: state.currentUser?.email ?? "ops@bisnis.id",
-    });
-    setNewBizName("");
-  };
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[var(--on-surface-variant)]">
-          Kelola profil bisnis, konfigurasi model Gemini, anggota tim RBAC, dan isolasi workspace multi-tenant.
+          Kelola profil bisnis, konfigurasi model Gemini, guardrails AI, dan hak akses tim (RBAC).
         </p>
         <Button variant="outline" onClick={resetDemoData}>
           <RotateCcw />
@@ -253,49 +234,6 @@ export function SettingsPage() {
                   </Badge>
                 </div>
               ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="size-4 text-[var(--primary)]" />
-                Buat Workspace Bisnis Baru (Multi-Tenant)
-              </CardTitle>
-              <CardDescription>
-                Data bisnis baru sepenuhnya terisolasi dari workspace aktif saat ini.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={handleCreateBiz}
-                className="flex flex-col sm:flex-row gap-2.5"
-              >
-                <Input
-                  placeholder="Nama bisnis baru..."
-                  value={newBizName}
-                  onChange={(e) => setNewBizName(e.target.value)}
-                  className="flex-1"
-                  required
-                />
-                <SelectNative
-                  value={newBizSegment}
-                  onChange={(e) =>
-                    setNewBizSegment(e.target.value as BusinessSegment)
-                  }
-                  className="sm:w-40"
-                >
-                  <option value="retail">Retail</option>
-                  <option value="fnb">F&B</option>
-                  <option value="distributor">Distributor</option>
-                  <option value="raw_material">Bahan Baku</option>
-                  <option value="manufacturer">Manufaktur</option>
-                </SelectNative>
-                <Button type="submit">
-                  <Plus />
-                  Buat
-                </Button>
-              </form>
             </CardContent>
           </Card>
         </div>

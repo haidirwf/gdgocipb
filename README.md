@@ -134,10 +134,9 @@ Skenario lengkap **Otomasi Pengadaan 10 Hari + Human-in-the-Loop**:
 
 Untuk memudahkan *smoke test* juri tanpa hambatan registrasi, aplikasi **langsung masuk otomatis** ke sesi demo interaktif saat tautan dibuka. Jika keluar dari sesi, tersedia tombol **Masuk Demo Langsung (1-Klik)** atau kredensial berikut:
 
-| Workspace Multi-Tenant | Nama Pengguna | Email Demo | Peran Tersedia |
+| Workspace Demo | Nama Pengguna | Email Demo | Peran Tersedia |
 |---|---|---|---|
 | **Kopi & Roastery Nusantara** *(F&B — Default)* | Raka Pratama | `raka@kopinusantara.id` | `Owner` / `Staff` (dapat diganti 1-klik di sidebar) |
-| **Toko Bahan Kue & Sembako Maju** *(Retail)* | Raka Pratama | `raka@kopinusantara.id` | `Owner` / `Staff` (isolasi data penuh antar-tenant) |
 
 Gunakan tombol **Reset Data Demo** di menu **Pengaturan** kapan saja untuk mengembalikan seluruh data ke kondisi awal.
 
