@@ -98,20 +98,20 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
           <div className="grid sm:grid-cols-2 gap-3 mt-2">
             {[
               {
-                title: "Forecasting Deterministik",
-                desc: "Proyeksi stok & reorder berbasis histori penjualan nyata, bukan tebakan.",
+                title: "Prediksi Stok Akurat",
+                desc: "Proyeksi kebutuhan stok & restok berbasis histori penjualan nyata.",
               },
               {
-                title: "Pengadaan Otonom",
+                title: "Pengadaan Otomatis",
                 desc: "Cari supplier, bandingkan penawaran, dan susun draft PO secara otomatis.",
               },
               {
-                title: "Human-in-the-Loop",
-                desc: "Kirim PO, pembayaran, dan koreksi besar wajib otorisasi Owner.",
+                title: "Persetujuan Pemilik",
+                desc: "Kirim PO, pembayaran, dan koreksi besar selalu menunggu izin pemilik.",
               },
               {
-                title: "Keamanan & Jejak Audit",
-                desc: "Setiap pemanggilan tool dan persetujuan tercatat lengkap dengan hash integritas.",
+                title: "Riwayat Aktivitas Lengkap",
+                desc: "Setiap tindakan asisten dan persetujuan tercatat rapi serta mudah ditelusuri.",
               },
             ].map((feat) => (
               <div
@@ -133,11 +133,11 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
         <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--on-surface-variant)]">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="size-4 text-[var(--primary)]" />
-            Row Level Security (PostgreSQL)
+            Data Bisnis Terisolasi Aman
           </span>
           <span className="flex items-center gap-1.5">
             <Lock className="size-4 text-[var(--secondary)]" />
-            Payload-Bound Approval Hash
+            Persetujuan Pesanan Terkunci
           </span>
         </div>
       </div>
@@ -154,7 +154,7 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
           <CardContent className="flex flex-col gap-4">
             <div className="rounded-[10px] border border-[var(--primary)]/25 bg-[var(--primary-container)]/55 p-3.5 flex flex-col gap-2">
               <p className="text-[12px] font-semibold text-[var(--on-primary-container)]">
-                Akses Cepat Juri & Evaluasi (Tanpa Daftar)
+                Coba Langsung Tanpa Daftar
               </p>
               <Button
                 type="button"
@@ -198,11 +198,11 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
                   </div>
                   {isSupabaseConfigured && (
                     <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="login-password">Password Akun Supabase</Label>
+                      <Label htmlFor="login-password">Password</Label>
                       <Input
                         id="login-password"
                         type="password"
-                        placeholder="Masukkan password akun Supabase..."
+                        placeholder="Masukkan password akun..."
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                       />
@@ -210,9 +210,9 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
                   )}
                   <Button type="submit" size="lg" className="w-full" disabled={submitting}>
                     {submitting
-                      ? "Menghubungkan ke Supabase..."
+                      ? "Memproses masuk..."
                       : isSupabaseConfigured && loginPassword
-                        ? "Masuk ke Supabase Live"
+                        ? "Masuk ke Akun"
                         : "Masuk ke Dashboard"}
                   </Button>
                   <p className="text-[12px] text-[var(--on-surface-variant)] text-center">
