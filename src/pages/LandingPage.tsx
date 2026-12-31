@@ -274,7 +274,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
         </section>
 
         {/* How It Works */}
-        <section id="cara-kerja" className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]">
+        <section id="cara-kerja" className="border-b border-[var(--outline-variant)] bg-[var(--surface)]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <div className="max-w-2xl mb-10">
               <p className="font-code text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--primary)] mb-2">
@@ -293,7 +293,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
               {WORKFLOW_STEPS.map((step) => (
                 <div
                   key={step.num}
-                  className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface)] p-5 flex flex-col gap-3"
+                  className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-5 flex flex-col gap-3"
                 >
                   <span className="font-code text-[12px] font-bold text-[var(--primary)] bg-[var(--primary-container)] w-fit px-2 py-0.5 rounded-[6px]">
                     {step.num}
@@ -311,7 +311,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
         </section>
 
         {/* Core Modules Grid */}
-        <section id="fitur" className="border-b border-[var(--outline-variant)] bg-[var(--surface)]">
+        <section id="fitur" className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <div className="max-w-2xl mb-10">
               <p className="font-code text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--primary)] mb-2">
@@ -332,7 +332,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                 return (
                   <div
                     key={mod.title}
-                    className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-5 flex flex-col gap-3"
+                    className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface)] p-5 flex flex-col gap-3"
                   >
                     <div className="size-9 rounded-[9px] bg-[var(--primary-container)] text-[var(--primary)] flex items-center justify-center">
                       <Icon className="size-4.5" />
@@ -351,7 +351,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
         </section>
 
         {/* Owner Control Section */}
-        <section id="kontrol" className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]">
+        <section id="kontrol" className="border-b border-[var(--outline-variant)] bg-[var(--surface)]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <div className="max-w-2xl mb-10">
               <p className="font-code text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--primary)] mb-2">
@@ -368,7 +368,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
 
             <div className="grid gap-5 lg:grid-cols-2">
               {/* Automatic Tier */}
-              <div className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface)] p-6 flex flex-col gap-4">
+              <div className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-6 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--outline-variant)]">
                   <div className="flex items-center gap-2.5">
                     <Cpu className="size-5 text-[var(--secondary)]" />
@@ -394,7 +394,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
               </div>
 
               {/* Owner Approval Tier */}
-              <div className="rounded-[12px] border border-[#F59E0B]/45 bg-[var(--surface)] p-6 flex flex-col gap-4">
+              <div className="rounded-[12px] border border-[#F59E0B]/45 bg-[var(--surface-card)] p-6 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--outline-variant)]">
                   <div className="flex items-center gap-2.5">
                     <ShieldCheck className="size-5 text-[var(--warning)]" />
@@ -423,7 +423,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
         </section>
 
         {/* Final CTA Section */}
-        <section className="bg-[var(--surface)]">
+        <section className="bg-[var(--surface-card)]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
             <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[#0B1C30] px-6 py-12 sm:px-12 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
               <div className="max-w-xl flex flex-col gap-3">
@@ -460,7 +460,7 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
       </main>
 
       {/* Minimal Footer */}
-      <footer className="border-t border-[var(--outline-variant)] bg-[var(--surface-card)]">
+      <footer className="border-t border-[var(--outline-variant)] bg-[var(--surface)]">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12.5px] text-[var(--on-surface-variant)]">
           <div className="flex items-center gap-2.5">
             <KeloolaMark size="sm" />
