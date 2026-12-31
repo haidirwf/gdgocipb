@@ -312,6 +312,25 @@ export function FinancePage({ embedded = false }: { embedded?: boolean }) {
         <TabsContent value="expenses">
           <Card>
             <CardContent className="p-0">
+              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+                {dataset.expenses.map((exp) => (
+                  <div key={exp.id} className="p-3.5 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[var(--on-surface)]">
+                        {exp.description}
+                      </p>
+                      <div className="mt-1 flex items-center gap-2 text-[11.5px] text-[var(--on-surface-variant)]">
+                        <Badge variant="neutral">{exp.category}</Badge>
+                        <span className="font-mono-data">{formatDate(exp.expenseDate)}</span>
+                      </div>
+                    </div>
+                    <span className="font-mono-data text-[13px] font-bold text-[var(--on-surface)] shrink-0">
+                      {formatIDR(exp.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -338,6 +357,7 @@ export function FinancePage({ embedded = false }: { embedded?: boolean }) {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -345,6 +365,30 @@ export function FinancePage({ embedded = false }: { embedded?: boolean }) {
         <TabsContent value="payments">
           <Card>
             <CardContent className="p-0">
+              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+                {dataset.payments.map((pay) => (
+                  <div key={pay.id} className="p-3.5 flex flex-col gap-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[var(--on-surface)] truncate">
+                          {pay.supplierName ?? "-"}
+                        </p>
+                        <p className="font-code text-[11.5px] text-[var(--on-surface-variant)]">
+                          {pay.referenceNumber} · {pay.poNumber ?? "-"}
+                        </p>
+                      </div>
+                      <Badge variant="success" className="shrink-0">
+                        <CheckCircle2 />
+                        {pay.status}
+                      </Badge>
+                    </div>
+                    <p className="font-mono-data text-[13.5px] font-bold text-[var(--on-surface)]">
+                      {formatIDR(pay.amount)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -378,6 +422,7 @@ export function FinancePage({ embedded = false }: { embedded?: boolean }) {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

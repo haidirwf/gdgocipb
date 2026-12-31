@@ -249,6 +249,70 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
+          {/* Mobile Card List (Zero Horizontal Scroll) */}
+          <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+            {dataset.sales.map((sale) => (
+              <div key={sale.id} className="p-3.5 flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-code text-[12px] font-semibold text-[var(--on-surface)]">
+                      {sale.invoiceNumber}
+                    </p>
+                    <p className="text-[13px] font-medium text-[var(--on-surface)] truncate">
+                      {sale.customerName}
+                    </p>
+                    <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                      {formatDateTime(sale.soldAt)} ·{" "}
+                      {sale.channel === "csv_import" ? "CSV/Excel" : "Manual"}
+                    </p>
+                  </div>
+                  <Badge
+                    variant={
+                      sale.status === "completed" ? "success" : "destructive"
+                    }
+                    className="shrink-0"
+                  >
+                    {sale.status === "completed" ? (
+                      <CheckCircle2 />
+                    ) : (
+                      <RotateCcw />
+                    )}
+                    {sale.status === "completed" ? "Selesai" : "Retur"}
+                  </Badge>
+                </div>
+
+                <p className="text-[12px] text-[var(--on-surface-variant)] truncate">
+                  {sale.items[0]
+                    ? `${sale.items[0].quantity}× ${sale.items[0].productName}`
+                    : "-"}
+                  {sale.items.length > 1
+                    ? ` (+${sale.items.length - 1} item)`
+                    : ""}
+                </p>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--outline-variant)]">
+                  <div>
+                    <p className="font-mono-data text-[13.5px] font-bold text-[var(--on-surface)]">
+                      {formatIDR(sale.totalRevenue)}
+                    </p>
+                    <p className="font-mono-data text-[11px] text-[var(--secondary)] font-semibold">
+                      Laba {formatIDR(sale.totalRevenue - sale.totalCogs)}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedSaleId(sale.id)}
+                  >
+                    <Settings2 />
+                    Atur
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -326,6 +390,7 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
               ))}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 

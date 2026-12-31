@@ -238,7 +238,7 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
                   onChange={(e) =>
                     setStatusFilter(e.target.value as "all" | "low" | "ok")
                   }
-                  className="w-40"
+                  className="w-full sm:w-40"
                 >
                   <option value="all">Semua Status</option>
                   <option value="low">Stok Rendah</option>
@@ -247,6 +247,92 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
+              {/* Mobile Card List (Zero Horizontal Scroll) */}
+              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+                {filteredProducts.length === 0 ? (
+                  <p className="py-10 px-4 text-center text-[13px] text-[var(--on-surface-variant)]">
+                    Tidak ada produk yang cocok dengan filter.
+                  </p>
+                ) : (
+                  filteredProducts.map((p) => {
+                    const cat = dataset.categories.find(
+                      (c) => c.id === p.categoryId
+                    );
+                    const isLow = p.stockQty <= p.minStockThreshold;
+                    return (
+                      <div key={p.id} className="p-3.5 flex flex-col gap-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[13.5px] text-[var(--on-surface)]">
+                              {p.name}
+                            </p>
+                            <p className="text-[11.5px] text-[var(--on-surface-variant)] mt-0.5">
+                              <span className="font-code">{p.sku}</span> ·{" "}
+                              {cat?.name ?? "-"}
+                            </p>
+                          </div>
+                          <Badge
+                            variant={isLow ? "destructive" : "success"}
+                            className="shrink-0"
+                          >
+                            {isLow ? <AlertTriangle /> : <CheckCircle2 />}
+                            {isLow ? "Rendah" : "Aman"}
+                          </Badge>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 text-[11.5px]">
+                          <div>
+                            <p className="text-[var(--on-surface-variant)]">Stok / Min</p>
+                            <p className="font-mono-data font-bold text-[var(--on-surface)] mt-0.5">
+                              {p.stockQty}/{p.minStockThreshold} {p.unit}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[var(--on-surface-variant)]">Harga Jual</p>
+                            <p className="font-mono-data font-semibold text-[var(--on-surface)] mt-0.5">
+                              {formatIDR(p.sellingPrice)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[var(--on-surface-variant)]">Valuasi</p>
+                            <p className="font-mono-data font-semibold text-[var(--on-surface)] mt-0.5">
+                              {formatIDR(p.stockQty * p.purchasePrice)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono-data text-[var(--on-surface-variant)]">
+                            Beli {formatIDR(p.purchasePrice)}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setAdjustProductId(p.id)}
+                            >
+                              <SlidersHorizontal />
+                              Koreksi
+                            </Button>
+                            {state.activeRole !== "staff" && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => deleteProduct(p.id)}
+                                aria-label={`Hapus ${p.name}`}
+                              >
+                                <Trash2 className="text-[var(--error)]" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -334,6 +420,7 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
                   )}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -347,6 +434,61 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
+              {/* Mobile Card List: Stock Movements */}
+              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+                {dataset.stockMovements.slice(0, 40).map((m) => {
+                  const prod = dataset.products.find(
+                    (p) => p.id === m.productId
+                  );
+                  return (
+                    <div key={m.id} className="p-3.5 flex flex-col gap-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[13px] text-[var(--on-surface)] truncate">
+                            {prod?.name ?? m.productId}
+                          </p>
+                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                            {formatDateTime(m.createdAt)}
+                          </p>
+                        </div>
+                        <span
+                          className={`font-mono-data text-[13px] font-bold shrink-0 ${
+                            m.quantityDelta >= 0
+                              ? "text-[var(--secondary)]"
+                              : "text-[var(--error)]"
+                          }`}
+                        >
+                          {m.quantityDelta >= 0 ? "+" : ""}
+                          {m.quantityDelta}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--on-surface-variant)]">
+                        <Badge
+                          variant={
+                            m.movementType === "purchase_receipt"
+                              ? "success"
+                              : m.movementType === "sale"
+                                ? "default"
+                                : "warning"
+                          }
+                        >
+                          {m.movementType}
+                        </Badge>
+                        <span className="font-mono-data">
+                          Saldo: <strong className="text-[var(--on-surface)]">{m.quantityAfter}</strong>
+                        </span>
+                      </div>
+                      {m.notes && (
+                        <p className="text-[11.5px] text-[var(--on-surface-variant)]">
+                          {m.notes} · {m.actorName}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -410,6 +552,7 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
                   })}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

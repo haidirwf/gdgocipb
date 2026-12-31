@@ -87,6 +87,64 @@ export function ActivityLogsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
+              {/* Mobile Card List: Tool Logs */}
+              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+                {filteredLogs.map((log) => {
+                  const isOpen = expandedLogId === log.id;
+                  return (
+                    <div key={log.id} className="p-3.5 flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedLogId(isOpen ? null : log.id)}
+                        className="w-full text-left flex items-start justify-between gap-2 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-code text-[12.5px] font-semibold text-[var(--primary)] truncate">
+                            {log.toolName}()
+                          </p>
+                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)] mt-0.5">
+                            {formatDateTime(log.createdAt)} · {log.durationMs} ms
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Badge
+                            variant={
+                              log.status === "success"
+                                ? "success"
+                                : log.status === "retried_success"
+                                  ? "default"
+                                  : log.status === "blocked_for_approval"
+                                    ? "warning"
+                                    : "destructive"
+                            }
+                          >
+                            {log.status === "blocked_for_approval"
+                              ? "Persetujuan"
+                              : log.status}
+                          </Badge>
+                          {isOpen ? (
+                            <ChevronDown className="size-4 text-[var(--on-surface-variant)]" />
+                          ) : (
+                            <ChevronRight className="size-4 text-[var(--on-surface-variant)]" />
+                          )}
+                        </div>
+                      </button>
+                      {isOpen && (
+                        <div className="flex flex-col gap-2 pt-2 border-t border-[var(--outline-variant)]">
+                          <pre className="rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 font-code text-[11px] whitespace-pre-wrap break-all max-h-40 overflow-y-auto">
+                            {`// input\n${JSON.stringify(log.inputPayload, null, 2)}`}
+                          </pre>
+                          <pre className="rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 font-code text-[11px] whitespace-pre-wrap break-all max-h-40 overflow-y-auto">
+                            {`// output\n${JSON.stringify(log.outputPayload, null, 2)}`}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -180,6 +238,7 @@ export function ActivityLogsPage() {
                   })}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

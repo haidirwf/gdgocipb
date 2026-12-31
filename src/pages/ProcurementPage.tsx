@@ -198,6 +198,95 @@ export function ProcurementPage({
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
+              {/* Mobile Card List (Zero Horizontal Scroll) */}
+              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+                {dataset.purchaseOrders.map((po) => {
+                  const sup = dataset.suppliers.find(
+                    (s) => s.id === po.supplierId
+                  );
+                  const canReceive =
+                    po.status === "submitted" ||
+                    po.status === "partially_received";
+                  return (
+                    <div key={po.id} className="p-3.5 flex flex-col gap-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-code text-[12px] font-semibold text-[var(--on-surface)]">
+                            {po.poNumber}
+                          </p>
+                          <p className="text-[13px] font-semibold text-[var(--on-surface)] truncate">
+                            {sup?.name ?? po.supplierId}
+                          </p>
+                          <p className="font-mono-data text-[11px] text-[var(--on-surface-variant)]">
+                            ETA {formatDate(po.expectedDeliveryDate)}
+                            {po.shipmentTrackingCode
+                              ? ` · ${po.shipmentTrackingCode}`
+                              : ""}
+                          </p>
+                        </div>
+                        <Badge
+                          variant={
+                            po.status === "received"
+                              ? "success"
+                              : po.status === "pending_approval"
+                                ? "warning"
+                                : po.status === "cancelled" ||
+                                    po.status === "delivery_failed"
+                                  ? "destructive"
+                                  : "default"
+                          }
+                          className="shrink-0"
+                        >
+                          {PO_STATUS_LABEL[po.status]}
+                        </Badge>
+                      </div>
+
+                      <div className="rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 text-[12px] text-[var(--on-surface-variant)] flex flex-col gap-0.5">
+                        {po.items.map((it) => (
+                          <div
+                            key={it.id}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="truncate">{it.productName}</span>
+                            <span className="font-mono-data font-semibold text-[var(--on-surface)] shrink-0">
+                              {it.quantityReceived}/{it.quantityOrdered} {it.unit}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-data text-[14px] font-bold text-[var(--on-surface)]">
+                          {formatIDR(po.totalAmount)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {po.status === "pending_approval" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openApproval(po.id)}
+                            >
+                              Tinjau Persetujuan
+                            </Button>
+                          )}
+                          {canReceive && (
+                            <Button
+                              size="sm"
+                              variant="success"
+                              onClick={() => openReceiveModal(po)}
+                            >
+                              <PackageCheck />
+                              Terima
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -305,6 +394,7 @@ export function ProcurementPage({
                   })}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -404,6 +494,52 @@ export function ProcurementPage({
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
+              {/* Mobile Card List: Goods Receipts */}
+              <div className="md:hidden divide-y divide-[var(--outline-variant)]">
+                {dataset.goodsReceipts.length === 0 ? (
+                  <p className="py-10 px-4 text-center text-[13px] text-[var(--on-surface-variant)]">
+                    Belum ada penerimaan barang yang dicatat. Klik "Terima" pada PO berstatus terkirim.
+                  </p>
+                ) : (
+                  dataset.goodsReceipts.map((gr) => (
+                    <div key={gr.id} className="p-3.5 flex flex-col gap-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[13px] text-[var(--on-surface)] truncate">
+                            {gr.productName}
+                          </p>
+                          <p className="font-code text-[11.5px] text-[var(--on-surface-variant)]">
+                            {gr.poNumber} · {formatDateTime(gr.receivedAt)}
+                          </p>
+                        </div>
+                        <Badge
+                          variant={
+                            gr.discrepancyQty === 0 ? "success" : "warning"
+                          }
+                          className="shrink-0"
+                        >
+                          {gr.discrepancyQty === 0
+                            ? "Sesuai"
+                            : `Selisih ${gr.discrepancyQty}`}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between text-[12px] font-mono-data">
+                        <span className="text-[var(--on-surface-variant)]">
+                          Diharapkan: {gr.quantityExpected}
+                        </span>
+                        <span className="font-bold text-[var(--secondary)]">
+                          Diterima: {gr.quantityReceived}
+                        </span>
+                      </div>
+                      <p className="text-[11.5px] text-[var(--on-surface-variant)]">
+                        {gr.conditionNotes} · {gr.receivedBy}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -463,6 +599,7 @@ export function ProcurementPage({
                   )}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
