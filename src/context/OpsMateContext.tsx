@@ -207,18 +207,57 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
+    const syncSession = async () => {
+      const { data } = await supabase!.auth.getSession();
       const user = data.session?.user;
       if (user) {
-        void hydrateFromSupabase(
+        await hydrateFromSupabase(
           user.id,
           user.email,
           typeof user.user_metadata?.full_name === "string"
             ? user.user_metadata.full_name
             : undefined
         );
+        return;
+      }
+      // Optional zero-login auto-signin for live competition demo if configured in env
+      const demoEmail = import.meta.env.VITE_DEMO_EMAIL as string | undefined;
+      const demoPassword = import.meta.env.VITE_DEMO_PASSWORD as string | undefined;
+      if (demoEmail && demoPassword) {
+        const { data: signInData } = await supabase!.auth.signInWithPassword({
+          email: demoEmail,
+          password: demoPassword,
+        });
+        if (signInData.user) {
+          await hydrateFromSupabase(
+            signInData.user.id,
+            signInData.user.email,
+            typeof signInData.user.user_metadata?.full_name === "string"
+              ? signInData.user.user_metadata.full_name
+              : undefined
+          );
+        }
+      }
+    };
+    void syncSession();
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        void hydrateFromSupabase(
+          session.user.id,
+          session.user.email,
+          typeof session.user.user_metadata?.full_name === "string"
+            ? session.user.user_metadata.full_name
+            : undefined
+        );
+      } else {
+        setIsLiveSession(false);
       }
     });
+
+    return () => {
+      authSub.subscription.unsubscribe();
+    };
   }, [hydrateFromSupabase]);
 
   const setActiveSection = useCallback((s: NavSection) => {

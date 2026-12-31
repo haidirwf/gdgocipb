@@ -43,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setActiveSection,
     switchRole,
     logout,
+    isLiveSupabase,
     markAllNotificationsRead,
   } = useOpsMate();
 
@@ -249,6 +250,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {isLiveSupabase ? (
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-[7px] border border-[#0D9488]/25 bg-[#F0FDFA] px-2.5 py-1 text-[11.5px] font-semibold text-[#003732]">
+                Supabase Live
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={logout}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-[7px] border border-[#F59E0B]/40 bg-[#FFFBEB] px-2.5 py-1 text-[11.5px] font-semibold text-[#855300] hover:bg-[#FEF3C7] motion-state cursor-pointer"
+              >
+                Mode Lokal · Login Live
+              </button>
+            )}
+
             <div className="relative">
               <button
                 type="button"
