@@ -1,28 +1,24 @@
-import { useState } from "react";
 import {
   ArrowRight,
   BarChart3,
   Bot,
-  Check,
   CheckCircle2,
   ClipboardCheck,
   Cpu,
   FileSearch,
   Lock,
+  MessageSquareText,
   Package,
   ShieldCheck,
   Truck,
 } from "lucide-react";
 import { KeloolaMark } from "@/components/ui/KeloolaLogo";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface LandingPageProps {
   onEnterDemo: () => void;
   onOpenAuth: () => void;
 }
-
-type PreviewTab = "tools" | "compare" | "hitl";
 
 const WORKFLOW_STEPS = [
   {
@@ -97,8 +93,6 @@ const APPROVAL_ACTIONS = [
 ];
 
 export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
-  const [previewTab, setPreviewTab] = useState<PreviewTab>("hitl");
-
   return (
     <div className="min-h-screen bg-[var(--surface)] text-[var(--on-surface)] overflow-x-clip">
       {/* Sticky Minimal Navbar */}
@@ -202,228 +196,76 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                 </div>
               </div>
 
-              {/* Right Interactive Product Preview */}
+              {/* Right Static Product Snapshot */}
               <div className="min-w-0 w-full lg:col-span-6">
-                <div className="w-full min-w-0 rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface)] overflow-hidden">
-                  {/* Mock Window Top Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--outline-variant)] bg-[var(--surface-card)] px-3.5 sm:px-4 py-3">
+                <div className="w-full min-w-0 rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface)] p-5 sm:p-6 flex flex-col gap-4">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--outline-variant)]">
                     <div className="flex items-center gap-2 min-w-0">
                       <Bot className="size-4 text-[var(--primary)] shrink-0" />
-                      <span className="font-display text-[12.5px] sm:text-[13px] font-bold text-[var(--on-surface)] truncate">
-                        Misi: Amankan stok 10 hari ke depan
+                      <span className="font-display text-[13.5px] font-bold text-[var(--on-surface)] truncate">
+                        Alur Kerja Asisten Keloola
                       </span>
                     </div>
-                    <span className="text-[11px] font-medium text-[var(--secondary)] shrink-0">
-                      Siap ditinjau
+                    <span className="text-[11.5px] text-[var(--on-surface-variant)] shrink-0">
+                      Kopi & Roastery Nusantara
                     </span>
                   </div>
 
-                  {/* Preview Step Switcher */}
-                  <div className="grid grid-cols-3 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]">
-                    {(
-                      [
-                        { id: "tools", label: "1. Cek & Hitung" },
-                        { id: "compare", label: "2. Pilih Supplier" },
-                        { id: "hitl", label: "3. Persetujuan" },
-                      ] as const
-                    ).map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setPreviewTab(tab.id)}
-                        className={cn(
-                          "min-w-0 px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-[12px] font-semibold border-b-2 motion-state cursor-pointer text-center truncate",
-                          previewTab === tab.id
-                            ? "border-[var(--primary)] text-[var(--primary)] bg-[var(--primary-container)]/40"
-                            : "border-transparent text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]"
-                        )}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
+                  {/* Step 1: Instruction */}
+                  <div className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-3.5 flex items-start gap-3">
+                    <div className="size-8 rounded-[8px] bg-[var(--primary-container)] text-[var(--primary)] flex items-center justify-center shrink-0">
+                      <MessageSquareText className="size-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
+                        Instruksi Pemilik
+                      </p>
+                      <p className="text-[13.5px] font-medium text-[var(--on-surface)] mt-0.5 leading-snug">
+                        “Pastikan stok operasional aman untuk 10 hari ke depan dan carikan supplier
+                        terbaik.”
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Preview Body */}
-                  <div className="p-4 sm:p-5 min-h-[296px] flex flex-col justify-between gap-4">
-                    {previewTab === "tools" && (
-                      <div className="flex flex-col gap-2.5">
-                        <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                          Langkah analisis selesai (4 tahap)
-                        </p>
-                        {[
-                          {
-                            step: "Cek posisi stok gudang",
-                            detail: "8 produk diperiksa · 3 produk di bawah batas aman",
-                          },
-                          {
-                            step: "Hitung kebutuhan 10 hari",
-                            detail: "Susu UHT butuh 58 L · Arabika Gayo butuh 22 kg",
-                          },
-                          {
-                            step: "Bandingkan penawaran supplier",
-                            detail: "CV Sumber Dairy Nusantara termurah & kirim 1 hari",
-                          },
-                          {
-                            step: "Siapkan draft Purchase Order",
-                            detail: "PO-20261231-1EY3 dibuat · Menunggu persetujuan",
-                          },
-                        ].map((item) => (
-                          <div
-                            key={item.step}
-                            className="flex items-start gap-2.5 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-card)] px-3.5 py-2.5"
-                          >
-                            <CheckCircle2 className="size-4 text-[var(--secondary)] shrink-0 mt-0.5" />
-                            <div className="min-w-0">
-                              <p className="text-[12.5px] font-semibold text-[var(--on-surface)]">
-                                {item.step}
-                              </p>
-                              <p className="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
-                                {item.detail}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {previewTab === "compare" && (
-                      <div className="flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-[12.5px] font-bold text-[var(--on-surface)]">
-                            Perbandingan Supplier · Susu UHT Full Cream (58 L)
-                          </p>
-                          <span className="rounded-[6px] bg-[#F0FDFA] border border-[#0D9488]/25 px-2 py-0.5 text-[11px] font-semibold text-[#003732]">
-                            Hemat Rp 75.400
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          {[
-                            {
-                              name: "CV Sumber Dairy Nusantara",
-                              price: "Rp 17.800 / L",
-                              lead: "Kirim 1 hari",
-                              total: "Rp 1.032.400",
-                              recommended: true,
-                            },
-                            {
-                              name: "PT Distribusi Pangan Segar",
-                              price: "Rp 19.100 / L",
-                              lead: "Kirim 2 hari",
-                              total: "Rp 1.107.800",
-                              recommended: false,
-                            },
-                            {
-                              name: "UD Mitra Barista Jakarta",
-                              price: "Rp 18.600 / L",
-                              lead: "Kirim 3 hari",
-                              total: "Rp 1.078.800",
-                              recommended: false,
-                            },
-                          ].map((sup) => (
-                            <div
-                              key={sup.name}
-                              className={cn(
-                                "rounded-[10px] border px-3.5 py-2.5 flex items-center justify-between gap-3",
-                                sup.recommended
-                                  ? "border-[var(--primary)] bg-[var(--primary-container)]/40"
-                                  : "border-[var(--outline-variant)] bg-[var(--surface-card)]"
-                              )}
-                            >
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <p className="text-[13px] font-semibold text-[var(--on-surface)] truncate">
-                                    {sup.name}
-                                  </p>
-                                  {sup.recommended && (
-                                    <span className="rounded-[5px] bg-[var(--primary)] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
-                                      Terbaik
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="text-[11.5px] text-[var(--on-surface-variant)] font-mono-data mt-0.5">
-                                  {sup.price} · {sup.lead}
-                                </p>
-                              </div>
-                              <p className="font-mono-data text-[13px] font-bold text-[var(--on-surface)] shrink-0">
-                                {sup.total}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {previewTab === "hitl" && (
-                      <div className="rounded-[10px] border border-[#F59E0B]/45 bg-[var(--surface-card)] p-3.5 sm:p-4 flex flex-col gap-3">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--warning-container)] px-2 py-0.5 text-[11px] font-bold text-[var(--on-warning-container)]">
-                              <ClipboardCheck className="size-3.5 shrink-0" />
-                              Menunggu Persetujuan Pemilik
-                            </span>
-                            <p className="font-display text-[14.5px] sm:text-[15px] font-bold leading-snug text-[var(--on-surface)] mt-2">
-                              Kirim Purchase Order · CV Sumber Dairy Nusantara
-                            </p>
-                          </div>
-                          <span className="font-code text-[11px] text-[var(--outline)] shrink-0">
-                            PO-20261231-1EY3
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 text-[11.5px] sm:text-[12px]">
-                          <div className="min-w-0">
-                            <p className="text-[10.5px] sm:text-[11px] text-[var(--on-surface-variant)]">
-                              Item
-                            </p>
-                            <p className="font-semibold text-[var(--on-surface)] truncate">
-                              Susu UHT 1L
-                            </p>
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-[10.5px] sm:text-[11px] text-[var(--on-surface-variant)]">
-                              Jumlah
-                            </p>
-                            <p className="font-mono-data font-bold text-[var(--on-surface)] truncate">
-                              58 Liter
-                            </p>
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-[10.5px] sm:text-[11px] text-[var(--on-surface-variant)]">
-                              Total PO
-                            </p>
-                            <p className="font-mono-data font-bold text-[var(--primary)] truncate">
-                              Rp 1.032.400
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--on-surface-variant)]">
-                          <span className="flex items-center gap-1.5">
-                            <Lock className="size-3 text-[var(--secondary)] shrink-0" />
-                            Rincian pesanan terkunci aman
-                          </span>
-                          <span>Khusus Pemilik</span>
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-1">
-                          <Button size="sm" className="flex-1" onClick={onEnterDemo}>
-                            <Check className="size-3.5" />
-                            Coba Setujui di Demo Live
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--on-surface-variant)] border-t border-[var(--outline-variant)] pt-3">
-                      <span className="truncate">Workspace demo: Kopi & Roastery Nusantara</span>
-                      <button
-                        type="button"
-                        onClick={onEnterDemo}
-                        className="font-semibold text-[var(--primary)] hover:underline cursor-pointer shrink-0"
-                      >
-                        Buka workspace penuh →
-                      </button>
+                  {/* Step 2: Analysis */}
+                  <div className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-3.5 flex items-start gap-3">
+                    <div className="size-8 rounded-[8px] bg-[#F0FDFA] text-[var(--secondary)] flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="size-4" />
                     </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
+                        Analisis & Pilihan Supplier
+                      </p>
+                      <p className="text-[13px] text-[var(--on-surface)] mt-0.5 leading-snug">
+                        3 produk terdeteksi di bawah batas aman. CV Sumber Dairy Nusantara dipilih
+                        dengan harga terendah dan pengiriman 1 hari.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Step 3: Owner Approval */}
+                  <div className="rounded-[10px] border border-[#F59E0B]/45 bg-[var(--surface-card)] p-3.5 flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--warning-container)] px-2 py-0.5 text-[11px] font-bold text-[var(--on-warning-container)]">
+                        <ClipboardCheck className="size-3.5 shrink-0" />
+                        Menunggu Persetujuan Pemilik
+                      </span>
+                      <span className="font-code text-[11px] text-[var(--outline)]">
+                        PO-20261231-1EY3
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-[13.5px] font-bold text-[var(--on-surface)]">
+                        Susu UHT Full Cream · 58 Liter
+                      </p>
+                      <p className="font-mono-data text-[14px] font-extrabold text-[var(--primary)]">
+                        Rp 1.032.400
+                      </p>
+                    </div>
+                    <p className="text-[12px] text-[var(--on-surface-variant)] flex items-center gap-1.5">
+                      <Lock className="size-3.5 text-[var(--secondary)] shrink-0" />
+                      Pesanan baru dikirim ke supplier setelah disetujui pemilik.
+                    </p>
                   </div>
                 </div>
               </div>
