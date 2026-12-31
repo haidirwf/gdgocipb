@@ -198,7 +198,7 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <Card>
           <CardContent className="p-5">
             <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
@@ -380,9 +380,9 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
                 return (
                   <div
                     key={idx}
-                    className="grid grid-cols-12 gap-2 items-center rounded-[10px] border border-[var(--outline-variant)] p-2.5 bg-[var(--surface)]"
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-[10px] border border-[var(--outline-variant)] p-2.5 bg-[var(--surface)]"
                   >
-                    <div className="col-span-6">
+                    <div className="sm:col-span-6">
                       <SelectNative
                         value={line.productId}
                         onChange={(e) => {
@@ -409,7 +409,7 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
                         ))}
                       </SelectNative>
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Input
                         type="number"
                         min={1}
@@ -426,7 +426,7 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
                         }
                       />
                     </div>
-                    <div className="col-span-3">
+                    <div className="sm:col-span-3">
                       <Input
                         type="number"
                         min={0}
@@ -445,7 +445,7 @@ export function SalesPage({ embedded = false }: { embedded?: boolean }) {
                         }
                       />
                     </div>
-                    <div className="col-span-1 text-right">
+                    <div className="sm:col-span-1 text-right">
                       <Button
                         type="button"
                         variant="ghost"

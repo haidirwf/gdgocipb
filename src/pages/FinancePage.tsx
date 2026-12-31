@@ -157,41 +157,41 @@ export function FinancePage({ embedded = false }: { embedded?: boolean }) {
         </div>
       </div>
 
-      {/* 4 Strict Financial Pillars */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 4 Strict Financial Pillars (2x2 on mobile, 4-col on xl) */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-[11.5px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
               Pendapatan (Revenue)
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold">
+            <p className="mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold truncate">
               {formatIDR(fin.totalRevenue)}
             </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
+            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
               COGS: {formatIDR(fin.totalCogs)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-[11.5px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
               Laba Kotor (Gross Profit)
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold text-[var(--primary)]">
+            <p className="mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold text-[var(--primary)] truncate">
               {formatIDR(fin.grossProfit)}
             </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
+            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
               Gross Margin {formatPercent(fin.grossMarginPct)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-              Estimasi Laba Bersih (Net Profit)
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-[11.5px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
+              Estimasi Laba Bersih
             </p>
             <p
-              className={`mt-1 font-mono-data text-[22px] font-bold ${
+              className={`mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold truncate ${
                 fin.estimatedNetProfit >= 0
                   ? "text-[var(--secondary)]"
                   : "text-[var(--error)]"
@@ -199,21 +199,21 @@ export function FinancePage({ embedded = false }: { embedded?: boolean }) {
             >
               {formatIDR(fin.estimatedNetProfit)}
             </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
+            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
               Biaya Opex: {formatIDR(fin.operatingExpenses)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-5">
-            <p className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-              Arus Kas Bersih (Net Cash Flow)
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-[11.5px] sm:text-[12px] font-semibold text-[var(--on-surface-variant)] truncate">
+              Arus Kas Bersih
             </p>
-            <p className="mt-1 font-mono-data text-[22px] font-bold">
+            <p className="mt-1 font-mono-data text-[16px] sm:text-[22px] font-bold truncate">
               {formatIDR(fin.netCashFlow)}
             </p>
-            <p className="text-[12px] text-[var(--on-surface-variant)]">
-              Utang Supplier (AP): {formatIDR(fin.accountsPayable)}
+            <p className="text-[11px] sm:text-[12px] text-[var(--on-surface-variant)] truncate">
+              Utang Supplier: {formatIDR(fin.accountsPayable)}
             </p>
           </CardContent>
         </Card>

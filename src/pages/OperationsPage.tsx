@@ -26,7 +26,7 @@ export function OperationsPage() {
         </TabsTrigger>
         <TabsTrigger value="sales">
           <ShoppingCart className="size-3.5" />
-          Penjualan & Impor CSV ({dataset.sales.length})
+          Penjualan &amp; CSV ({dataset.sales.length})
         </TabsTrigger>
       </TabsList>
 

@@ -461,7 +461,7 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
                 required
               />
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="p-unit">Satuan</Label>
                 <Input

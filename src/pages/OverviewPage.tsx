@@ -130,8 +130,8 @@ export function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Unified Minimal 4-Column KPI Strip with Crisp Icons */}
-      <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--outline-variant)] overflow-hidden">
+      {/* Unified Minimal 4-Column KPI Strip (2x2 on mobile, 4-col on xl) */}
+      <div className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--outline-variant)] grid grid-cols-2 xl:grid-cols-4 gap-px overflow-hidden">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
@@ -139,19 +139,19 @@ export function OverviewPage() {
               key={kpi.label}
               type="button"
               onClick={kpi.onClick}
-              className="p-5 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer flex flex-col gap-1"
+              className="bg-white p-3.5 sm:p-5 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer flex flex-col gap-1 min-w-0"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium text-[var(--on-surface-variant)]">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[11.5px] sm:text-[12px] font-medium text-[var(--on-surface-variant)] truncate">
                   {kpi.label}
                 </span>
                 <Icon className={`size-4 shrink-0 ${kpi.iconColor}`} />
               </div>
-              <span className="font-mono-data text-[21px] font-bold tracking-tight text-[var(--on-surface)]">
+              <span className="font-mono-data text-[16px] sm:text-[21px] font-bold tracking-tight text-[var(--on-surface)] truncate">
                 {kpi.value}
               </span>
               <span
-                className={`text-[12px] ${kpi.accent ?? "text-[var(--outline)]"}`}
+                className={`text-[11px] sm:text-[12px] truncate ${kpi.accent ?? "text-[var(--outline)]"}`}
               >
                 {kpi.sub}
               </span>

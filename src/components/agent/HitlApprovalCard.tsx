@@ -76,7 +76,7 @@ export function HitlApprovalCard({
       }`}
     >
       {/* Clean Single Header Row */}
-      <div className="px-5 py-4 border-b border-[var(--outline-variant)] flex flex-wrap items-start justify-between gap-3">
+      <div className="px-3.5 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--outline-variant)] flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div
             className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[8px] ${
@@ -124,8 +124,8 @@ export function HitlApprovalCard({
           </div>
         </div>
 
-        <div className="text-right shrink-0">
-          <p className="font-mono-data text-[18px] font-bold text-[var(--on-surface)]">
+        <div className="sm:text-right shrink-0 pl-11 sm:pl-0">
+          <p className="font-mono-data text-[16px] sm:text-[18px] font-bold text-[var(--on-surface)]">
             {formatIDR(approval.amount)}
           </p>
           <p className="text-[11px] text-[var(--on-surface-variant)]">
@@ -149,7 +149,7 @@ export function HitlApprovalCard({
           {linkedPo.items.map((item) => (
             <div
               key={item.id}
-              className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]"
+              className="px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-[13px]"
             >
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-[var(--on-surface)]">
@@ -200,7 +200,7 @@ export function HitlApprovalCard({
                   </span>
                 )}
 
-                <span className="font-mono-data font-semibold text-[var(--on-surface)] min-w-[96px] text-right">
+                <span className="font-mono-data font-semibold text-[var(--on-surface)] min-w-[84px] sm:min-w-[96px] text-right">
                   {formatIDR(item.subtotal)}
                 </span>
               </div>
@@ -287,7 +287,7 @@ export function HitlApprovalCard({
       )}
 
       {/* Clean Footer: Integrity Indicator + Action Buttons */}
-      <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-3.5 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div
           className="text-[11.5px] text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
           title={`Kode verifikasi: ${approval.payloadHash}`}

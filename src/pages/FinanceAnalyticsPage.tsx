@@ -26,7 +26,7 @@ export function FinanceAnalyticsPage() {
         </TabsTrigger>
         <TabsTrigger value="forecast">
           <BarChart3 className="size-3.5" />
-          Forecast & Profitabilitas
+          Forecast &amp; Analitik
         </TabsTrigger>
       </TabsList>
 

@@ -322,7 +322,7 @@ export function ProcurementPage({
                 <SelectNative
                   value={compareProductId}
                   onChange={(e) => setCompareProductId(e.target.value)}
-                  className="w-64"
+                  className="w-full sm:w-64"
                 >
                   {dataset.products.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -600,7 +600,7 @@ export function ProcurementPage({
                         Sisa diharapkan: {remaining} {item.unit}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <div>
                         <Label>Diterima ({item.unit})</Label>
                         <Input

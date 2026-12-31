@@ -238,7 +238,7 @@ export function AppShell({
     <div
       className={cn(
         "w-full max-w-full overflow-x-clip bg-[var(--surface)] text-[var(--on-surface)] flex",
-        isSplitWorkspace ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
+        isSplitWorkspace ? "h-[100dvh] overflow-hidden" : "min-h-screen"
       )}
     >
       {/* Desktop Sidebar */}
@@ -263,11 +263,11 @@ export function AppShell({
       <div
         className={cn(
           "flex-1 min-w-0 flex flex-col",
-          isSplitWorkspace ? "min-h-screen lg:h-screen lg:overflow-hidden" : "min-h-screen"
+          isSplitWorkspace ? "h-[100dvh] overflow-hidden" : "min-h-screen"
         )}
       >
         {/* Minimal Single-Row Header */}
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--outline-variant)] bg-[var(--surface-card)] px-4 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--outline-variant)] bg-[var(--surface-card)] px-3 sm:px-4 lg:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <Button
               variant="outline"
@@ -331,7 +331,7 @@ export function AppShell({
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] z-50 motion-surface">
+                <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] z-50 motion-surface">
                   <div className="flex items-center justify-between border-b border-[var(--outline-variant)] px-4 py-2.5">
                     <span className="font-display text-[13px] font-bold">
                       Notifikasi
@@ -406,8 +406,8 @@ export function AppShell({
         <main
           className={
             isSplitWorkspace
-              ? "flex-1 min-h-0 lg:overflow-hidden"
-              : "flex-1 p-4 lg:p-6 max-w-[1360px] w-full mx-auto motion-surface"
+              ? "flex-1 min-h-0 overflow-hidden"
+              : "flex-1 p-3.5 sm:p-4 lg:p-6 max-w-[1360px] w-full mx-auto motion-surface"
           }
         >
           {children}

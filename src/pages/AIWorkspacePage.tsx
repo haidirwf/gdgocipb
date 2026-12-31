@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   FileBarChart2,
+  History,
   Loader2,
   PackageCheck,
   Plus,
@@ -17,6 +18,7 @@ import {
   ShieldAlert,
   Terminal,
   Truck,
+  X,
   XCircle,
 } from "lucide-react";
 import { useOpsMate } from "@/context/OpsMateContext";
@@ -86,6 +88,7 @@ export function AIWorkspacePage() {
   } = useOpsMate();
 
   const [instruction, setInstruction] = useState("");
+  const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const [stepsOpenByTask, setStepsOpenByTask] = useState<
     Record<string, boolean>
   >({});
@@ -238,192 +241,261 @@ export function AIWorkspacePage() {
     0
   );
 
-  return (
-    <div className="flex flex-col lg:flex-row h-full min-h-0 overflow-hidden bg-[var(--surface)]">
-      {/* LEFT RAIL: Clean Flat Mission List */}
-      <aside
-        data-tour="mission-rail"
-        className="w-full lg:w-[272px] shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] bg-white flex flex-col lg:h-full max-h-[38vh] lg:max-h-none overflow-hidden"
-      >
-        <div className="p-3 border-b border-[var(--outline-variant)] shrink-0">
-          <Button
-            type="button"
-            variant={!activeTask && !activeStandaloneApproval ? "default" : "outline"}
-            size="sm"
-            className="w-full justify-start"
-            onClick={() => {
-              setSelectedTaskId(null);
-              setSelectedApprovalId(null);
-            }}
-          >
-            <Plus />
-            Misi Baru
-          </Button>
-        </div>
+  const attentionCount =
+    uncoveredShortages.length + standaloneApprovals.length + receivablePos.length;
 
-        <div className="flex-1 overflow-y-auto divide-y divide-[var(--outline-variant)]">
-          {/* Minimal Proactive Strip (Only when actionable) */}
-          {(uncoveredShortages.length > 0 ||
-            standaloneApprovals.length > 0 ||
-            receivablePos.length > 0) && (
-            <div className="p-3 flex flex-col gap-1.5">
-              <div className="px-1.5 flex items-center justify-between gap-2">
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--outline)]">
-                  Perlu Perhatian
+  const renderMissionRailBody = () => (
+    <>
+      <div className="p-3 border-b border-[var(--outline-variant)] shrink-0 flex items-center gap-2">
+        <Button
+          type="button"
+          variant={!activeTask && !activeStandaloneApproval ? "default" : "outline"}
+          size="sm"
+          className="flex-1 justify-start"
+          onClick={() => {
+            setSelectedTaskId(null);
+            setSelectedApprovalId(null);
+            setMobileRailOpen(false);
+          }}
+        >
+          <Plus />
+          Misi Baru
+        </Button>
+        <button
+          type="button"
+          onClick={() => setMobileRailOpen(false)}
+          aria-label="Tutup daftar misi"
+          className="lg:hidden rounded-[6px] p-1.5 text-[var(--on-surface-variant)] hover:bg-[var(--surface-container)] cursor-pointer"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto divide-y divide-[var(--outline-variant)]">
+        {/* Minimal Proactive Strip (Only when actionable) */}
+        {(uncoveredShortages.length > 0 ||
+          standaloneApprovals.length > 0 ||
+          receivablePos.length > 0) && (
+          <div className="p-3 flex flex-col gap-1.5">
+            <div className="px-1.5 flex items-center justify-between gap-2">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--outline)]">
+                Perlu Perhatian
+              </p>
+              <button
+                type="button"
+                onClick={toggleAutoMonitor}
+                title="Otomatis siapkan draft PO saat ada stok kritis (tetap menunggu izin pemilik)"
+                className={cn(
+                  "text-[10.5px] font-semibold rounded-[5px] px-1.5 py-0.5 motion-state cursor-pointer",
+                  autoMonitor
+                    ? "bg-[var(--primary-container)] text-[var(--primary)]"
+                    : "text-[var(--outline)] hover:bg-[var(--surface-container)]"
+                )}
+              >
+                Auto: {autoMonitor ? "ON" : "OFF"}
+              </button>
+            </div>
+
+            {uncoveredShortages.length > 0 && (
+              <button
+                type="button"
+                disabled={isAgentRunning}
+                onClick={() => {
+                  setMobileRailOpen(false);
+                  void handleLaunchGoal(GOAL_BLUEPRINTS[0].prompt);
+                }}
+                className="w-full text-left rounded-[8px] px-2.5 py-2 hover:bg-[var(--surface-container)] motion-state cursor-pointer flex items-center justify-between gap-2 disabled:opacity-50"
+              >
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-semibold text-[var(--error)] flex items-center gap-1.5">
+                    <AlertTriangle className="size-3.5 shrink-0" />
+                    {uncoveredShortages.length} SKU kritis
+                  </p>
+                  <p className="text-[11px] text-[var(--on-surface-variant)] truncate">
+                    Klik untuk restock 10 hari
+                  </p>
+                </div>
+                <ArrowRight className="size-3.5 shrink-0 text-[var(--on-surface-variant)]" />
+              </button>
+            )}
+
+            {standaloneApprovals.map((apr) => (
+              <button
+                key={apr.id}
+                type="button"
+                onClick={() => {
+                  setSelectedTaskId(null);
+                  setSelectedApprovalId(apr.id);
+                  setMobileRailOpen(false);
+                }}
+                className={cn(
+                  "w-full text-left rounded-[8px] px-2.5 py-2 motion-state cursor-pointer",
+                  selectedApprovalId === apr.id
+                    ? "bg-[var(--primary-container)]/60"
+                    : "hover:bg-[var(--surface-container)]"
+                )}
+              >
+                <p className="text-[12.5px] font-semibold text-[#855300] truncate">
+                  {apr.title}
                 </p>
-                <button
-                  type="button"
-                  onClick={toggleAutoMonitor}
-                  title="Otomatis siapkan draft PO saat ada stok kritis (tetap menunggu izin pemilik)"
-                  className={cn(
-                    "text-[10.5px] font-semibold rounded-[5px] px-1.5 py-0.5 motion-state cursor-pointer",
-                    autoMonitor
-                      ? "bg-[var(--primary-container)] text-[var(--primary)]"
-                      : "text-[var(--outline)] hover:bg-[var(--surface-container)]"
-                  )}
-                >
-                  Auto: {autoMonitor ? "ON" : "OFF"}
-                </button>
-              </div>
+                <p className="text-[11px] text-[var(--on-surface-variant)] truncate">
+                  Menunggu persetujuan pemilik
+                </p>
+              </button>
+            ))}
 
-              {uncoveredShortages.length > 0 && (
-                <button
-                  type="button"
-                  disabled={isAgentRunning}
-                  onClick={() => handleLaunchGoal(GOAL_BLUEPRINTS[0].prompt)}
-                  className="w-full text-left rounded-[8px] px-2.5 py-2 hover:bg-[var(--surface-container)] motion-state cursor-pointer flex items-center justify-between gap-2 disabled:opacity-50"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[12.5px] font-semibold text-[var(--error)] flex items-center gap-1.5">
-                      <AlertTriangle className="size-3.5 shrink-0" />
-                      {uncoveredShortages.length} SKU kritis
-                    </p>
-                    <p className="text-[11px] text-[var(--on-surface-variant)] truncate">
-                      Klik untuk restock 10 hari
-                    </p>
-                  </div>
-                  <ArrowRight className="size-3.5 shrink-0 text-[var(--on-surface-variant)]" />
-                </button>
-              )}
+            {receivablePos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileRailOpen(false);
+                  navigateTo("supply-chain", "orders");
+                }}
+                className="w-full text-left rounded-[8px] px-2.5 py-2 hover:bg-[var(--surface-container)] motion-state cursor-pointer flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-medium text-[var(--on-surface)] flex items-center gap-1.5 truncate">
+                    <Truck className="size-3.5 shrink-0 text-[var(--primary)]" />
+                    {receivablePos.length} pengiriman siap diterima
+                  </p>
+                  <p className="text-[11px] text-[var(--on-surface-variant)] truncate pl-5">
+                    {receivablePos[0].poNumber}
+                  </p>
+                </div>
+                <ArrowRight className="size-3.5 shrink-0 text-[var(--on-surface-variant)]" />
+              </button>
+            )}
+          </div>
+        )}
 
-              {standaloneApprovals.map((apr) => (
+        {/* Mission History */}
+        <div className="p-3 flex flex-col gap-1">
+          <p className="px-1.5 mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--outline)]">
+            Riwayat Misi
+          </p>
+
+          {sortedTasks.length === 0 ? (
+            <p className="px-1.5 py-3 text-[12px] text-[var(--on-surface-variant)]">
+              Belum ada misi di workspace ini.
+            </p>
+          ) : (
+            sortedTasks.map((task) => {
+              const isSelected =
+                selectedTaskId === task.id && !selectedApprovalId;
+
+              return (
                 <button
-                  key={apr.id}
+                  key={task.id}
                   type="button"
                   onClick={() => {
-                    setSelectedTaskId(null);
-                    setSelectedApprovalId(apr.id);
+                    setSelectedApprovalId(null);
+                    setSelectedTaskId(task.id);
+                    setMobileRailOpen(false);
                   }}
                   className={cn(
-                    "w-full text-left rounded-[8px] px-2.5 py-2 motion-state cursor-pointer",
-                    selectedApprovalId === apr.id
+                    "w-full text-left rounded-[8px] px-2.5 py-2 motion-state cursor-pointer flex items-start gap-2",
+                    isSelected
                       ? "bg-[var(--primary-container)]/60"
                       : "hover:bg-[var(--surface-container)]"
                   )}
                 >
-                  <p className="text-[12.5px] font-semibold text-[#855300] truncate">
-                    {apr.title}
-                  </p>
-                  <p className="text-[11px] text-[var(--on-surface-variant)] truncate">
-                    Menunggu persetujuan pemilik
-                  </p>
-                </button>
-              ))}
-
-              {receivablePos.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("supply-chain", "orders")}
-                  className="w-full text-left rounded-[8px] px-2.5 py-2 hover:bg-[var(--surface-container)] motion-state cursor-pointer flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[12.5px] font-medium text-[var(--on-surface)] flex items-center gap-1.5 truncate">
-                      <Truck className="size-3.5 shrink-0 text-[var(--primary)]" />
-                      {receivablePos.length} pengiriman siap diterima
+                  <span className="mt-0.5 shrink-0">
+                    {task.status === "completed" ? (
+                      <CheckCircle2 className="size-3.5 text-[#0D9488]" />
+                    ) : task.status === "awaiting_approval" ? (
+                      <ShieldAlert className="size-3.5 text-[#F59E0B]" />
+                    ) : task.status === "running" ? (
+                      <Loader2 className="size-3.5 text-[var(--primary)] animate-spin" />
+                    ) : (
+                      <XCircle className="size-3.5 text-[var(--error)]" />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={cn(
+                        "text-[12.5px] line-clamp-2 leading-snug",
+                        isSelected
+                          ? "font-semibold text-[var(--on-surface)]"
+                          : "font-medium text-[var(--on-surface)]"
+                      )}
+                    >
+                      {task.instruction}
                     </p>
-                    <p className="text-[11px] text-[var(--on-surface-variant)] truncate pl-5">
-                      {receivablePos[0].poNumber}
+                    <p className="text-[11px] text-[var(--outline)] mt-0.5">
+                      {task.status === "awaiting_approval"
+                        ? "Perlu persetujuan"
+                        : task.status === "completed"
+                          ? "Selesai"
+                          : task.status === "running"
+                            ? "Berjalan..."
+                            : "Dibatalkan"}
                     </p>
                   </div>
-                  <ArrowRight className="size-3.5 shrink-0 text-[var(--on-surface-variant)]" />
                 </button>
-              )}
-            </div>
+              );
+            })
           )}
-
-          {/* Mission History */}
-          <div className="p-3 flex flex-col gap-1">
-            <p className="px-1.5 mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--outline)]">
-              Riwayat Misi
-            </p>
-
-            {sortedTasks.length === 0 ? (
-              <p className="px-1.5 py-3 text-[12px] text-[var(--on-surface-variant)]">
-                Belum ada misi di workspace ini.
-              </p>
-            ) : (
-              sortedTasks.map((task) => {
-                const isSelected =
-                  selectedTaskId === task.id && !selectedApprovalId;
-
-                return (
-                  <button
-                    key={task.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedApprovalId(null);
-                      setSelectedTaskId(task.id);
-                    }}
-                    className={cn(
-                      "w-full text-left rounded-[8px] px-2.5 py-2 motion-state cursor-pointer flex items-start gap-2",
-                      isSelected
-                        ? "bg-[var(--primary-container)]/60"
-                        : "hover:bg-[var(--surface-container)]"
-                    )}
-                  >
-                    <span className="mt-0.5 shrink-0">
-                      {task.status === "completed" ? (
-                        <CheckCircle2 className="size-3.5 text-[#0D9488]" />
-                      ) : task.status === "awaiting_approval" ? (
-                        <ShieldAlert className="size-3.5 text-[#F59E0B]" />
-                      ) : task.status === "running" ? (
-                        <Loader2 className="size-3.5 text-[var(--primary)] animate-spin" />
-                      ) : (
-                        <XCircle className="size-3.5 text-[var(--error)]" />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={cn(
-                          "text-[12.5px] line-clamp-2 leading-snug",
-                          isSelected
-                            ? "font-semibold text-[var(--on-surface)]"
-                            : "font-medium text-[var(--on-surface)]"
-                        )}
-                      >
-                        {task.instruction}
-                      </p>
-                      <p className="text-[11px] text-[var(--outline)] mt-0.5">
-                        {task.status === "awaiting_approval"
-                          ? "Perlu persetujuan"
-                          : task.status === "completed"
-                            ? "Selesai"
-                            : task.status === "running"
-                              ? "Berjalan..."
-                              : "Dibatalkan"}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
         </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex flex-col lg:flex-row h-full min-h-0 overflow-hidden bg-[var(--surface)]">
+      {/* MOBILE COMPACT TOP BAR (replaces stacked 38vh rail) */}
+      <div className="lg:hidden shrink-0 border-b border-[var(--outline-variant)] bg-white px-3 py-2 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setMobileRailOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface)] px-2.5 py-1.5 text-[12.5px] font-semibold text-[var(--on-surface)] cursor-pointer"
+        >
+          <History className="size-3.5 text-[var(--primary)]" />
+          Riwayat Misi
+          {attentionCount > 0 && (
+            <span className="rounded-[5px] bg-[var(--warning-container)] px-1.5 py-0.5 font-mono-data text-[10.5px] font-bold text-[var(--on-warning-container)]">
+              {attentionCount}
+            </span>
+          )}
+        </button>
+
+        <Button
+          type="button"
+          variant={!activeTask && !activeStandaloneApproval ? "default" : "outline"}
+          size="sm"
+          onClick={() => {
+            setSelectedTaskId(null);
+            setSelectedApprovalId(null);
+          }}
+        >
+          <Plus className="size-3.5" />
+          Misi Baru
+        </Button>
+      </div>
+
+      {/* MOBILE SLIDE-OVER MISSION DRAWER */}
+      {mobileRailOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-[#0B1C30]/40"
+            onClick={() => setMobileRailOpen(false)}
+          />
+          <aside className="relative z-10 flex w-[280px] max-w-[85vw] flex-col bg-white border-r border-[var(--outline-variant)] h-full overflow-hidden">
+            {renderMissionRailBody()}
+          </aside>
+        </div>
+      )}
+
+      {/* DESKTOP LEFT RAIL: Clean Flat Mission List */}
+      <aside
+        data-tour="mission-rail"
+        className="hidden lg:flex lg:w-[272px] shrink-0 border-r border-[var(--outline-variant)] bg-white flex-col h-full overflow-hidden"
+      >
+        {renderMissionRailBody()}
       </aside>
 
       {/* RIGHT CANVAS: Calm, Focused Execution Workspace */}
-      <section className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-7">
+      <section className="flex-1 min-w-0 flex flex-col min-h-0 h-full overflow-hidden">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-8 py-4 sm:py-7">
           <div
             data-tour="agent-canvas"
             className="max-w-[740px] mx-auto flex flex-col gap-5"
@@ -754,7 +826,7 @@ export function AIWorkspacePage() {
         {/* Clean Single-Line Docked Command Bar */}
         <div
           data-tour="command-input"
-          className="shrink-0 border-t border-[var(--outline-variant)] bg-white px-4 sm:px-8 py-3"
+          className="shrink-0 border-t border-[var(--outline-variant)] bg-white px-3 sm:px-8 py-2.5 sm:py-3"
         >
           <form
             onSubmit={handleFormSubmit}
@@ -765,23 +837,26 @@ export function AIWorkspacePage() {
               onChange={(e) => setInstruction(e.target.value)}
               placeholder={
                 activeTask
-                  ? 'Balas misi ini (mis. "Iya, lanjutkan", "Ubah ke 14 hari")...'
-                  : 'Ketik instruksi operasional (mis. "Amankan stok 14 hari", "Analisis laba bersih")...'
+                  ? 'Balas misi ini (mis. "Iya, lanjutkan")...'
+                  : 'Ketik instruksi (mis. "Amankan stok 14 hari")...'
               }
               disabled={isAgentRunning}
-              className="flex-1 h-10"
+              className="flex-1 h-10 min-w-0"
             />
             <Button
               type="submit"
               disabled={isAgentRunning || !instruction.trim()}
-              className="h-10 px-4 shrink-0"
+              className="h-10 px-3 sm:px-4 shrink-0"
+              aria-label={isAgentRunning ? "Memproses" : "Jalankan"}
             >
               {isAgentRunning ? (
                 <Loader2 className="animate-spin" />
               ) : (
                 <Send />
               )}
-              {isAgentRunning ? "Memproses" : "Jalankan"}
+              <span className="hidden sm:inline">
+                {isAgentRunning ? "Memproses" : "Jalankan"}
+              </span>
             </Button>
           </form>
         </div>
