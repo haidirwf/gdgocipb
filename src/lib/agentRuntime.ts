@@ -43,7 +43,7 @@ function extractHorizonDays(instruction: string): number {
 
 function classifyIntent(
   instruction: string
-): "procurement" | "finance" | "orders" | "stock_audit" {
+): "procurement" | "finance" | "orders" | "stock_audit" | "general" {
   const lower = instruction.toLowerCase();
   if (
     lower.includes("keuangan") ||
@@ -82,7 +82,22 @@ function classifyIntent(
   ) {
     return "stock_audit";
   }
-  return "procurement";
+  if (
+    lower.includes("stok") ||
+    lower.includes("stock") ||
+    lower.includes("restock") ||
+    lower.includes("supplier") ||
+    lower.includes("beli") ||
+    lower.includes("pengadaan") ||
+    lower.includes("po") ||
+    lower.includes("order") ||
+    lower.includes("amankan") ||
+    lower.includes("habis") ||
+    lower.includes("bahan")
+  ) {
+    return "procurement";
+  }
+  return "general";
 }
 
 /**
@@ -132,6 +147,50 @@ export function runDeterministicAgentWorkflow(
     toolLogs.push(entry);
     return entry;
   };
+
+  // =========================================================================
+  // 0. GENERAL CONVERSATION / GREETING (No unnecessary tool execution)
+  // =========================================================================
+  if (intent === "general") {
+    const lowStockCount = dataset.products.filter(
+      (p) => p.stockQty <= p.minStockThreshold
+    ).length;
+    const pendingAprCount = dataset.approvals.filter(
+      (a) => a.status === "pending"
+    ).length;
+
+    const assistantReply = [
+      `Halo! Saya Keloola AI Agent untuk ${dataset.business.name}.`,
+      `Kondisi singkat saat ini: ${lowStockCount} SKU di bawah batas aman dan ${pendingAprCount} draft menunggu persetujuan Owner.`,
+      "",
+      "Anda bisa langsung memerintahkan saya untuk:",
+      "• Amankan stok 10 hari ke depan & bandingkan supplier terbaik",
+      "• Audit kesehatan stok, overstock, dan tanggal kedaluwarsa",
+      "• Analisis laporan laba rugi (P&L) & arus kas",
+      "• Lacak status semua Purchase Order & pengiriman aktif",
+    ].join("\n");
+
+    return {
+      task: {
+        id: taskId,
+        businessId,
+        instruction,
+        status: "completed",
+        planSteps: [],
+        summary: assistantReply,
+        assistantReply,
+        modelUsed: dataset.business.geminiModel,
+        startedAt: nowIso,
+        completedAt: new Date().toISOString(),
+      },
+      toolLogs,
+      newQuotations,
+      newSupplierMessages,
+      newPurchaseOrders,
+      newApprovals,
+      assistantReply,
+    };
+  }
 
   // =========================================================================
   // 1. DETERMINISTIC FINANCIAL & CASHFLOW ANALYSIS

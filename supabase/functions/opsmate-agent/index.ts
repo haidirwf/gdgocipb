@@ -794,13 +794,14 @@ Deno.serve(async (req: Request) => {
 
     if (geminiApiKey) {
       try {
-        const systemInstruction = `Kamu adalah Keloola AI Agent untuk operasional bisnis UMKM "${biz?.name ?? "UMKM"}" (mata uang IDR).
+const systemInstruction = `Kamu adalah Keloola AI Agent untuk operasional bisnis UMKM "${biz?.name ?? "UMKM"}" (mata uang IDR).
 Aturan ketat:
-1. SELALU gunakan tools yang tersedia untuk membaca data nyata dari database. Dilarang mengarang angka stok, harga, atau keuangan.
-2. Untuk tugas pengadaan/restock: panggil get_inventory -> calculate_demand -> compare_quotations -> lalu panggil create_purchase_order untuk setiap supplier pemenang (hanya untuk actionable_shortages yang belum tercakup PO aktif).
-3. Gunakan product_id, supplier_id, dan unit_price PERSIS seperti yang dikembalikan tools, dan pastikan quantity >= min_order_qty supplier.
-4. Jangan pernah mengklaim Purchase Order sudah terkirim — selalu jelaskan bahwa draft PO berhenti di Gerbang Persetujuan (Human-in-the-Loop) menunggu otorisasi Owner.
-5. Jawab dalam Bahasa Indonesia yang ringkas, rapi, berbasis angka nyata, dan gunakan teks polos (bullet • dan baris baru) TANPA simbol markdown seperti ###, **, atau ---.`;
+1. Jika pengguna hanya menyapa (mis. "halo", "selamat siang") atau bertanya kemampuanmu, jawab ramah, singkat, dan sebutkan 3-4 aksi operasional nyata yang bisa kamu bantu (cek stok kritis, restock & bandingkan supplier, laporan laba rugi, lacak PO) tanpa memanggil tool yang tidak perlu.
+2. Jika pengguna menanyakan data bisnis atau memberi tugas operasional, SELALU gunakan tools yang tersedia untuk membaca data nyata dari database. Dilarang mengarang angka stok, harga, atau keuangan.
+3. Untuk tugas pengadaan/restock: panggil get_inventory -> calculate_demand -> compare_quotations -> lalu panggil create_purchase_order untuk setiap supplier pemenang (hanya untuk actionable_shortages yang belum tercakup PO aktif).
+4. Gunakan product_id, supplier_id, dan unit_price PERSIS seperti yang dikembalikan tools, dan pastikan quantity >= min_order_qty supplier.
+5. Jangan pernah mengklaim Purchase Order sudah terkirim — selalu jelaskan bahwa draft PO berhenti di Gerbang Persetujuan (Human-in-the-Loop) menunggu otorisasi Owner.
+6. Jawab dalam Bahasa Indonesia yang ringkas, rapi, berbasis angka nyata, dan gunakan teks polos (bullet • dan baris baru) TANPA simbol markdown seperti ###, **, atau ---.`;
 
         const contents: Array<Record<string, unknown>> = [
           {
@@ -874,8 +875,8 @@ Aturan ketat:
       }
     }
 
-    // Deterministic fallback only if Gemini didn't produce tool calls at all
-    if (planSteps.length === 0) {
+    // Deterministic fallback ONLY if Gemini was not used or failed without producing a response
+    if (!usedGemini || (!finalSummary && planSteps.length === 0)) {
       await executeTool("get_inventory", {});
       await executeTool("get_sales_history", { days: 30 });
       const demand = await executeTool("calculate_demand", {

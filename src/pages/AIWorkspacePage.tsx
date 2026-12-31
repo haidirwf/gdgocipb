@@ -412,8 +412,9 @@ export function AIWorkspacePage() {
                   </h2>
                 </div>
 
-                {/* Collapsible Execution Trace & Tool Calling Inspector */}
-                <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white overflow-hidden">
+                {/* Collapsible Execution Trace & Tool Calling Inspector (only when tools/steps exist) */}
+                {(activeTask.planSteps.length > 0 || activeTask.status === "running") && (
+                  <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white overflow-hidden">
                   <button
                     type="button"
                     onClick={() =>
@@ -550,6 +551,7 @@ export function AIWorkspacePage() {
                     </ol>
                   )}
                 </div>
+                )}
 
                 {/* Primary Hero: Interactive HITL Approval Cards */}
                 {taskApprovals.length > 0 && (
