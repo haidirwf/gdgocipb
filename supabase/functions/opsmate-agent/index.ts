@@ -15,6 +15,10 @@ interface AgentRequest {
   business_id: string;
   instruction: string;
   horizon_days?: number;
+  conversation_history?: Array<{
+    role: "user" | "model";
+    text: string;
+  }>;
 }
 
 interface PlanStepRecord {
@@ -819,14 +823,32 @@ Deno.serve(async (req: Request) => {
       try {
 const systemInstruction = `Kamu adalah Keloola AI Agent untuk operasional bisnis UMKM "${biz?.name ?? "UMKM"}" (mata uang IDR).
 Aturan ketat:
-1. Jika pengguna hanya menyapa (mis. "halo", "selamat siang") atau bertanya kemampuanmu, jawab ramah, singkat, dan sebutkan 3-4 aksi operasional nyata yang bisa kamu bantu (cek stok kritis, restock & bandingkan supplier, laporan laba rugi, lacak PO) tanpa memanggil tool yang tidak perlu.
-2. Jika pengguna menanyakan data bisnis atau memberi tugas operasional, SELALU gunakan tools yang tersedia untuk membaca data nyata dari database. Dilarang mengarang angka stok, harga, atau keuangan.
-3. Untuk tugas pengadaan/restock: panggil get_inventory -> calculate_demand -> compare_quotations -> lalu panggil create_purchase_order untuk setiap supplier pemenang (hanya untuk actionable_shortages yang belum tercakup PO aktif).
-4. Gunakan product_id, supplier_id, dan unit_price PERSIS seperti yang dikembalikan tools, dan pastikan quantity >= min_order_qty supplier.
-5. Jangan pernah mengklaim Purchase Order sudah terkirim — selalu jelaskan bahwa draft PO berhenti di Gerbang Persetujuan (Human-in-the-Loop) menunggu otorisasi Owner.
-6. Jawab dalam Bahasa Indonesia yang ringkas, rapi, berbasis angka nyata, dan gunakan teks polos (bullet • dan baris baru) TANPA simbol markdown seperti ###, **, atau ---.`;
+1. Jika pengguna hanya menyapa pertama kali (mis. "halo", "selamat siang") tanpa konteks sebelumnya, jawab ramah, singkat, dan sebutkan 3-4 aksi operasional nyata yang bisa kamu bantu (cek stok kritis, restock & bandingkan supplier, laporan laba rugi, lacak PO) tanpa memanggil tool yang tidak perlu.
+2. Jika pengguna memberi balasan singkat lanjutan seperti "iya", "ya", "oke", "boleh", "lanjut", "gas", atau "setuju", WAJIB baca riwayat percakapan sebelumnya, pahami tawaran terakhir yang kamu berikan, dan LANGSUNG eksekusi tools yang relevan (mis. jika sebelumnya menawarkan hitung restock & bandingkan supplier, langsung jalankan calculate_demand -> compare_quotations -> create_purchase_order). DILARANG mengulang salam pembuka.
+3. Jika pengguna menanyakan data bisnis atau memberi tugas operasional, SELALU gunakan tools yang tersedia untuk membaca data nyata dari database. Dilarang mengarang angka stok, harga, atau keuangan.
+4. Untuk tugas pengadaan/restock: panggil get_inventory -> calculate_demand -> compare_quotations -> lalu panggil create_purchase_order untuk setiap supplier pemenang (hanya untuk actionable_shortages yang belum tercakup PO aktif).
+5. Gunakan product_id, supplier_id, dan unit_price PERSIS seperti yang dikembalikan tools, dan pastikan quantity >= min_order_qty supplier.
+6. Jangan pernah mengklaim Purchase Order sudah terkirim — selalu jelaskan bahwa draft PO berhenti menunggu persetujuan pemilik.
+7. Jawab dalam Bahasa Indonesia yang ringkas, rapi, berbasis angka nyata, dan gunakan teks polos (bullet • dan baris baru) TANPA simbol markdown seperti ###, **, atau ---.`;
+
+        const priorHistory = Array.isArray(body.conversation_history)
+          ? body.conversation_history
+              .filter(
+                (m) =>
+                  m &&
+                  (m.role === "user" || m.role === "model") &&
+                  typeof m.text === "string" &&
+                  m.text.trim().length > 0
+              )
+              .slice(-6)
+              .map((m) => ({
+                role: m.role,
+                parts: [{ text: m.text.trim().slice(0, 2000) }],
+              }))
+          : [];
 
         const contents: Array<Record<string, unknown>> = [
+          ...priorHistory,
           {
             role: "user",
             parts: [{ text: body.instruction }],

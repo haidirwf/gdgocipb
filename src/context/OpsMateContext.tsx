@@ -1767,6 +1767,24 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
 
+      // Build conversation history from the currently active mission so short follow-ups ("iya", "lanjut") stay in context
+      const activeTask = selectedTaskId
+        ? dataset.agentTasks.find((t) => t.id === selectedTaskId)
+        : undefined;
+      const conversationHistory: Array<{ role: "user" | "model"; text: string }> = [];
+      if (activeTask && activeTask.status !== "running") {
+        conversationHistory.push({
+          role: "user",
+          text: activeTask.instruction,
+        });
+        if (activeTask.assistantReply || activeTask.summary) {
+          conversationHistory.push({
+            role: "model",
+            text: activeTask.assistantReply || activeTask.summary,
+          });
+        }
+      }
+
       try {
         // LIVE SUPABASE + GEMINI 3.5 FLASH-LITE ORCHESTRATION
         if (isLiveSession && supabase && state.currentUser) {
@@ -1776,13 +1794,13 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
             businessId: dataset.business.id,
             instruction: trimmed,
             status: "running" as const,
-            summary: `Menjalankan ${dataset.business.geminiModel} & tools backend Supabase...`,
+            summary: `Menjalankan asisten operasional untuk bisnis Anda...`,
             modelUsed: dataset.business.geminiModel,
             startedAt: new Date().toISOString(),
             planSteps: [
               {
                 id: "live-1",
-                title: `Menghubungkan ke ${dataset.business.geminiModel} & mengeksekusi tools PostgreSQL`,
+                title: `Memahami konteks & memeriksa data bisnis`,
                 status: "running" as const,
               },
             ],
@@ -1800,6 +1818,9 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
               body: {
                 business_id: dataset.business.id,
                 instruction: trimmed,
+                ...(conversationHistory.length > 0
+                  ? { conversation_history: conversationHistory }
+                  : {}),
               },
             }
           );
@@ -1831,7 +1852,11 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const result = runDeterministicAgentWorkflow(dataset, trimmed);
+        const result = runDeterministicAgentWorkflow(
+          dataset,
+          trimmed,
+          conversationHistory
+        );
         const totalSteps = result.task.planSteps.length;
 
         // Immediately insert running task with decomposed plan so UI streams execution live
@@ -1957,7 +1982,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         setIsAgentRunning(false);
       }
     },
-    [dataset, hydrateFromSupabase, isAgentRunning, isLiveSession, state.currentUser, updateActiveBusiness]
+    [dataset, hydrateFromSupabase, isAgentRunning, isLiveSession, selectedTaskId, state.currentUser, updateActiveBusiness]
   );
 
   const updatePendingApprovalItem = useCallback(

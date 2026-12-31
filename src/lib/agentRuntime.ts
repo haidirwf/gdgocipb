@@ -41,10 +41,39 @@ function extractHorizonDays(instruction: string): number {
   return 10;
 }
 
+const CONFIRMATION_RE =
+  /^(i?ya|yep|yup|yes|oke|ok|baik|boleh|lanjut|lanjutkan|gas|silakan|silahkan|setuju|coba|mau|tolong|bantu)(\s+(dong|min|ya|kan|lanjut|lanjutkan|buatin|buatkan|dong|pls|please))?[.!]*$/i;
+
 function classifyIntent(
-  instruction: string
+  instruction: string,
+  previousAssistantText?: string
 ): "procurement" | "finance" | "orders" | "stock_audit" | "general" {
-  const lower = instruction.toLowerCase();
+  const trimmed = instruction.trim();
+  const lower = trimmed.toLowerCase();
+
+  // Resolve short follow-up confirmations ("iya", "lanjut", "oke") against previous assistant turn
+  if (CONFIRMATION_RE.test(trimmed) && previousAssistantText) {
+    const prevLower = previousAssistantText.toLowerCase();
+    if (
+      prevLower.includes("restock") ||
+      prevLower.includes("supplier") ||
+      prevLower.includes("menipis") ||
+      prevLower.includes("kekurangan") ||
+      prevLower.includes("purchase order") ||
+      prevLower.includes("draft po")
+    ) {
+      return "procurement";
+    }
+    if (prevLower.includes("laba") || prevLower.includes("keuangan") || prevLower.includes("arus kas")) {
+      return "finance";
+    }
+    if (prevLower.includes("pengiriman") || prevLower.includes("lacak")) {
+      return "orders";
+    }
+    if (prevLower.includes("overstock") || prevLower.includes("kedaluwarsa")) {
+      return "stock_audit";
+    }
+  }
   if (
     lower.includes("keuangan") ||
     lower.includes("laba") ||
@@ -107,12 +136,17 @@ function classifyIntent(
  */
 export function runDeterministicAgentWorkflow(
   dataset: BusinessDataset,
-  instruction: string
+  instruction: string,
+  conversationHistory?: Array<{ role: "user" | "model"; text: string }>
 ): AgentExecutionResult {
   const businessId = dataset.business.id;
   const taskId = generateId("TASK");
   const nowIso = new Date().toISOString();
-  const intent = classifyIntent(instruction);
+  const lastModelMsg = conversationHistory
+    ?.slice()
+    .reverse()
+    .find((m) => m.role === "model")?.text;
+  const intent = classifyIntent(instruction, lastModelMsg);
   const horizonDays = extractHorizonDays(instruction);
 
   const toolLogs: AgentToolLog[] = [];

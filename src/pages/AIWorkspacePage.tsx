@@ -635,7 +635,11 @@ export function AIWorkspacePage() {
             <Input
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              placeholder='Ketik instruksi operasional (mis. "Amankan stok 14 hari", "Analisis laba bersih")...'
+              placeholder={
+                activeTask
+                  ? 'Balas misi ini (mis. "Iya, lanjutkan", "Ubah ke 14 hari")...'
+                  : 'Ketik instruksi operasional (mis. "Amankan stok 14 hari", "Analisis laba bersih")...'
+              }
               disabled={isAgentRunning}
               className="flex-1 h-10"
             />
