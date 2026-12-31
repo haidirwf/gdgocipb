@@ -3,6 +3,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  BookOpen,
   Bot,
   ClipboardList,
   LayoutDashboard,
@@ -16,6 +17,10 @@ import { useOpsMate } from "@/context/OpsMateContext";
 import type { NavSection, UserRole } from "@/types/opsmate";
 import { Button } from "@/components/ui/button";
 import { KeloolaMark } from "@/components/ui/KeloolaLogo";
+import {
+  OnboardingTour,
+  hasSeenOnboardingTour,
+} from "@/components/onboarding/OnboardingTour";
 import { cn, formatDateTime } from "@/lib/utils";
 
 interface NavItem {
@@ -58,10 +63,27 @@ export function AppShell({
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [activeSection]);
+
+  useEffect(() => {
+    if (hasSeenOnboardingTour()) return;
+    const timer = window.setTimeout(() => {
+      setActiveSection("ai-workspace");
+      setTourOpen(true);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [setActiveSection]);
+
+  const handleReplayTour = () => {
+    setNotifOpen(false);
+    setMobileMenuOpen(false);
+    setActiveSection("ai-workspace");
+    window.setTimeout(() => setTourOpen(true), 80);
+  };
 
   const pendingApprovals = dataset.approvals.filter(
     (a) => a.status === "pending"
@@ -105,7 +127,7 @@ export function AppShell({
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3">
+      <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto px-2.5 py-3">
         {(["Utama", "Operasional", "Tata Kelola"] as const).map((group) => (
           <div key={group} className="mb-4 last:mb-0">
             <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--outline)]">
@@ -163,7 +185,10 @@ export function AppShell({
 
       {/* Footer: Clean Role Toggle + User */}
       <div className="border-t border-[var(--outline-variant)] p-3 flex flex-col gap-2.5 shrink-0">
-        <div className="grid grid-cols-2 rounded-[8px] bg-[var(--surface-container)] p-0.5 text-[12px]">
+        <div
+          data-tour="role-switcher"
+          className="grid grid-cols-2 rounded-[8px] bg-[var(--surface-container)] p-0.5 text-[12px]"
+        >
           {(
             [
               { id: "owner", label: "Owner" },
@@ -247,6 +272,7 @@ export function AppShell({
             <Button
               variant="outline"
               size="icon"
+              data-tour="mobile-menu-btn"
               className="lg:hidden shrink-0 size-8"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu navigasi"
@@ -264,6 +290,17 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-tour="header-guide"
+              onClick={handleReplayTour}
+              title="Putar panduan cepat"
+              className="inline-flex items-center gap-1.5 h-8 rounded-[8px] border border-[var(--outline-variant)] bg-white px-2.5 text-[12px] font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container)] motion-state cursor-pointer"
+            >
+              <BookOpen className="size-3.5" />
+              <span className="hidden sm:inline">Panduan</span>
+            </button>
+
             {isLiveSupabase ? (
               <span className="hidden sm:inline-flex items-center gap-1.5 rounded-[7px] border border-[#0D9488]/25 bg-[#F0FDFA] px-2.5 py-1 text-[11.5px] font-semibold text-[#003732]">
                 Akun Terhubung
@@ -376,6 +413,8 @@ export function AppShell({
           {children}
         </main>
       </div>
+
+      <OnboardingTour open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 }

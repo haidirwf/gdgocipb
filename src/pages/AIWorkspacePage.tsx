@@ -169,7 +169,10 @@ export function AIWorkspacePage() {
   return (
     <div className="flex flex-col lg:flex-row h-full min-h-0 overflow-hidden bg-[var(--surface)]">
       {/* LEFT RAIL: Clean Flat Mission List */}
-      <aside className="w-full lg:w-[272px] shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] bg-white flex flex-col lg:h-full max-h-[38vh] lg:max-h-none overflow-hidden">
+      <aside
+        data-tour="mission-rail"
+        className="w-full lg:w-[272px] shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] bg-white flex flex-col lg:h-full max-h-[38vh] lg:max-h-none overflow-hidden"
+      >
         <div className="p-3 border-b border-[var(--outline-variant)] shrink-0">
           <Button
             type="button"
@@ -334,7 +337,10 @@ export function AIWorkspacePage() {
       {/* RIGHT CANVAS: Calm, Focused Execution Workspace */}
       <section className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-7">
-          <div className="max-w-[740px] mx-auto flex flex-col gap-5">
+          <div
+            data-tour="agent-canvas"
+            className="max-w-[740px] mx-auto flex flex-col gap-5"
+          >
             {activeStandaloneApproval ? (
               <HitlApprovalCard
                 approval={activeStandaloneApproval}
@@ -602,7 +608,10 @@ export function AIWorkspacePage() {
         </div>
 
         {/* Clean Single-Line Docked Command Bar */}
-        <div className="shrink-0 border-t border-[var(--outline-variant)] bg-white px-4 sm:px-8 py-3">
+        <div
+          data-tour="command-input"
+          className="shrink-0 border-t border-[var(--outline-variant)] bg-white px-4 sm:px-8 py-3"
+        >
           <form
             onSubmit={handleFormSubmit}
             className="max-w-[740px] mx-auto flex items-center gap-2"
