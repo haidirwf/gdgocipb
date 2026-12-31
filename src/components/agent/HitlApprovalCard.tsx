@@ -1,10 +1,14 @@
 import {
   ArrowRight,
   CheckCircle2,
+  Fingerprint,
   Loader2,
   Lock,
   Minus,
+  PackageCheck,
   Plus,
+  Scale,
+  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import type {
@@ -73,32 +77,51 @@ export function HitlApprovalCard({
     >
       {/* Clean Single Header Row */}
       <div className="px-5 py-4 border-b border-[var(--outline-variant)] flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-[15px] font-bold text-[var(--on-surface)]">
-              {approval.title}
-            </h3>
-            <Badge
-              variant={
-                isPending ? "warning" : isExecuted ? "success" : "destructive"
-              }
-            >
-              {isPending
-                ? "Menunggu Persetujuan"
+        <div className="flex items-start gap-3 min-w-0 flex-1">
+          <div
+            className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[8px] ${
+              isPending
+                ? "bg-[var(--warning-container)] text-[#855300]"
                 : isExecuted
-                  ? "Tereksekusi"
-                  : approval.status === "expired"
-                    ? "Kedaluwarsa"
-                    : "Ditolak"}
-            </Badge>
+                  ? "bg-[#CCFBF1] text-[#0D9488]"
+                  : "bg-[var(--error-container)] text-[var(--error)]"
+            }`}
+          >
+            {isPending ? (
+              <ShieldCheck className="size-4" />
+            ) : isExecuted ? (
+              <CheckCircle2 className="size-4" />
+            ) : (
+              <XCircle className="size-4" />
+            )}
           </div>
-          <p className="text-[12.5px] text-[var(--on-surface-variant)] mt-1">
-            {approval.supplierName ?? approval.actionType}
-            {linkedPo
-              ? ` · Estimasi tiba ${formatDate(linkedPo.expectedDeliveryDate)}`
-              : ""}
-            {approval.humanModified ? " · Direvisi Owner" : ""}
-          </p>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-display text-[15px] font-bold text-[var(--on-surface)]">
+                {approval.title}
+              </h3>
+              <Badge
+                variant={
+                  isPending ? "warning" : isExecuted ? "success" : "destructive"
+                }
+              >
+                {isPending
+                  ? "Menunggu Persetujuan"
+                  : isExecuted
+                    ? "Tereksekusi"
+                    : approval.status === "expired"
+                      ? "Kedaluwarsa"
+                      : "Ditolak"}
+              </Badge>
+            </div>
+            <p className="text-[12.5px] text-[var(--on-surface-variant)] mt-1">
+              {approval.supplierName ?? approval.actionType}
+              {linkedPo
+                ? ` · Estimasi tiba ${formatDate(linkedPo.expectedDeliveryDate)}`
+                : ""}
+              {approval.humanModified ? " · Direvisi Owner" : ""}
+            </p>
+          </div>
         </div>
 
         <div className="text-right shrink-0">
@@ -193,7 +216,8 @@ export function HitlApprovalCard({
       {/* Compact Supplier Comparison (Flat Rows, Only When Multiple Options Exist) */}
       {relevantEvidence.some((ev) => ev.options.length > 1) && (
         <div className="px-5 py-3 border-b border-[var(--outline-variant)] bg-[var(--surface)]/60 flex flex-col gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--outline)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--outline)] flex items-center gap-1.5">
+            <Scale className="size-3.5 text-[var(--primary)]" />
             Komparasi Supplier
           </p>
           {relevantEvidence.map((ev) =>
@@ -264,7 +288,8 @@ export function HitlApprovalCard({
 
       {/* Clean Footer: Integrity Hash + Action Buttons */}
       <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[11.5px] text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <div className="text-[11.5px] text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <Fingerprint className="size-3.5 text-[var(--primary)] shrink-0" />
           <span>Hash:</span>
           <span className="font-code font-medium text-[var(--on-surface)]">
             {approval.payloadHash}
@@ -317,7 +342,8 @@ export function HitlApprovalCard({
           )
         ) : isExecuted ? (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[12px] text-[#003732]">
+            <span className="text-[12px] text-[#003732] inline-flex items-center gap-1.5">
+              <PackageCheck className="size-3.5 text-[#0D9488] shrink-0" />
               Disetujui {approval.decidedBy}
               {linkedPo?.shipmentTrackingCode ? (
                 <>

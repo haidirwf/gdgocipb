@@ -2,15 +2,20 @@ import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  Bot,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
+  FileBarChart2,
   Loader2,
+  PackageCheck,
   Plus,
   RefreshCw,
   Send,
   ShieldAlert,
+  Terminal,
+  Truck,
   XCircle,
 } from "lucide-react";
 import { useOpsMate } from "@/context/OpsMateContext";
@@ -29,6 +34,7 @@ const GOAL_BLUEPRINTS = [
     title: "Otomasi Restock 10 Hari",
     desc: "Proyeksi stok deterministik, perbandingan supplier, dan draft PO siap setujui.",
     meta: "6 tools · Gerbang HITL",
+    icon: PackageCheck,
     prompt:
       "Pastikan seluruh stok bisnis cukup untuk operasional 10 hari ke depan. Cari supplier terbaik dan siapkan semua kebutuhan pembelian.",
   },
@@ -37,6 +43,7 @@ const GOAL_BLUEPRINTS = [
     title: "Audit Kesehatan Stok",
     desc: "Deteksi SKU rawan habis, overstock >45 hari, dan bahan mendekati kedaluwarsa.",
     meta: "3 tools · Otomatis",
+    icon: AlertTriangle,
     prompt:
       "Audit seluruh kesehatan stok, deteksi produk overstock, slow-moving, dan yang mendekati tanggal kedaluwarsa.",
   },
@@ -45,6 +52,7 @@ const GOAL_BLUEPRINTS = [
     title: "Laporan Laba Rugi & Kas",
     desc: "Hitung Revenue, COGS, Gross/Net Profit, dan kewajiban supplier dari ledger.",
     meta: "3 tools · Otomatis",
+    icon: FileBarChart2,
     prompt:
       "Analisis laporan keuangan lengkap: revenue, COGS, laba kotor, laba bersih, arus kas, dan kewajiban supplier saat ini.",
   },
@@ -53,6 +61,7 @@ const GOAL_BLUEPRINTS = [
     title: "Lacak PO & Uji Auto-Retry",
     desc: "Pantau pengiriman aktif sekaligus uji pemulihan retry otomatis saat kanal sibuk.",
     meta: "3 tools · Auto-Retry",
+    icon: Truck,
     prompt:
       "Lacak status semua purchase order dan pengiriman aktif saat ini serta verifikasi pemulihan retry kanal supplier.",
   },
@@ -237,10 +246,11 @@ export function AIWorkspacePage() {
                   className="w-full text-left rounded-[8px] px-2.5 py-2 hover:bg-[var(--surface-container)] motion-state cursor-pointer flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-medium text-[var(--on-surface)] truncate">
+                    <p className="text-[12.5px] font-medium text-[var(--on-surface)] flex items-center gap-1.5 truncate">
+                      <Truck className="size-3.5 shrink-0 text-[var(--primary)]" />
                       {receivablePos.length} pengiriman siap diterima
                     </p>
-                    <p className="text-[11px] text-[var(--on-surface-variant)] truncate">
+                    <p className="text-[11px] text-[var(--on-surface-variant)] truncate pl-5">
                       {receivablePos[0].poNumber}
                     </p>
                   </div>
@@ -349,29 +359,40 @@ export function AIWorkspacePage() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {GOAL_BLUEPRINTS.map((bp) => (
-                    <button
-                      key={bp.id}
-                      type="button"
-                      disabled={isAgentRunning}
-                      onClick={() => handleLaunchGoal(bp.prompt)}
-                      className="group text-left rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 hover:border-[var(--primary)] motion-state cursor-pointer flex flex-col justify-between gap-3 disabled:opacity-60"
-                    >
-                      <div>
-                        <p className="font-display text-[14.5px] font-bold text-[var(--on-surface)] group-hover:text-[var(--primary)] motion-state">
-                          {bp.title}
-                        </p>
-                        <p className="text-[12.5px] text-[var(--on-surface-variant)] mt-1 leading-relaxed">
-                          {bp.desc}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between text-[11.5px] text-[var(--outline)]">
-                        <span>{bp.meta}</span>
-                        <ArrowRight className="size-3.5 text-[var(--primary)] opacity-70 group-hover:opacity-100 motion-state" />
-                      </div>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {GOAL_BLUEPRINTS.map((bp) => {
+                    const Icon = bp.icon;
+                    return (
+                      <button
+                        key={bp.id}
+                        type="button"
+                        disabled={isAgentRunning}
+                        onClick={() => handleLaunchGoal(bp.prompt)}
+                        className="group text-left rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 hover:border-[var(--primary)] motion-state cursor-pointer flex flex-col justify-between gap-3.5 disabled:opacity-60"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--primary-container)] text-[var(--primary)]">
+                            <Icon className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-display text-[14.5px] font-bold text-[var(--on-surface)] group-hover:text-[var(--primary)] motion-state">
+                              {bp.title}
+                            </p>
+                            <p className="text-[12.5px] text-[var(--on-surface-variant)] mt-1 leading-relaxed">
+                              {bp.desc}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-[var(--outline-variant)] text-[11.5px] text-[var(--outline)]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Terminal className="size-3" />
+                            {bp.meta}
+                          </span>
+                          <ArrowRight className="size-3.5 text-[var(--primary)] opacity-75 group-hover:opacity-100 motion-state" />
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ) : (
@@ -554,9 +575,13 @@ export function AIWorkspacePage() {
                   </div>
                 )}
 
-                {/* Executive Summary (Clean Editorial Text, No Extra Chrome) */}
+                {/* Executive Summary */}
                 {activeTask.assistantReply && activeTask.status !== "running" && (
-                  <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white px-5 py-4">
+                  <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white px-5 py-4 flex flex-col gap-2">
+                    <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--on-surface)]">
+                      <Bot className="size-4 text-[var(--primary)]" />
+                      Ringkasan Keloola AI Agent
+                    </div>
                     <p className="text-[13px] leading-relaxed text-[var(--on-surface-variant)] whitespace-pre-line">
                       {activeTask.assistantReply}
                     </p>

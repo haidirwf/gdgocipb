@@ -1,5 +1,15 @@
 import { useMemo } from "react";
-import { ArrowRight, Bot } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  Package,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -70,12 +80,16 @@ export function OverviewPage() {
       label: "Total Pendapatan",
       value: formatIDR(financial.totalRevenue),
       sub: `Gross margin ${formatPercent(financial.grossMarginPct)}`,
+      icon: TrendingUp,
+      iconColor: "text-[var(--primary)]",
       onClick: () => navigateTo("operations", "sales"),
     },
     {
       label: "Estimasi Laba Bersih",
       value: formatIDR(financial.estimatedNetProfit),
       sub: `Net margin ${formatPercent(financial.netMarginPct)}`,
+      icon: Wallet,
+      iconColor: "text-[#0D9488]",
       onClick: () => navigateTo("finance-analytics", "finance"),
     },
     {
@@ -85,6 +99,8 @@ export function OverviewPage() {
         lowStockCount > 0
           ? `${lowStockCount} dari ${dataset.products.length} SKU kritis`
           : `${dataset.products.length} SKU aman`,
+      icon: lowStockCount > 0 ? AlertTriangle : Package,
+      iconColor: lowStockCount > 0 ? "text-[var(--error)]" : "text-[#0D9488]",
       accent: lowStockCount > 0 ? "text-[var(--error)]" : undefined,
       onClick: () => navigateTo("operations", "inventory"),
     },
@@ -95,6 +111,8 @@ export function OverviewPage() {
         pendingApprovals.length > 0
           ? `${pendingApprovals.length} menunggu persetujuan`
           : "Tidak ada antrean approval",
+      icon: ClipboardList,
+      iconColor: pendingApprovals.length > 0 ? "text-[#855300]" : "text-[var(--primary)]",
       accent: pendingApprovals.length > 0 ? "text-[#855300]" : undefined,
       onClick: () =>
         pendingApprovals.length > 0
@@ -112,28 +130,34 @@ export function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Unified Minimal 4-Column KPI Strip (No Icon Box Clutter) */}
+      {/* Unified Minimal 4-Column KPI Strip with Crisp Icons */}
       <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--outline-variant)] overflow-hidden">
-        {kpis.map((kpi) => (
-          <button
-            key={kpi.label}
-            type="button"
-            onClick={kpi.onClick}
-            className="p-5 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer flex flex-col gap-1"
-          >
-            <span className="text-[12px] font-medium text-[var(--on-surface-variant)]">
-              {kpi.label}
-            </span>
-            <span className="font-mono-data text-[21px] font-bold tracking-tight text-[var(--on-surface)]">
-              {kpi.value}
-            </span>
-            <span
-              className={`text-[12px] ${kpi.accent ?? "text-[var(--outline)]"}`}
+        {kpis.map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={kpi.onClick}
+              className="p-5 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer flex flex-col gap-1"
             >
-              {kpi.sub}
-            </span>
-          </button>
-        ))}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-medium text-[var(--on-surface-variant)]">
+                  {kpi.label}
+                </span>
+                <Icon className={`size-4 shrink-0 ${kpi.iconColor}`} />
+              </div>
+              <span className="font-mono-data text-[21px] font-bold tracking-tight text-[var(--on-surface)]">
+                {kpi.value}
+              </span>
+              <span
+                className={`text-[12px] ${kpi.accent ?? "text-[var(--outline)]"}`}
+              >
+                {kpi.sub}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Chart + Clean Flat Insights List */}
@@ -238,28 +262,41 @@ export function OverviewPage() {
           </CardHeader>
           <CardContent className="p-0 flex-1 divide-y divide-[var(--outline-variant)] border-t border-[var(--outline-variant)]">
             {insights.map((ins) => (
-              <div key={ins.id} className="px-5 py-3.5 flex flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-[var(--on-surface)]">
-                    {ins.title}
-                  </span>
-                  <span
-                    className={`font-mono-data text-[11.5px] font-semibold shrink-0 ${
-                      ins.severity === "critical"
-                        ? "text-[var(--error)]"
-                        : ins.severity === "warning"
-                          ? "text-[#855300]"
-                          : ins.severity === "success"
-                            ? "text-[#0D9488]"
-                            : "text-[var(--primary)]"
-                    }`}
-                  >
-                    {ins.metricLabel}
-                  </span>
+              <div key={ins.id} className="px-5 py-3.5 flex items-start gap-2.5">
+                <span className="mt-0.5 shrink-0">
+                  {ins.severity === "critical" ? (
+                    <AlertTriangle className="size-4 text-[var(--error)]" />
+                  ) : ins.severity === "warning" ? (
+                    <Clock className="size-4 text-[#F59E0B]" />
+                  ) : ins.severity === "success" ? (
+                    <CheckCircle2 className="size-4 text-[#0D9488]" />
+                  ) : (
+                    <Package className="size-4 text-[var(--primary)]" />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1 flex flex-col gap-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[var(--on-surface)]">
+                      {ins.title}
+                    </span>
+                    <span
+                      className={`font-mono-data text-[11.5px] font-semibold shrink-0 ${
+                        ins.severity === "critical"
+                          ? "text-[var(--error)]"
+                          : ins.severity === "warning"
+                            ? "text-[#855300]"
+                            : ins.severity === "success"
+                              ? "text-[#0D9488]"
+                              : "text-[var(--primary)]"
+                      }`}
+                    >
+                      {ins.metricLabel}
+                    </span>
+                  </div>
+                  <p className="text-[12px] leading-relaxed text-[var(--on-surface-variant)]">
+                    {ins.detail}
+                  </p>
                 </div>
-                <p className="text-[12px] leading-relaxed text-[var(--on-surface-variant)]">
-                  {ins.detail}
-                </p>
               </div>
             ))}
           </CardContent>
