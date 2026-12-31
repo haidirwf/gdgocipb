@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
-    const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+    const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
 
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
               status: "pending_approval",
               total_amount: totalAmount,
               created_by_agent_task_id: task.id,
-              notes: String(args.notes ?? "Disiapkan otomatis oleh OpsMate AI Agent"),
+              notes: String(args.notes ?? "Disiapkan otomatis oleh Keloola AI Agent"),
             })
             .select()
             .single();
@@ -283,48 +283,57 @@ Deno.serve(async (req: Request) => {
     let awaitingApproval = false;
 
     if (geminiApiKey) {
-      const contents: Array<Record<string, unknown>> = [
-        { role: "user", parts: [{ text: `Kamu adalah OpsMate AI Agent operasional bisnis UMKM Indonesia. Gunakan tools yang tersedia untuk menganalisis data nyata. Jangan pernah mengklaim PO sudah terkirim sebelum disetujui manusia. Instruksi pengguna: ${body.instruction}` }] },
-      ];
+      try {
+        const contents: Array<Record<string, unknown>> = [
+          { role: "user", parts: [{ text: `Kamu adalah Keloola AI Agent operasional bisnis UMKM Indonesia. Gunakan tools yang tersedia untuk menganalisis data nyata. Jangan pernah mengklaim PO sudah terkirim sebelum disetujui manusia. Instruksi pengguna: ${body.instruction}` }] },
+        ];
 
-      for (let turn = 0; turn < 6; turn++) {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents,
-              tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-            }),
+        for (let turn = 0; turn < 6; turn++) {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents,
+                tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
+              }),
+            }
+          );
+
+          if (!res.ok) {
+            throw new Error(`Gemini API HTTP ${res.status}: ${await res.text()}`);
           }
-        );
 
-        if (!res.ok) {
-          throw new Error(`Gemini API HTTP ${res.status}: ${await res.text()}`);
+          const json = await res.json();
+          const parts = json?.candidates?.[0]?.content?.parts ?? [];
+          const functionCalls = parts.filter((p: Record<string, unknown>) => p.functionCall);
+
+          if (functionCalls.length === 0) {
+            finalSummary = parts.map((p: Record<string, unknown>) => p.text ?? "").join("\n").trim();
+            break;
+          }
+
+          contents.push({ role: "model", parts });
+          const toolResponseParts: Array<Record<string, unknown>> = [];
+
+          for (const fcPart of functionCalls) {
+            const fc = fcPart.functionCall as { name: string; args?: Record<string, unknown> };
+            const result = await executeTool(fc.name, fc.args ?? {});
+            if (result.status === "blocked_for_approval") awaitingApproval = true;
+            toolResponseParts.push({
+              functionResponse: { name: fc.name, response: result.output },
+            });
+          }
+          contents.push({ role: "user", parts: toolResponseParts });
         }
-
-        const json = await res.json();
-        const parts = json?.candidates?.[0]?.content?.parts ?? [];
-        const functionCalls = parts.filter((p: Record<string, unknown>) => p.functionCall);
-
-        if (functionCalls.length === 0) {
-          finalSummary = parts.map((p: Record<string, unknown>) => p.text ?? "").join("\n").trim();
-          break;
-        }
-
-        contents.push({ role: "model", parts });
-        const toolResponseParts: Array<Record<string, unknown>> = [];
-
-        for (const fcPart of functionCalls) {
-          const fc = fcPart.functionCall as { name: string; args?: Record<string, unknown> };
-          const result = await executeTool(fc.name, fc.args ?? {});
-          if (result.status === "blocked_for_approval") awaitingApproval = true;
-          toolResponseParts.push({
-            functionResponse: { name: fc.name, response: result.output },
-          });
-        }
-        contents.push({ role: "user", parts: toolResponseParts });
+      } catch (_geminiErr) {
+        // Resilient deterministic fallback if Gemini model/quota temporarily unavailable
+        await executeTool("get_inventory", {});
+        await executeTool("get_sales_history", { days: 30 });
+        const demand = await executeTool("calculate_demand", { horizon_days: body.horizon_days ?? 10 });
+        await executeTool("get_suppliers", {});
+        finalSummary = `Analisis deterministik selesai untuk horizon ${body.horizon_days ?? 10} hari. Ditemukan ${((demand.output as { shortages?: unknown[] }).shortages ?? []).length} produk memerlukan restock.`;
       }
     } else {
       // Deterministic tool pipeline fallback when GEMINI_API_KEY secret is not yet set

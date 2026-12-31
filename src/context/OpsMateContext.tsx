@@ -27,6 +27,7 @@ import type {
 import { createInitialAppState } from "@/data/seed";
 import { runDeterministicAgentWorkflow } from "@/lib/agentRuntime";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { fetchLiveBusinessDataset } from "@/lib/supabaseDb";
 import { computePayloadHash, formatIDR, generateId } from "@/lib/utils";
 
 const STORAGE_KEY = "keloola_workspace_state_v2";
@@ -64,9 +65,11 @@ interface OpsMateContextValue {
 
   // Auth & Workspace
   loginDemo: (email: string, fullName?: string) => void;
+  loginWithSupabase: (email: string, password: string) => Promise<boolean>;
   registerWorkspace: (input: {
     fullName: string;
     email: string;
+    password?: string;
     businessName: string;
     segment: BusinessSegment;
   }) => void;
@@ -174,6 +177,44 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   });
   const [isAgentRunning, setIsAgentRunning] = useState(false);
   const [executingApprovalId, setExecutingApprovalId] = useState<string | null>(null);
+  const [isLiveSession, setIsLiveSession] = useState(false);
+
+  const hydrateFromSupabase = useCallback(async (userId: string, email?: string, fullName?: string) => {
+    const live = await fetchLiveBusinessDataset(userId);
+    if (!live) return false;
+    setState({
+      currentUser: {
+        id: userId,
+        fullName: fullName || live.dataset.members.find((m) => m.userId === userId)?.fullName || "Raka Pratama",
+        email: email || live.dataset.members.find((m) => m.userId === userId)?.email || "raka@kopinusantara.id",
+        phone: live.dataset.business.phone || "-",
+      },
+      activeRole: live.role,
+      activeBusinessId: live.dataset.business.id,
+      businesses: {
+        [live.dataset.business.id]: live.dataset,
+      },
+    });
+    setSelectedTaskId(live.dataset.agentTasks[0]?.id ?? null);
+    setIsLiveSession(true);
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user;
+      if (user) {
+        void hydrateFromSupabase(
+          user.id,
+          user.email,
+          typeof user.user_metadata?.full_name === "string"
+            ? user.user_metadata.full_name
+            : undefined
+        );
+      }
+    });
+  }, [hydrateFromSupabase]);
 
   const setActiveSection = useCallback((s: NavSection) => {
     setActiveSectionState(s);
@@ -219,6 +260,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
 
   // --- Auth & Workspace ---
   const loginDemo = useCallback((email: string, fullName?: string) => {
+    setIsLiveSession(false);
     setState((prev) => ({
       ...prev,
       currentUser: {
@@ -228,8 +270,41 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         phone: "+62 812-8899-0011",
       },
     }));
-    toast.success("Berhasil masuk ke workspace Keloola.");
+    toast.success("Berhasil masuk ke workspace Keloola (Mode Demo).");
   }, []);
+
+  const loginWithSupabase = useCallback(
+    async (email: string, password: string): Promise<boolean> => {
+      if (!isSupabaseConfigured || !supabase) {
+        loginDemo(email);
+        return true;
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error || !data.user) {
+        toast.error(error?.message || "Email atau password tidak valid.");
+        return false;
+      }
+      const loaded = await hydrateFromSupabase(
+        data.user.id,
+        data.user.email,
+        typeof data.user.user_metadata?.full_name === "string"
+          ? data.user.user_metadata.full_name
+          : undefined
+      );
+      if (!loaded) {
+        toast.warning(
+          "Akun berhasil masuk, namun data bisnis belum ditemukan. Jalankan supabase/seed_demo.sql di SQL Editor Supabase."
+        );
+        return false;
+      }
+      toast.success("Terhubung ke Supabase PostgreSQL Live (RLS aktif).");
+      return true;
+    },
+    [hydrateFromSupabase, loginDemo]
+  );
 
   const registerWorkspace = useCallback(
     (input: {
@@ -318,9 +393,13 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    if (isLiveSession && supabase) {
+      void supabase.auth.signOut();
+    }
+    setIsLiveSession(false);
     setState((prev) => ({ ...prev, currentUser: null }));
     toast.info("Sesi telah diakhiri.");
-  }, []);
+  }, [isLiveSession]);
 
   const switchBusiness = useCallback((businessId: string) => {
     setState((prev) => {
@@ -424,9 +503,28 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         business: { ...prev.business, ...patch },
       }));
+      if (isLiveSession && supabase) {
+        void supabase
+          .from("businesses")
+          .update({
+            ...(patch.name !== undefined ? { name: patch.name } : {}),
+            ...(patch.address !== undefined ? { address: patch.address } : {}),
+            ...(patch.email !== undefined ? { email: patch.email } : {}),
+            ...(patch.agentAutoQuoteLimit !== undefined
+              ? { agent_auto_quote_limit: patch.agentAutoQuoteLimit }
+              : {}),
+            ...(patch.approvalExpiryMinutes !== undefined
+              ? { approval_expiry_minutes: patch.approvalExpiryMinutes }
+              : {}),
+            ...(patch.geminiModel !== undefined
+              ? { gemini_model: patch.geminiModel }
+              : {}),
+          })
+          .eq("id", dataset.business.id);
+      }
       toast.success("Pengaturan bisnis berhasil disimpan.");
     },
-    [state.activeRole, updateActiveBusiness]
+    [dataset.business.id, isLiveSession, state.activeRole, updateActiveBusiness]
   );
 
   const inviteMember = useCallback(
@@ -468,16 +566,25 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   // --- Inventory ---
   const addCategory = useCallback(
     (name: string, description: string) => {
+      const localId = generateId("CAT");
       updateActiveBusiness((prev) => ({
         ...prev,
         categories: [
           ...prev.categories,
-          { id: generateId("CAT"), businessId: prev.business.id, name, description },
+          { id: localId, businessId: prev.business.id, name, description },
         ],
       }));
+      if (isLiveSession && supabase) {
+        void supabase
+          .from("categories")
+          .insert({ business_id: dataset.business.id, name, description })
+          .then(() => {
+            if (state.currentUser) void hydrateFromSupabase(state.currentUser.id, state.currentUser.email, state.currentUser.fullName);
+          });
+      }
       toast.success(`Kategori "${name}" ditambahkan.`);
     },
-    [updateActiveBusiness]
+    [dataset.business.id, hydrateFromSupabase, isLiveSession, state.currentUser, updateActiveBusiness]
   );
 
   const addProduct = useCallback(
@@ -508,9 +615,43 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           stockMovements: [movement, ...prev.stockMovements],
         };
       });
+      if (isLiveSession && supabase) {
+        void supabase
+          .from("products")
+          .insert({
+            business_id: dataset.business.id,
+            category_id: input.categoryId || null,
+            sku: input.sku,
+            name: input.name,
+            description: input.description,
+            unit: input.unit,
+            min_stock_threshold: input.minStockThreshold,
+            purchase_price: input.purchasePrice,
+            selling_price: input.sellingPrice,
+            expiry_date: input.expiryDate || null,
+          })
+          .select("id")
+          .single()
+          .then(async ({ data: inserted }) => {
+            if (inserted && supabase) {
+              await supabase.from("inventory").insert({
+                business_id: dataset.business.id,
+                product_id: inserted.id,
+                quantity_on_hand: input.stockQty,
+              });
+              if (state.currentUser) {
+                void hydrateFromSupabase(
+                  state.currentUser.id,
+                  state.currentUser.email,
+                  state.currentUser.fullName
+                );
+              }
+            }
+          });
+      }
       toast.success(`Produk "${input.name}" berhasil ditambahkan.`);
     },
-    [state.currentUser, updateActiveBusiness]
+    [dataset.business.id, hydrateFromSupabase, isLiveSession, state.currentUser, updateActiveBusiness]
   );
 
   const updateProduct = useCallback(
@@ -713,10 +854,34 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
+      if (isLiveSession && supabase) {
+        void supabase
+          .rpc("record_sale_transaction", {
+            p_business_id: dataset.business.id,
+            p_invoice_number: invNumber,
+            p_customer_name: input.customerName || "Pelanggan Umum",
+            p_channel: "manual",
+            p_items: input.items.map((i) => ({
+              product_id: i.productId,
+              quantity: i.quantity,
+              unit_price: i.unitPrice,
+            })),
+          })
+          .then(() => {
+            if (state.currentUser) {
+              void hydrateFromSupabase(
+                state.currentUser.id,
+                state.currentUser.email,
+                state.currentUser.fullName
+              );
+            }
+          });
+      }
+
       toast.success(`Transaksi ${invNumber} berhasil dicatat dan stok otomatis dikurangi.`);
       return true;
     },
-    [dataset, state.currentUser, updateActiveBusiness]
+    [dataset, hydrateFromSupabase, isLiveSession, state.currentUser, updateActiveBusiness]
   );
 
   const importSalesBatch = useCallback(
@@ -1148,11 +1313,33 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
+      if (isLiveSession && supabase) {
+        void supabase
+          .rpc("receive_goods_transaction", {
+            p_business_id: dataset.business.id,
+            p_purchase_order_id: input.purchaseOrderId,
+            p_receipts: input.items.map((i) => ({
+              product_id: i.productId,
+              quantity_received: i.quantityReceived,
+              condition_notes: i.conditionNotes || "Kondisi baik",
+            })),
+          })
+          .then(() => {
+            if (state.currentUser) {
+              void hydrateFromSupabase(
+                state.currentUser.id,
+                state.currentUser.email,
+                state.currentUser.fullName
+              );
+            }
+          });
+      }
+
       toast.success(
         `Penerimaan barang ${po.poNumber} diverifikasi dan inventory otomatis bertambah.`
       );
     },
-    [dataset.purchaseOrders, state.currentUser, updateActiveBusiness]
+    [dataset.business.id, dataset.purchaseOrders, hydrateFromSupabase, isLiveSession, state.currentUser, updateActiveBusiness]
   );
 
   // --- Finance ---
@@ -1165,9 +1352,29 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           ...prev.expenses,
         ],
       }));
+      if (isLiveSession && supabase) {
+        void supabase
+          .from("expenses")
+          .insert({
+            business_id: dataset.business.id,
+            category: input.category,
+            description: input.description,
+            amount: input.amount,
+            expense_date: input.expenseDate,
+          })
+          .then(() => {
+            if (state.currentUser) {
+              void hydrateFromSupabase(
+                state.currentUser.id,
+                state.currentUser.email,
+                state.currentUser.fullName
+              );
+            }
+          });
+      }
       toast.success("Pengeluaran operasional dicatat.");
     },
-    [updateActiveBusiness]
+    [dataset.business.id, hydrateFromSupabase, isLiveSession, state.currentUser, updateActiveBusiness]
   );
 
   const recordPayment = useCallback(
@@ -1777,10 +1984,21 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
+      if (isLiveSession && supabase) {
+        void supabase.functions.invoke("execute-approval", {
+          body: {
+            approval_id: approvalId,
+            decision: "approve",
+            expected_payload_hash: approval.payloadHash,
+            notes: notes || "Disetujui & dieksekusi oleh Owner.",
+          },
+        });
+      }
+
       setExecutingApprovalId(null);
       toast.success(`Disetujui & dieksekusi: ${approval.title}`);
     },
-    [dataset.approvals, state.activeRole, state.currentUser, updateActiveBusiness]
+    [dataset.approvals, isLiveSession, state.activeRole, state.currentUser, updateActiveBusiness]
   );
 
   const markAllNotificationsRead = useCallback(() => {
@@ -1799,10 +2017,11 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     navigateTo,
     selectedTaskId,
     setSelectedTaskId,
-    isLiveSupabase: isSupabaseConfigured,
+    isLiveSupabase: isLiveSession,
     isAgentRunning,
     executingApprovalId,
     loginDemo,
+    loginWithSupabase,
     registerWorkspace,
     logout,
     switchBusiness,

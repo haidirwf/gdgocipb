@@ -142,9 +142,10 @@ export function SettingsPage() {
                     onChange={(e) => setGeminiModel(e.target.value)}
                     disabled={isStaff}
                   >
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                    <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
                     <option value="gemini-2.5-flash">gemini-2.5-flash</option>
                     <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
                   </SelectNative>
                 </div>
               </div>

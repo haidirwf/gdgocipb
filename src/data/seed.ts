@@ -613,7 +613,7 @@ function createKopiNusantaraSeed(): BusinessDataset {
           ],
         },
       ],
-      modelUsed: "gemini-2.5-flash",
+      modelUsed: "gemini-3.5-flash-lite",
       startedAt: daysAgo(0, 8),
     },
   ];
@@ -760,7 +760,7 @@ function createKopiNusantaraSeed(): BusinessDataset {
       email: "ops@kopinusantara.id",
       agentAutoQuoteLimit: 15000000,
       approvalExpiryMinutes: 120,
-      geminiModel: "gemini-2.5-flash",
+      geminiModel: "gemini-3.5-flash-lite",
       createdAt: daysAgo(60),
     },
     members: [

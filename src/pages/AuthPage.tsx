@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Building2, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
 import { KeloolaMark } from "@/components/ui/KeloolaLogo";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { useOpsMate } from "@/context/OpsMateContext";
 import type { BusinessSegment } from "@/types/opsmate";
 import { Button } from "@/components/ui/button";
@@ -15,17 +16,25 @@ import { Input, Label, SelectNative } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function AuthPage() {
-  const { loginDemo, registerWorkspace } = useOpsMate();
+  const { loginDemo, loginWithSupabase, registerWorkspace } = useOpsMate();
   const [loginEmail, setLoginEmail] = useState("raka@kopinusantara.id");
+  const [loginPassword, setLoginPassword] = useState("");
   const [loginName, setLoginName] = useState("Raka Pratama");
+  const [submitting, setSubmitting] = useState(false);
 
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [bizName, setBizName] = useState("");
   const [segment, setSegment] = useState<BusinessSegment>("fnb");
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSupabaseConfigured && loginPassword.trim()) {
+      setSubmitting(true);
+      await loginWithSupabase(loginEmail, loginPassword);
+      setSubmitting(false);
+      return;
+    }
     loginDemo(loginEmail, loginName);
   };
 
@@ -164,8 +173,24 @@ export function AuthPage() {
                       required
                     />
                   </div>
-                  <Button type="submit" size="lg" className="w-full">
-                    Masuk ke Dashboard
+                  {isSupabaseConfigured && (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="login-password">Password Akun Supabase</Label>
+                      <Input
+                        id="login-password"
+                        type="password"
+                        placeholder="Masukkan password akun Supabase..."
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                      />
+                    </div>
+                  )}
+                  <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                    {submitting
+                      ? "Menghubungkan ke Supabase..."
+                      : isSupabaseConfigured && loginPassword
+                        ? "Masuk ke Supabase Live"
+                        : "Masuk ke Dashboard"}
                   </Button>
                   <p className="text-[12px] text-[var(--on-surface-variant)] text-center">
                     Workspace demo siap pakai: Kopi & Roastery Nusantara.
