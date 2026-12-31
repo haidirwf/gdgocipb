@@ -179,9 +179,9 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
   const [executingApprovalId, setExecutingApprovalId] = useState<string | null>(null);
   const [isLiveSession, setIsLiveSession] = useState(false);
 
-  const hydrateFromSupabase = useCallback(async (userId: string, email?: string, fullName?: string) => {
-    const live = await fetchLiveBusinessDataset(userId);
-    if (!live) return false;
+  const hydrateFromSupabase = useCallback(async (userId: string, email?: string, fullName?: string): Promise<{ ok: boolean; error?: string }> => {
+    const { payload: live, error } = await fetchLiveBusinessDataset(userId);
+    if (!live) return { ok: false, error };
     setState({
       currentUser: {
         id: userId,
@@ -197,7 +197,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
     });
     setSelectedTaskId(live.dataset.agentTasks[0]?.id ?? null);
     setIsLiveSession(true);
-    return true;
+    return { ok: true };
   }, []);
 
   useEffect(() => {
@@ -287,16 +287,17 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         toast.error(error?.message || "Email atau password tidak valid.");
         return false;
       }
-      const loaded = await hydrateFromSupabase(
+      const res = await hydrateFromSupabase(
         data.user.id,
         data.user.email,
         typeof data.user.user_metadata?.full_name === "string"
           ? data.user.user_metadata.full_name
           : undefined
       );
-      if (!loaded) {
-        toast.warning(
-          "Akun berhasil masuk, namun data bisnis belum ditemukan. Jalankan supabase/seed_demo.sql di SQL Editor Supabase."
+      if (!res.ok) {
+        toast.error(
+          res.error ||
+            "Akun berhasil masuk, namun data bisnis belum ditemukan. Jalankan supabase/seed_demo.sql di SQL Editor Supabase."
         );
         return false;
       }

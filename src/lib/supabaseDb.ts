@@ -26,28 +26,55 @@ export interface LiveSessionPayload {
   dataset: BusinessDataset;
 }
 
+export interface LiveSessionResult {
+  payload: LiveSessionPayload | null;
+  error?: string;
+}
+
 /**
  * Loads the complete business dataset for an authenticated Supabase user
  * strictly respecting PostgreSQL Row Level Security (RLS).
  */
 export async function fetchLiveBusinessDataset(
   userId: string
-): Promise<LiveSessionPayload | null> {
-  if (!supabase) return null;
+): Promise<LiveSessionResult> {
+  if (!supabase) return { payload: null, error: "Supabase client belum dikonfigurasi." };
 
-  const { data: memberRow, error: memErr } = await supabase
+  const { data: memberRows, error: memErr } = await supabase
     .from("business_members")
-    .select("business_id, role, businesses(*)")
+    .select("business_id, role")
     .eq("user_id", userId)
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
 
-  if (memErr || !memberRow || !memberRow.businesses) {
-    return null;
+  if (memErr) {
+    console.error("[Keloola Supabase] business_members error:", memErr);
+    return { payload: null, error: `Error business_members: ${memErr.message}` };
+  }
+
+  const memberRow = memberRows?.[0];
+  if (!memberRow) {
+    return {
+      payload: null,
+      error: `Belum ada baris di business_members untuk UID ${userId}. Pastikan seed_demo.sql dijalankan dengan UID tersebut.`,
+    };
   }
 
   const bizId = String(memberRow.business_id);
-  const rawBiz = memberRow.businesses as unknown as Record<string, unknown>;
+  const { data: rawBiz, error: bizErr } = await supabase
+    .from("businesses")
+    .select("*")
+    .eq("id", bizId)
+    .maybeSingle();
+
+  if (bizErr || !rawBiz) {
+    console.error("[Keloola Supabase] businesses error:", bizErr);
+    return {
+      payload: null,
+      error: bizErr
+        ? `Error businesses: ${bizErr.message}`
+        : `Data bisnis ${bizId} tidak ditemukan atau terblokir RLS.`,
+    };
+  }
 
   const [
     membersRes,
@@ -413,8 +440,10 @@ export async function fetchLiveBusinessDataset(
   };
 
   return {
-    userId,
-    role: (memberRow.role as UserRole) ?? "owner",
-    dataset,
+    payload: {
+      userId,
+      role: (memberRow.role as UserRole) ?? "owner",
+      dataset,
+    },
   };
 }
