@@ -325,7 +325,7 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.45, ease: EASE }}
           onClick={handleClose}
           className="fixed inset-0 h-full w-full cursor-pointer"
         >
@@ -340,7 +340,7 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
                     width: cutout.w,
                     height: cutout.h,
                   }}
-                  transition={{ duration: 0.28, ease: EASE }}
+                  transition={{ duration: 0.62, ease: EASE }}
                   rx={12}
                   ry={12}
                   fill="black"
@@ -368,7 +368,7 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
               width: cutout.w,
               height: cutout.h,
             }}
-            transition={{ duration: 0.28, ease: EASE }}
+            transition={{ duration: 0.62, ease: EASE }}
             className="pointer-events-none fixed rounded-[12px] border-2 border-[var(--primary)]"
           />
         )}
@@ -385,7 +385,7 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
             left: popoverPos.left,
           }}
           exit={{ opacity: 0, scale: 0.96 }}
-          transition={{ duration: 0.24, ease: EASE }}
+          transition={{ duration: 0.48, ease: EASE }}
           style={{
             width: Math.min(POPOVER_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2),
           }}
