@@ -1,13 +1,5 @@
 import { useMemo } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Bot,
-  ClipboardList,
-  Package,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, Bot } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -77,42 +69,33 @@ export function OverviewPage() {
     {
       label: "Total Pendapatan",
       value: formatIDR(financial.totalRevenue),
-      sub: `Gross Margin ${formatPercent(financial.grossMarginPct)}`,
-      icon: TrendingUp,
-      tone: "primary" as const,
+      sub: `Gross margin ${formatPercent(financial.grossMarginPct)}`,
       onClick: () => navigateTo("operations", "sales"),
     },
     {
       label: "Estimasi Laba Bersih",
       value: formatIDR(financial.estimatedNetProfit),
-      sub: `Net Margin ${formatPercent(financial.netMarginPct)}`,
-      icon: Wallet,
-      tone:
-        financial.estimatedNetProfit >= 0
-          ? ("success" as const)
-          : ("error" as const),
+      sub: `Net margin ${formatPercent(financial.netMarginPct)}`,
       onClick: () => navigateTo("finance-analytics", "finance"),
     },
     {
-      label: "Valuasi & Kesehatan Stok",
+      label: "Valuasi Persediaan",
       value: formatIDR(financial.inventoryValue),
       sub:
         lowStockCount > 0
           ? `${lowStockCount} dari ${dataset.products.length} SKU kritis`
-          : `${dataset.products.length} SKU dalam kondisi aman`,
-      icon: lowStockCount > 0 ? AlertTriangle : Package,
-      tone: lowStockCount > 0 ? ("error" as const) : ("success" as const),
+          : `${dataset.products.length} SKU aman`,
+      accent: lowStockCount > 0 ? "text-[var(--error)]" : undefined,
       onClick: () => navigateTo("operations", "inventory"),
     },
     {
-      label: "Purchase Order & HITL",
-      value: `${pendingPOs.length} PO Aktif`,
+      label: "Purchase Order Aktif",
+      value: `${pendingPOs.length} PO`,
       sub:
         pendingApprovals.length > 0
-          ? `${pendingApprovals.length} menunggu persetujuan Owner`
+          ? `${pendingApprovals.length} menunggu persetujuan`
           : "Tidak ada antrean approval",
-      icon: ClipboardList,
-      tone: pendingApprovals.length > 0 ? ("warning" as const) : ("success" as const),
+      accent: pendingApprovals.length > 0 ? "text-[#855300]" : undefined,
       onClick: () =>
         pendingApprovals.length > 0
           ? navigateTo("ai-workspace")
@@ -129,69 +112,51 @@ export function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 4-Column Executive KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon;
-          const iconBoxClass =
-            kpi.tone === "success"
-              ? "bg-[#CCFBF1] text-[#0D9488]"
-              : kpi.tone === "warning"
-                ? "bg-[var(--warning-container)] text-[#855300]"
-                : kpi.tone === "error"
-                  ? "bg-[var(--error-container)] text-[#BA1A1A]"
-                  : "bg-[var(--primary-container)] text-[var(--primary)]";
-          return (
-            <button
-              key={kpi.label}
-              type="button"
-              onClick={kpi.onClick}
-              className="card-surface p-5 text-left flex flex-col gap-3 hover:border-[var(--primary)]/50 motion-state cursor-pointer"
+      {/* Unified Minimal 4-Column KPI Strip (No Icon Box Clutter) */}
+      <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--outline-variant)] overflow-hidden">
+        {kpis.map((kpi) => (
+          <button
+            key={kpi.label}
+            type="button"
+            onClick={kpi.onClick}
+            className="p-5 text-left hover:bg-[var(--surface)]/70 motion-state cursor-pointer flex flex-col gap-1"
+          >
+            <span className="text-[12px] font-medium text-[var(--on-surface-variant)]">
+              {kpi.label}
+            </span>
+            <span className="font-mono-data text-[21px] font-bold tracking-tight text-[var(--on-surface)]">
+              {kpi.value}
+            </span>
+            <span
+              className={`text-[12px] ${kpi.accent ?? "text-[var(--outline)]"}`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold text-[var(--on-surface-variant)]">
-                  {kpi.label}
-                </span>
-                <div
-                  className={`flex size-8 items-center justify-center rounded-[8px] shrink-0 ${iconBoxClass}`}
-                >
-                  <Icon className="size-4" />
-                </div>
-              </div>
-              <div>
-                <p className="font-mono-data text-[21px] font-bold tracking-tight text-[var(--on-surface)]">
-                  {kpi.value}
-                </p>
-                <p className="mt-0.5 text-[12px] text-[var(--on-surface-variant)]">
-                  {kpi.sub}
-                </p>
-              </div>
-            </button>
-          );
-        })}
+              {kpi.sub}
+            </span>
+          </button>
+        ))}
       </div>
 
-      {/* Main Chart + Actionable Deterministic Insights */}
+      {/* Main Chart + Clean Flat Insights List */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
         <Card className="xl:col-span-7 flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
-              <CardTitle>Performa Penjualan (14 Hari Terakhir)</CardTitle>
+              <CardTitle>Performa Penjualan (14 Hari)</CardTitle>
               <CardDescription>
-                Pendapatan harian (biru) dibanding laba kotor aktual (teal).
+                Pendapatan harian (biru) dan laba kotor aktual (teal).
               </CardDescription>
             </div>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => navigateTo("operations", "sales")}
             >
-              Penjualan
+              Detail
               <ArrowRight />
             </Button>
           </CardHeader>
           <CardContent className="flex-1 flex flex-col justify-center">
-            <div className="h-[340px] w-full">
+            <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={salesSeries}
@@ -199,11 +164,11 @@ export function OverviewPage() {
                 >
                   <defs>
                     <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.18} />
+                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.14} />
                       <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="profGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0D9488" stopOpacity={0.18} />
+                      <stop offset="5%" stopColor="#0D9488" stopOpacity={0.14} />
                       <stop offset="95%" stopColor="#0D9488" stopOpacity={0} />
                     </linearGradient>
                   </defs>
@@ -216,12 +181,14 @@ export function OverviewPage() {
                   />
                   <YAxis
                     tickFormatter={(v: number) =>
-                      v === 0 ? "0" : `${(v / 1000000).toFixed(1).replace(/\.0$/, "")}jt`
+                      v === 0
+                        ? "0"
+                        : `${(v / 1000000).toFixed(1).replace(/\.0$/, "")}jt`
                     }
                     tick={{ fontSize: 11, fill: "#505F76" }}
                     axisLine={false}
                     tickLine={false}
-                    width={46}
+                    width={44}
                   />
                   <Tooltip
                     formatter={(val: number, name: string) => [
@@ -229,7 +196,7 @@ export function OverviewPage() {
                       name === "revenue" ? "Pendapatan" : "Laba Kotor",
                     ]}
                     contentStyle={{
-                      borderRadius: "10px",
+                      borderRadius: "8px",
                       border: "1px solid #E2E8F0",
                       fontSize: "12px",
                     }}
@@ -240,7 +207,7 @@ export function OverviewPage() {
                     stroke="#2563EB"
                     strokeWidth={2}
                     fill="url(#revGrad)"
-                    animationDuration={220}
+                    animationDuration={200}
                   />
                   <Area
                     type="monotone"
@@ -248,7 +215,7 @@ export function OverviewPage() {
                     stroke="#0D9488"
                     strokeWidth={2}
                     fill="url(#profGrad)"
-                    animationDuration={220}
+                    animationDuration={200}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -256,47 +223,39 @@ export function OverviewPage() {
           </CardContent>
         </Card>
 
-        {/* Actionable Deterministic Insights */}
-        <Card className="xl:col-span-5">
+        <Card className="xl:col-span-5 flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
-              <CardTitle>Insight Deterministik</CardTitle>
+              <CardTitle>Insight Operasional</CardTitle>
               <CardDescription>
-                Sinyal operasional yang bisa langsung didelegasikan ke AI Agent.
+                Dihitung otomatis dari stok & transaksi aktual.
               </CardDescription>
             </div>
-            <Button
-              size="sm"
-              onClick={handleRunRestock}
-            >
+            <Button size="sm" variant="outline" onClick={handleRunRestock}>
               <Bot />
-              Delegasikan
+              Restock AI
             </Button>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          <CardContent className="p-0 flex-1 divide-y divide-[var(--outline-variant)] border-t border-[var(--outline-variant)]">
             {insights.map((ins) => (
-              <div
-                key={ins.id}
-                className="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-3.5 flex flex-col gap-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-bold text-[var(--on-surface)]">
+              <div key={ins.id} className="px-5 py-3.5 flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-[var(--on-surface)]">
                     {ins.title}
                   </span>
-                  <Badge
-                    variant={
+                  <span
+                    className={`font-mono-data text-[11.5px] font-semibold shrink-0 ${
                       ins.severity === "critical"
-                        ? "destructive"
+                        ? "text-[var(--error)]"
                         : ins.severity === "warning"
-                          ? "warning"
+                          ? "text-[#855300]"
                           : ins.severity === "success"
-                            ? "success"
-                            : "default"
-                    }
-                    className="font-mono-data shrink-0"
+                            ? "text-[#0D9488]"
+                            : "text-[var(--primary)]"
+                    }`}
                   >
                     {ins.metricLabel}
-                  </Badge>
+                  </span>
                 </div>
                 <p className="text-[12px] leading-relaxed text-[var(--on-surface-variant)]">
                   {ins.detail}
@@ -307,18 +266,13 @@ export function OverviewPage() {
         </Card>
       </div>
 
-      {/* Balanced 2-Column Bottom Grid (Zero Horizontal Overflow at 1280x800) */}
+      {/* Bottom 2-Column Tables */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <div>
-              <CardTitle>Produk Terlaris</CardTitle>
-              <CardDescription>
-                Kontribusi omzet & margin kotor tertinggi periode aktif.
-              </CardDescription>
-            </div>
+            <CardTitle>Produk Terlaris</CardTitle>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => navigateTo("finance-analytics", "forecast")}
             >
@@ -339,8 +293,8 @@ export function OverviewPage() {
                 {topProducts.map((p) => (
                   <TableRow key={p.productId}>
                     <TableCell>
-                      <p className="font-semibold text-[13px]">{p.name}</p>
-                      <p className="font-code text-[11px] text-[var(--on-surface-variant)]">
+                      <p className="font-medium text-[13px]">{p.name}</p>
+                      <p className="font-code text-[11px] text-[var(--outline)]">
                         {p.sku}
                       </p>
                     </TableCell>
@@ -359,14 +313,9 @@ export function OverviewPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <div>
-              <CardTitle>Transaksi Terbaru</CardTitle>
-              <CardDescription>
-                Penjualan manual & impor CSV/Excel terakhir.
-              </CardDescription>
-            </div>
+            <CardTitle>Transaksi Terbaru</CardTitle>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => navigateTo("operations", "sales")}
             >
@@ -378,7 +327,7 @@ export function OverviewPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Invoice & Pelanggan</TableHead>
+                  <TableHead>Invoice</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Total</TableHead>
                 </TableRow>
@@ -387,10 +336,10 @@ export function OverviewPage() {
                 {dataset.sales.slice(0, 5).map((sale) => (
                   <TableRow key={sale.id}>
                     <TableCell>
-                      <p className="font-code text-[12px] font-semibold">
+                      <p className="font-code text-[12px] font-medium">
                         {sale.invoiceNumber}
                       </p>
-                      <p className="text-[11px] text-[var(--on-surface-variant)] truncate max-w-[200px]">
+                      <p className="text-[11px] text-[var(--outline)] truncate max-w-[200px]">
                         {sale.customerName}
                       </p>
                     </TableCell>
