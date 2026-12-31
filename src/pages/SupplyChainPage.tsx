@@ -37,22 +37,34 @@ export function SupplyChainPage() {
       onValueChange={(v) => setTab(v as SupplyChainTab)}
       className="w-full"
     >
-      <TabsList className="flex-wrap">
+      <TabsList className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex">
         <TabsTrigger value="orders">
-          <ClipboardList className="size-3.5" />
-          Purchase Order ({dataset.purchaseOrders.length})
+          <ClipboardList className="size-3.5 shrink-0" />
+          <span className="truncate">
+            <span className="sm:hidden">PO</span>
+            <span className="hidden sm:inline">Purchase Order</span> ({dataset.purchaseOrders.length})
+          </span>
         </TabsTrigger>
         <TabsTrigger value="quotations">
-          <Scale className="size-3.5" />
-          Perbandingan Penawaran ({dataset.quotations.length})
+          <Scale className="size-3.5 shrink-0" />
+          <span className="truncate">
+            <span className="sm:hidden">Penawaran</span>
+            <span className="hidden sm:inline">Perbandingan Penawaran</span> ({dataset.quotations.length})
+          </span>
         </TabsTrigger>
         <TabsTrigger value="receipts">
-          <PackageCheck className="size-3.5" />
-          Penerimaan Barang ({dataset.goodsReceipts.length})
+          <PackageCheck className="size-3.5 shrink-0" />
+          <span className="truncate">
+            <span className="sm:hidden">Penerimaan</span>
+            <span className="hidden sm:inline">Penerimaan Barang</span> ({dataset.goodsReceipts.length})
+          </span>
         </TabsTrigger>
         <TabsTrigger value="suppliers">
-          <Truck className="size-3.5" />
-          Direktori Supplier ({dataset.suppliers.length})
+          <Truck className="size-3.5 shrink-0" />
+          <span className="truncate">
+            <span className="sm:hidden">Supplier</span>
+            <span className="hidden sm:inline">Direktori Supplier</span> ({dataset.suppliers.length})
+          </span>
         </TabsTrigger>
       </TabsList>
 
