@@ -283,6 +283,7 @@ export type AgentToolName =
 
 export interface AgentPlanStep {
   id: string;
+  entryType?: "step" | "user_message" | "assistant_message";
   title: string;
   toolName?: AgentToolName;
   toolLogId?: string;
@@ -291,6 +292,7 @@ export interface AgentPlanStep {
   reasoning?: string;
   durationMs?: number;
   retryNote?: string;
+  createdAt?: string;
 }
 
 export interface ProductComparisonEvidence {

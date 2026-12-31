@@ -1767,17 +1767,33 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
 
-      // Build conversation history from the currently active mission so short follow-ups ("iya", "lanjut") stay in context
+      // Build conversation history from the currently active mission so short follow-ups ("iya", "lanjut") stay in the SAME thread
       const activeTask = selectedTaskId
         ? dataset.agentTasks.find((t) => t.id === selectedTaskId)
         : undefined;
+      const isContinuingMission = Boolean(
+        activeTask && activeTask.status !== "running"
+      );
       const conversationHistory: Array<{ role: "user" | "model"; text: string }> = [];
       if (activeTask && activeTask.status !== "running") {
         conversationHistory.push({
           role: "user",
           text: activeTask.instruction,
         });
-        if (activeTask.assistantReply || activeTask.summary) {
+        const threadMsgs = activeTask.planSteps.filter(
+          (s) =>
+            s.entryType === "user_message" || s.entryType === "assistant_message"
+        );
+        if (threadMsgs.length > 0) {
+          for (const m of threadMsgs) {
+            if (m.detail?.trim()) {
+              conversationHistory.push({
+                role: m.entryType === "user_message" ? "user" : "model",
+                text: m.detail.trim(),
+              });
+            }
+          }
+        } else if (activeTask.assistantReply || activeTask.summary) {
           conversationHistory.push({
             role: "model",
             text: activeTask.assistantReply || activeTask.summary,
@@ -1788,29 +1804,78 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
       try {
         // LIVE SUPABASE + GEMINI 3.5 FLASH-LITE ORCHESTRATION
         if (isLiveSession && supabase && state.currentUser) {
-          const tempTaskId = generateId("LIVE");
-          const tempTask = {
-            id: tempTaskId,
-            businessId: dataset.business.id,
-            instruction: trimmed,
-            status: "running" as const,
-            summary: `Menjalankan asisten operasional untuk bisnis Anda...`,
-            modelUsed: dataset.business.geminiModel,
-            startedAt: new Date().toISOString(),
-            planSteps: [
+          const targetParentId = isContinuingMission ? activeTask?.id : undefined;
+
+          if (targetParentId && activeTask) {
+            // Show optimistic user follow-up message inside the SAME mission
+            const nowIso = new Date().toISOString();
+            const hasInitAssistant = activeTask.planSteps.some(
+              (s) => s.entryType === "assistant_message"
+            );
+            const optimisticSteps = [
+              ...activeTask.planSteps,
+              ...(!hasInitAssistant && (activeTask.assistantReply || activeTask.summary)
+                ? [
+                    {
+                      id: `msg-a-init-${Date.now()}`,
+                      entryType: "assistant_message" as const,
+                      title: "Balasan Keloola AI Agent",
+                      status: "completed" as const,
+                      durationMs: 0,
+                      detail: activeTask.assistantReply || activeTask.summary,
+                      createdAt: activeTask.completedAt || activeTask.startedAt,
+                    },
+                  ]
+                : []),
               {
-                id: "live-1",
-                title: `Memahami konteks & memeriksa data bisnis`,
+                id: `msg-u-${Date.now()}`,
+                entryType: "user_message" as const,
+                title: trimmed,
+                status: "completed" as const,
+                durationMs: 0,
+                detail: trimmed,
+                createdAt: nowIso,
+              },
+              {
+                id: `live-run-${Date.now()}`,
+                entryType: "step" as const,
+                title: "Memahami balasan & memproses permintaan lanjutan...",
                 status: "running" as const,
               },
-            ],
-          };
+            ];
+            updateActiveBusiness((prev) => ({
+              ...prev,
+              agentTasks: prev.agentTasks.map((t) =>
+                t.id === targetParentId
+                  ? { ...t, status: "running" as const, planSteps: optimisticSteps }
+                  : t
+              ),
+            }));
+          } else {
+            const tempTaskId = generateId("LIVE");
+            const tempTask = {
+              id: tempTaskId,
+              businessId: dataset.business.id,
+              instruction: trimmed,
+              status: "running" as const,
+              summary: `Menjalankan asisten operasional untuk bisnis Anda...`,
+              modelUsed: dataset.business.geminiModel,
+              startedAt: new Date().toISOString(),
+              planSteps: [
+                {
+                  id: "live-1",
+                  title: `Memahami konteks & memeriksa data bisnis`,
+                  status: "running" as const,
+                },
+              ],
+            };
 
-          setSelectedTaskId(tempTaskId);
-          updateActiveBusiness((prev) => ({
-            ...prev,
-            agentTasks: [tempTask, ...prev.agentTasks],
-          }));
+            setSelectedTaskId(tempTaskId);
+            updateActiveBusiness((prev) => ({
+              ...prev,
+              agentTasks: [tempTask, ...prev.agentTasks],
+            }));
+          }
 
           const { data: fnData, error: fnErr } = await supabase.functions.invoke(
             "opsmate-agent",
@@ -1818,6 +1883,7 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
               body: {
                 business_id: dataset.business.id,
                 instruction: trimmed,
+                ...(targetParentId ? { parent_task_id: targetParentId } : {}),
                 ...(conversationHistory.length > 0
                   ? { conversation_history: conversationHistory }
                   : {}),
@@ -1826,10 +1892,13 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           );
 
           if (fnErr || fnData?.error) {
-            updateActiveBusiness((prev) => ({
-              ...prev,
-              agentTasks: prev.agentTasks.filter((t) => t.id !== tempTaskId),
-            }));
+            if (state.currentUser) {
+              await hydrateFromSupabase(
+                state.currentUser.id,
+                state.currentUser.email,
+                state.currentUser.fullName
+              );
+            }
             throw new Error(
               fnData?.error || fnErr?.message || "Edge Function opsmate-agent gagal."
             );
@@ -1846,8 +1915,8 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
 
           toast.success(
             fnData?.approvals_created > 0
-              ? `AI Agent (${fnData.model_used}) selesai — ${fnData.steps_count} tool dipanggil, ${fnData.approvals_created} draft menunggu persetujuan Owner.`
-              : `AI Agent (${fnData?.model_used ?? dataset.business.geminiModel}) menyelesaikan misi (${fnData?.steps_count ?? 0} tool dipanggil).`
+              ? `Selesai — ${fnData.approvals_created} draft menunggu persetujuan pemilik.`
+              : `Balasan asisten selesai diproses.`
           );
           return;
         }
@@ -1857,6 +1926,97 @@ export function OpsMateProvider({ children }: { children: React.ReactNode }) {
           trimmed,
           conversationHistory
         );
+
+        // In local demo sandbox mode, also append follow-up inside the SAME active mission instead of creating a new item
+        if (isContinuingMission && activeTask) {
+          const nowIso = new Date().toISOString();
+          const hasInitAssistant = activeTask.planSteps.some(
+            (s) => s.entryType === "assistant_message"
+          );
+          const mergedSteps = [
+            ...activeTask.planSteps,
+            ...(!hasInitAssistant && (activeTask.assistantReply || activeTask.summary)
+              ? [
+                  {
+                    id: `msg-a-init-${Date.now()}`,
+                    entryType: "assistant_message" as const,
+                    title: "Balasan Keloola AI Agent",
+                    status: "completed" as const,
+                    durationMs: 0,
+                    detail: activeTask.assistantReply || activeTask.summary,
+                    createdAt: activeTask.completedAt || activeTask.startedAt,
+                  },
+                ]
+              : []),
+            {
+              id: `msg-u-${Date.now()}`,
+              entryType: "user_message" as const,
+              title: trimmed,
+              status: "completed" as const,
+              durationMs: 0,
+              detail: trimmed,
+              createdAt: nowIso,
+            },
+            ...result.task.planSteps,
+            {
+              id: `msg-a-${Date.now() + 1}`,
+              entryType: "assistant_message" as const,
+              title: "Balasan Keloola AI Agent",
+              status: "completed" as const,
+              durationMs: 0,
+              detail: result.assistantReply,
+              createdAt: nowIso,
+            },
+          ];
+
+          const reBoundApprovals = result.newApprovals.map((a) => ({
+            ...a,
+            taskId: activeTask.id,
+          }));
+          const reBoundLogs = result.toolLogs.map((l) => ({
+            ...l,
+            taskId: activeTask.id,
+          }));
+
+          updateActiveBusiness((prev) => ({
+            ...prev,
+            agentTasks: prev.agentTasks.map((t) =>
+              t.id === activeTask.id
+                ? {
+                    ...t,
+                    status:
+                      reBoundApprovals.length > 0
+                        ? ("awaiting_approval" as const)
+                        : ("completed" as const),
+                    summary: result.assistantReply,
+                    assistantReply: result.assistantReply,
+                    planSteps: mergedSteps,
+                    comparisonEvidence:
+                      result.task.comparisonEvidence ?? t.comparisonEvidence,
+                    completedAt: reBoundApprovals.length > 0 ? undefined : nowIso,
+                  }
+                : t
+            ),
+            agentToolLogs: [...reBoundLogs, ...prev.agentToolLogs],
+            quotations: [...result.newQuotations, ...prev.quotations],
+            supplierMessages: [
+              ...result.newSupplierMessages,
+              ...prev.supplierMessages,
+            ],
+            purchaseOrders: [
+              ...result.newPurchaseOrders,
+              ...prev.purchaseOrders,
+            ],
+            approvals: [...reBoundApprovals, ...prev.approvals],
+          }));
+
+          toast.success(
+            reBoundApprovals.length > 0
+              ? `Lanjutan misi selesai — ${reBoundApprovals.length} draft menunggu persetujuan pemilik.`
+              : "Lanjutan misi selesai diproses."
+          );
+          return;
+        }
         const totalSteps = result.task.planSteps.length;
 
         // Immediately insert running task with decomposed plan so UI streams execution live

@@ -15,6 +15,7 @@ interface AgentRequest {
   business_id: string;
   instruction: string;
   horizon_days?: number;
+  parent_task_id?: string;
   conversation_history?: Array<{
     role: "user" | "model";
     text: string;
@@ -23,13 +24,15 @@ interface AgentRequest {
 
 interface PlanStepRecord {
   id: string;
+  entryType?: "step" | "user_message" | "assistant_message";
   title: string;
-  toolName: string;
+  toolName?: string;
   toolLogId?: string;
   status: "completed" | "awaiting_approval" | "failed";
   durationMs: number;
   detail: string;
   reasoning?: string;
+  createdAt?: string;
 }
 
 const TOOL_LABELS: Record<string, string> = {
@@ -280,21 +283,77 @@ Deno.serve(async (req: Request) => {
 
     const activeModel = geminiModel || biz?.gemini_model || "gemini-3.5-flash-lite";
 
-    // Create task record
-    const { data: task, error: taskErr } = await supabase
-      .from("agent_tasks")
-      .insert({
-        business_id: body.business_id,
-        created_by: user.id,
-        instruction: body.instruction,
-        status: "running",
-        model_used: geminiApiKey ? activeModel : "deterministic-fallback",
-      })
-      .select()
-      .single();
+    // Reuse existing task row when continuing an active mission thread (no duplicate chat item)
+    let task: Record<string, unknown> | null = null;
+    let isContinuation = false;
+    let existingSteps: PlanStepRecord[] = [];
 
-    if (taskErr || !task) {
-      throw new Error(taskErr?.message ?? "Failed to initialize agent task");
+    if (body.parent_task_id) {
+      const { data: existingTask } = await supabase
+        .from("agent_tasks")
+        .select("*")
+        .eq("id", body.parent_task_id)
+        .eq("business_id", body.business_id)
+        .single();
+
+      if (existingTask) {
+        task = existingTask as Record<string, unknown>;
+        isContinuation = true;
+        existingSteps = Array.isArray(existingTask.plan_steps)
+          ? ([...existingTask.plan_steps] as PlanStepRecord[])
+          : [];
+
+        // Ensure the original assistant summary is preserved as a thread entry before appending follow-up
+        const hasAssistantMarker = existingSteps.some(
+          (s) => s.entryType === "assistant_message"
+        );
+        if (!hasAssistantMarker && typeof existingTask.summary === "string" && existingTask.summary.trim()) {
+          existingSteps.push({
+            id: `msg-a-init-${Date.now()}`,
+            entryType: "assistant_message",
+            title: "Balasan Keloola AI Agent",
+            status: "completed",
+            durationMs: 0,
+            detail: existingTask.summary.trim(),
+            createdAt: String(existingTask.completed_at ?? existingTask.started_at ?? new Date().toISOString()),
+          });
+        }
+
+        // Append the new user follow-up message
+        existingSteps.push({
+          id: `msg-u-${Date.now()}`,
+          entryType: "user_message",
+          title: body.instruction,
+          status: "completed",
+          durationMs: 0,
+          detail: body.instruction,
+          createdAt: new Date().toISOString(),
+        });
+
+        await supabase
+          .from("agent_tasks")
+          .update({ status: "running", plan_steps: existingSteps })
+          .eq("id", existingTask.id);
+      }
+    }
+
+    if (!task) {
+      const { data: createdTask, error: taskErr } = await supabase
+        .from("agent_tasks")
+        .insert({
+          business_id: body.business_id,
+          created_by: user.id,
+          instruction: body.instruction,
+          status: "running",
+          model_used: geminiApiKey ? activeModel : "deterministic-fallback",
+        })
+        .select()
+        .single();
+
+      if (taskErr || !createdTask) {
+        throw new Error(taskErr?.message ?? "Failed to initialize agent task");
+      }
+      task = createdTask as Record<string, unknown>;
     }
 
     const planSteps: PlanStepRecord[] = [];
@@ -939,16 +998,32 @@ Aturan ketat:
         ? `${createdApprovalIds.length} draft PO siap ditinjau dan disetujui Owner.`
         : "Misi operasional berhasil diselesaikan oleh Keloola AI Agent.");
 
+    const mergedPlanSteps: PlanStepRecord[] = isContinuation
+      ? [
+          ...existingSteps,
+          ...planSteps,
+          {
+            id: `msg-a-${Date.now()}`,
+            entryType: "assistant_message",
+            title: "Balasan Keloola AI Agent",
+            status: "completed",
+            durationMs: 0,
+            detail: summaryText,
+            createdAt: new Date().toISOString(),
+          },
+        ]
+      : planSteps;
+
     await supabase
       .from("agent_tasks")
       .update({
         status: finalStatus,
-        plan_steps: planSteps,
+        plan_steps: mergedPlanSteps,
         summary: summaryText,
         error_message: geminiErrorNote,
         completed_at: awaitingApproval ? null : new Date().toISOString(),
       })
-      .eq("id", task.id);
+      .eq("id", String(task.id));
 
     await supabase.from("notifications").insert({
       business_id: body.business_id,

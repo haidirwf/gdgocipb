@@ -163,9 +163,34 @@ export function AIWorkspacePage() {
       : Boolean(stepsOpenByTask[activeTask.id])
     : false;
 
-  const totalStepMs = activeTask
-    ? activeTask.planSteps.reduce((acc, s) => acc + (s.durationMs ?? 0), 0)
-    : 0;
+  const toolOnlySteps = useMemo(
+    () =>
+      activeTask
+        ? activeTask.planSteps.filter(
+            (s) =>
+              s.entryType !== "user_message" &&
+              s.entryType !== "assistant_message"
+          )
+        : [],
+    [activeTask]
+  );
+
+  const threadMessages = useMemo(
+    () =>
+      activeTask
+        ? activeTask.planSteps.filter(
+            (s) =>
+              s.entryType === "user_message" ||
+              s.entryType === "assistant_message"
+          )
+        : [],
+    [activeTask]
+  );
+
+  const totalStepMs = toolOnlySteps.reduce(
+    (acc, s) => acc + (s.durationMs ?? 0),
+    0
+  );
 
   return (
     <div className="flex flex-col lg:flex-row h-full min-h-0 overflow-hidden bg-[var(--surface)]">
@@ -431,7 +456,7 @@ export function AIWorkspacePage() {
                 </div>
 
                 {/* Collapsible Execution Trace & Tool Calling Inspector (only when tools/steps exist) */}
-                {(activeTask.planSteps.length > 0 || activeTask.status === "running") && (
+                {(toolOnlySteps.length > 0 || activeTask.status === "running") && (
                   <div className="rounded-[12px] border border-[var(--outline-variant)] bg-white overflow-hidden">
                   <button
                     type="button"
@@ -459,8 +484,8 @@ export function AIWorkspacePage() {
                         {activeTask.status === "running"
                           ? "Asisten sedang memeriksa data bisnis..."
                           : activeTask.status === "awaiting_approval"
-                            ? `${activeTask.planSteps.length} langkah selesai · Menunggu persetujuan pemilik`
-                            : `${activeTask.planSteps.length} langkah selesai`}
+                            ? `${toolOnlySteps.length} langkah selesai · Menunggu persetujuan pemilik`
+                            : `${toolOnlySteps.length} langkah selesai`}
                       </span>
                       {totalStepMs > 0 && (
                         <span className="font-mono-data text-[11.5px] text-[var(--outline)] shrink-0">
@@ -480,7 +505,7 @@ export function AIWorkspacePage() {
 
                   {isStepsExpanded && (
                     <ol className="border-t border-[var(--outline-variant)] divide-y divide-[var(--outline-variant)]">
-                      {activeTask.planSteps.map((step, index) => {
+                      {toolOnlySteps.map((step, index) => {
                         const matchedLog = step.toolLogId
                           ? dataset.agentToolLogs.find(
                               (l) => l.id === step.toolLogId
@@ -603,20 +628,62 @@ export function AIWorkspacePage() {
                   </div>
                 )}
 
-                {/* Executive Summary */}
-                {activeTask.assistantReply && activeTask.status !== "running" && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-5 flex flex-col gap-3"
-                  >
-                    <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--outline-variant)] text-[12px] font-bold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
-                      <Bot className="size-4 text-[var(--primary)]" />
-                      Ringkasan Keloola AI Agent
-                    </div>
-                    <MarkdownText content={activeTask.assistantReply} />
-                  </motion.div>
+                {/* Conversation Thread (multi-turn inside same mission) OR Single-Turn Summary */}
+                {threadMessages.length > 0 ? (
+                  <div className="flex flex-col gap-3.5">
+                    {threadMessages.map((msg, idx) =>
+                      msg.entryType === "user_message" ? (
+                        <motion.div
+                          key={msg.id}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: 0.24,
+                            delay: Math.min(idx * 0.03, 0.15),
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="flex justify-end"
+                        >
+                          <div className="max-w-[85%] rounded-[12px] bg-[var(--primary)] px-4 py-2.5 text-[13.5px] leading-relaxed text-white">
+                            {msg.detail || msg.title}
+                          </div>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key={msg.id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: 0.28,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-5 flex flex-col gap-3"
+                        >
+                          <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--outline-variant)] text-[12px] font-bold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
+                            <Bot className="size-4 text-[var(--primary)]" />
+                            Ringkasan Keloola AI Agent
+                          </div>
+                          <MarkdownText content={msg.detail || ""} />
+                        </motion.div>
+                      )
+                    )}
+                  </div>
+                ) : (
+                  activeTask.assistantReply &&
+                  activeTask.status !== "running" && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                      className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-5 flex flex-col gap-3"
+                    >
+                      <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--outline-variant)] text-[12px] font-bold uppercase tracking-[0.04em] text-[var(--on-surface-variant)]">
+                        <Bot className="size-4 text-[var(--primary)]" />
+                        Ringkasan Keloola AI Agent
+                      </div>
+                      <MarkdownText content={activeTask.assistantReply} />
+                    </motion.div>
+                  )
                 )}
               </>
             )}
