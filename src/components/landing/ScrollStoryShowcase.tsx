@@ -114,18 +114,13 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
       <div className="sticky top-16 flex min-h-[calc(100dvh-4rem)] items-center py-10 sm:py-14">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
           {/* Header Row */}
-          <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
-                Cara Kerja
-              </p>
-              <h2 className="font-display mt-1.5 text-[24px] sm:text-[30px] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--on-surface)]">
-                Lihat alur kerja Keloola saat Anda scroll.
-              </h2>
-            </div>
-            <p className="text-[12.5px] text-[var(--on-surface-variant)] hidden lg:block">
-              Scroll perlahan atau klik tahap di kiri
+          <div className="mb-6 sm:mb-8">
+            <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
+              Cara Kerja
             </p>
+            <h2 className="font-display mt-1.5 text-[24px] sm:text-[30px] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--on-surface)]">
+              Dari pesan singkat ke pesanan siap kirim.
+            </h2>
           </div>
 
           {/* Mobile Compact Step Switcher */}
@@ -249,17 +244,17 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                     </div>
                   </motion.div>
 
-                  {/* Dynamic Stage Content */}
-                  <div className="flex-1 flex flex-col justify-center">
-                    <AnimatePresence mode="wait">
+                  {/* Dynamic Stage Content (Fixed-height, top-anchored cross-dissolve) */}
+                  <div className="relative h-[300px] sm:h-[286px] flex flex-col justify-start">
+                    <AnimatePresence initial={false}>
                       {activeStep === 0 && (
                         <motion.div
                           key="stage-0"
-                          initial={{ opacity: 0, y: 14 }}
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          transition={{ duration: 0.32, ease: EASE }}
-                          className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-2.5"
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.42, ease: EASE }}
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-2.5"
                         >
                           <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[var(--primary)]">
                             <Bot className="size-4" />
@@ -270,20 +265,17 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                             kritis, bandingkan penawaran supplier, lalu siapkan draft PO untuk
                             Anda tinjau.
                           </p>
-                          <p className="text-[12px] text-[var(--on-surface-variant)]">
-                            Scroll ke bawah untuk melihat prosesnya
-                          </p>
                         </motion.div>
                       )}
 
                       {activeStep === 1 && (
                         <motion.div
                           key="stage-1"
-                          initial={{ opacity: 0, y: 14 }}
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          transition={{ duration: 0.32, ease: EASE }}
-                          className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-3"
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.42, ease: EASE }}
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-3"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--primary)]">
@@ -324,11 +316,11 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                       {activeStep === 2 && (
                         <motion.div
                           key="stage-2"
-                          initial={{ opacity: 0, y: 14 }}
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          transition={{ duration: 0.32, ease: EASE }}
-                          className="rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-3"
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.42, ease: EASE }}
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-3"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--on-surface)]">
@@ -381,11 +373,11 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                       {activeStep === 3 && (
                         <motion.div
                           key="stage-3"
-                          initial={{ opacity: 0, y: 14 }}
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          transition={{ duration: 0.32, ease: EASE }}
-                          className="rounded-[12px] border border-[#F59E0B]/50 bg-white p-4 sm:p-5 flex flex-col gap-3"
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.42, ease: EASE }}
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[#F59E0B]/50 bg-white p-4 sm:p-5 flex flex-col gap-3"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
