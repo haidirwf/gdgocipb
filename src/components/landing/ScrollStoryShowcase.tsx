@@ -83,6 +83,7 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
   });
 
   const progressScaleY = useTransform(scrollYProgress, [0, 1], [0.08, 1]);
+  const progressScaleX = useTransform(scrollYProgress, [0, 1], [0.06, 1]);
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
     const next =
@@ -110,10 +111,10 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
       ref={sectionRef}
       className="relative border-b border-[var(--outline-variant)] bg-[var(--surface)] h-[260vh]"
     >
-      <div className="sticky top-14 flex min-h-[calc(100dvh-3.5rem)] items-center py-5 sm:top-16 sm:min-h-[calc(100dvh-4rem)] sm:py-12">
+      <div className="sticky top-14 flex min-h-[calc(100dvh-3.5rem)] items-center py-3 sm:top-16 sm:min-h-[calc(100dvh-4rem)] sm:py-12">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
           {/* Header Row */}
-          <div className="mb-4 sm:mb-8">
+          <div className="mb-2.5 sm:mb-8">
             <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
               Cara Kerja
             </p>
@@ -185,9 +186,28 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
 
             {/* Right Interactive App Window Stage */}
             <div className="min-w-0 lg:col-span-7">
+              {/* Mobile Stage Caption (Animated, no step buttons) */}
+              <div className="mb-2 flex items-center justify-between gap-2 lg:hidden">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={STORY_STEPS[activeStep].num}
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    transition={{ duration: 0.22, ease: EASE }}
+                    className="font-display text-[13.5px] font-semibold text-[var(--on-surface)] truncate"
+                  >
+                    {STORY_STEPS[activeStep].title}
+                  </motion.span>
+                </AnimatePresence>
+                <span className="font-code text-[11px] font-semibold text-[var(--primary)] shrink-0">
+                  {STORY_STEPS[activeStep].num}
+                </span>
+              </div>
+
               <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] overflow-hidden">
                 {/* Mock App Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[var(--surface)]/70">
+                <div className="relative flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[var(--surface)]/70">
                   <div className="flex items-center gap-2 min-w-0">
                     <Bot className="size-4 text-[var(--primary)] shrink-0" />
                     <span className="font-display text-[12.5px] sm:text-[13px] font-bold text-[var(--on-surface)] truncate">
@@ -198,10 +218,18 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                   <span className="font-code text-[11px] font-semibold text-[var(--primary)] shrink-0">
                     {STORY_STEPS[activeStep].num} / 04
                   </span>
+
+                  {/* Continuous Scroll Progress Hairline */}
+                  <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[var(--surface-container)]">
+                    <motion.div
+                      style={{ scaleX: progressScaleX }}
+                      className="h-full w-full origin-left bg-[var(--primary)]"
+                    />
+                  </div>
                 </div>
 
                 {/* Mock App Canvas */}
-                <div className="p-3 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 bg-[var(--surface)]/35">
+                <div className="p-2.5 sm:p-6 flex flex-col justify-between gap-2.5 sm:gap-4 bg-[var(--surface)]/35">
                   {/* Persistent User Chat Bubble */}
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
@@ -218,36 +246,51 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                   </motion.div>
 
                   {/* Dynamic Stage Content (Fixed-height, top-anchored cross-dissolve) */}
-                  <div className="relative h-[288px] sm:h-[286px] flex flex-col justify-start">
+                  <div className="relative h-[284px] sm:h-[288px] overflow-hidden flex flex-col justify-start">
                     <AnimatePresence initial={false}>
                       {activeStep === 0 && (
                         <motion.div
                           key="stage-0"
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.42, ease: EASE }}
-                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-3.5 sm:p-5 flex flex-col gap-2"
+                          initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                          transition={{ duration: 0.36, ease: EASE }}
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-3.5 sm:p-5 flex flex-col gap-2.5"
                         >
                           <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[var(--primary)]">
                             <Bot className="size-4" />
                             Instruksi diterima
                           </div>
-                          <p className="text-[13px] sm:text-[13.5px] text-[var(--on-surface)] leading-relaxed">
-                            Asisten memecah perintah Anda menjadi 3 tahap otomatis: periksa stok
-                            kritis, bandingkan penawaran supplier, lalu siapkan draft PO untuk
-                            Anda tinjau.
+                          <p className="text-[12.5px] sm:text-[13.5px] text-[var(--on-surface-variant)] leading-relaxed">
+                            Perintah dipecah menjadi 3 tahap sebelum meminta izin Anda:
                           </p>
+                          <div className="divide-y divide-[var(--outline-variant)] rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)]/60">
+                            {[
+                              { step: "1", label: "Pindai stok kritis & histori jual" },
+                              { step: "2", label: "Bandingkan harga & kirim supplier" },
+                              { step: "3", label: "Susun draft PO menunggu izin" },
+                            ].map((row) => (
+                              <div
+                                key={row.step}
+                                className="flex items-center gap-2.5 px-3 py-2 text-[12px] sm:text-[12.5px] text-[var(--on-surface)]"
+                              >
+                                <span className="font-code inline-flex size-5 shrink-0 items-center justify-center rounded-[6px] bg-[var(--primary-container)] text-[10.5px] font-bold text-[var(--primary)]">
+                                  {row.step}
+                                </span>
+                                <span className="font-medium">{row.label}</span>
+                              </div>
+                            ))}
+                          </div>
                         </motion.div>
                       )}
 
                       {activeStep === 1 && (
                         <motion.div
                           key="stage-1"
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.42, ease: EASE }}
+                          initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                          transition={{ duration: 0.36, ease: EASE }}
                           className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-3 sm:p-5 flex flex-col gap-2.5 sm:gap-3"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -289,10 +332,10 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                       {activeStep === 2 && (
                         <motion.div
                           key="stage-2"
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.42, ease: EASE }}
+                          initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                          transition={{ duration: 0.36, ease: EASE }}
                           className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-3 sm:p-5 flex flex-col gap-2.5 sm:gap-3"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -313,15 +356,15 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.26, delay: i * 0.08, ease: EASE }}
                                 className={cn(
-                                  "rounded-[10px] border px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2",
+                                  "rounded-[10px] border px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2",
                                   sup.winner
                                     ? "border-[var(--primary)] bg-[var(--primary-container)]/40"
                                     : "border-[var(--outline-variant)] bg-[var(--surface)]/50"
                                 )}
                               >
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-[12px] sm:text-[12.5px] font-semibold text-[var(--on-surface)] truncate">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[var(--on-surface)] truncate">
                                       {sup.name}
                                     </span>
                                     {sup.winner && (
@@ -330,11 +373,11 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-[10.5px] sm:text-[11.5px] text-[var(--on-surface-variant)] font-mono-data truncate">
+                                  <p className="mt-0.5 text-[10.5px] sm:text-[11.5px] text-[var(--on-surface-variant)] font-mono-data truncate">
                                     {sup.meta}
                                   </p>
                                 </div>
-                                <span className="font-mono-data text-[12px] sm:text-[13px] font-bold text-[var(--on-surface)] shrink-0 whitespace-nowrap">
+                                <span className="font-mono-data text-[11.5px] sm:text-[13px] font-bold text-[var(--on-surface)] shrink-0 whitespace-nowrap">
                                   {sup.total}
                                 </span>
                               </motion.div>
@@ -346,10 +389,10 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                       {activeStep === 3 && (
                         <motion.div
                           key="stage-3"
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.42, ease: EASE }}
+                          initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                          transition={{ duration: 0.36, ease: EASE }}
                           className="absolute inset-x-0 top-0 rounded-[12px] border border-[#F59E0B]/50 bg-white p-3.5 sm:p-5 flex flex-col gap-2.5 sm:gap-3"
                         >
                           <div className="flex items-start justify-between gap-2">
