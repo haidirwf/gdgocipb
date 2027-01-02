@@ -83,7 +83,6 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
   });
 
   const progressScaleY = useTransform(scrollYProgress, [0, 1], [0.08, 1]);
-  const progressScaleX = useTransform(scrollYProgress, [0, 1], [0.1, 1]);
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
     const next =
@@ -109,7 +108,7 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
     <section
       id="cara-kerja"
       ref={sectionRef}
-      className="relative border-b border-[var(--outline-variant)] bg-[var(--surface)] lg:h-[260vh]"
+      className="relative border-b border-[var(--outline-variant)] bg-[var(--surface)] h-[260vh]"
     >
       <div className="sticky top-16 flex min-h-[calc(100dvh-4rem)] items-center py-10 sm:py-14">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -121,33 +120,6 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
             <h2 className="font-display mt-1.5 text-[24px] sm:text-[30px] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--on-surface)]">
               Dari pesan singkat ke pesanan siap kirim.
             </h2>
-          </div>
-
-          {/* Mobile Compact Step Switcher */}
-          <div className="mb-4 lg:hidden">
-            <div className="h-1 w-full rounded-full bg-[var(--surface-container-high)] overflow-hidden mb-3">
-              <motion.div
-                style={{ scaleX: progressScaleX }}
-                className="h-full origin-left bg-[var(--primary)]"
-              />
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {STORY_STEPS.map((s, idx) => (
-                <button
-                  key={s.num}
-                  type="button"
-                  onClick={() => setActiveStep(idx)}
-                  className={cn(
-                    "rounded-[8px] border px-2 py-1.5 text-[11px] font-semibold text-center motion-state cursor-pointer truncate",
-                    activeStep === idx
-                      ? "border-[var(--primary)] bg-[var(--primary-container)] text-[var(--primary)]"
-                      : "border-[var(--outline-variant)] bg-white text-[var(--on-surface-variant)]"
-                  )}
-                >
-                  {s.num} {s.label}
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-10">
