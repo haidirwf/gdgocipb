@@ -152,26 +152,6 @@ export function AuthPage({ onBackToLanding, onAuthenticated }: AuthPageProps = {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="rounded-[10px] border border-[var(--primary)]/25 bg-[var(--primary-container)]/55 p-3.5 flex flex-col gap-2">
-              <p className="text-[12px] font-semibold text-[var(--on-primary-container)]">
-                Coba Langsung Tanpa Daftar
-              </p>
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                onClick={() => {
-                  loginDemo("raka@kopinusantara.id", "Raka Pratama");
-                  onAuthenticated?.();
-                }}
-              >
-                Masuk Demo Langsung (1-Klik)
-              </Button>
-              <p className="text-[11px] leading-snug text-[var(--on-surface-variant)]">
-                Mode demo berjalan lokal tanpa login. Untuk menguji AI server langsung, masuk lewat tab <strong>Masuk</strong> menggunakan email <span className="font-code font-medium text-[var(--on-surface)]">raka@kopinusantara.id</span>.
-              </p>
-            </div>
-
             <Tabs defaultValue="login">
               <TabsList className="w-full grid grid-cols-2">
                 <TabsTrigger value="login">Masuk</TabsTrigger>

@@ -12,7 +12,6 @@ import { KeloolaMark } from "@/components/ui/KeloolaLogo";
 import { Button } from "@/components/ui/button";
 
 interface LandingPageProps {
-  onEnterDemo: () => void;
   onOpenAuth: () => void;
 }
 
@@ -77,7 +76,7 @@ const HERO_TRACE_STEPS = [
   },
 ];
 
-export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
+export function LandingPage({ onOpenAuth }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-[var(--surface-card)] text-[var(--on-surface)] overflow-x-clip">
       {/* Navbar */}
@@ -114,11 +113,8 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Button size="sm" variant="ghost" onClick={onOpenAuth}>
+            <Button size="sm" onClick={onOpenAuth}>
               Masuk
-            </Button>
-            <Button size="sm" onClick={onEnterDemo}>
-              Coba Demo
               <ArrowRight className="size-3.5" />
             </Button>
           </div>
@@ -170,16 +166,9 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                   transition={{ duration: 0.4, delay: 0.18, ease: EASE }}
                   className="mt-8 flex flex-wrap items-center gap-3"
                 >
-                  <Button onClick={onEnterDemo} className="min-h-[46px] px-6 text-[14.5px]">
-                    Buka Dashboard Demo
-                    <ArrowRight className="size-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={onOpenAuth}
-                    className="min-h-[46px] px-6 text-[14.5px]"
-                  >
+                  <Button onClick={onOpenAuth} className="min-h-[46px] px-6 text-[14.5px]">
                     Masuk / Daftar Akun
+                    <ArrowRight className="size-4" />
                   </Button>
                 </motion.div>
 
@@ -189,10 +178,6 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                   transition={{ duration: 0.45, delay: 0.25 }}
                   className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[var(--on-surface-variant)]"
                 >
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
-                    Demo 1-klik tanpa daftar
-                  </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
                     Stok, PO, &amp; Laba Rugi terhubung
@@ -442,22 +427,15 @@ export function LandingPage({ onEnterDemo, onOpenAuth }: LandingPageProps) {
                   Asisten yang bekerja cepat, keputusan akhir tetap milik Anda.
                 </h2>
                 <p className="mt-2.5 text-[14.5px] leading-relaxed text-[var(--on-surface-variant)]">
-                  Coba langsung dengan data bisnis contoh Kopi &amp; Roastery Nusantara tanpa
-                  perlu registrasi atau formulir panjang.
+                  Masuk ke workspace Anda untuk memantau stok, membandingkan supplier, dan
+                  menyetujui pesanan langsung dari satu tempat.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <Button onClick={onEnterDemo} className="min-h-[46px] px-6 text-[14.5px]">
-                  Mulai Demo Sekarang
-                  <ArrowRight className="size-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={onOpenAuth}
-                  className="min-h-[46px] px-5 text-[14.5px]"
-                >
+                <Button onClick={onOpenAuth} className="min-h-[46px] px-6 text-[14.5px]">
                   Masuk / Daftar Akun
+                  <ArrowRight className="size-4" />
                 </Button>
               </div>
             </motion.div>

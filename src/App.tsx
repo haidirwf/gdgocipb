@@ -25,7 +25,7 @@ function getInitialViewMode(): ViewMode {
 }
 
 function KeloolaRouter() {
-  const { state, activeSection, isLiveSupabase, loginDemo } = useOpsMate();
+  const { state, activeSection, isLiveSupabase } = useOpsMate();
   const [viewMode, setViewMode] = useState<ViewMode>(getInitialViewMode);
 
   const navigate = (next: ViewMode, replace = false) => {
@@ -66,20 +66,8 @@ function KeloolaRouter() {
     }
   }, [viewMode, state.currentUser]);
 
-  const handleEnterDemo = () => {
-    if (!state.currentUser) {
-      loginDemo("raka@kopinusantara.id", "Raka Pratama");
-    }
-    navigate("app");
-  };
-
   if (viewMode === "landing") {
-    return (
-      <LandingPage
-        onEnterDemo={handleEnterDemo}
-        onOpenAuth={() => navigate("auth")}
-      />
-    );
+    return <LandingPage onOpenAuth={() => navigate("auth")} />;
   }
 
   if (viewMode === "auth" || !state.currentUser) {
