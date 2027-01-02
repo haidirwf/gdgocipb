@@ -87,6 +87,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
   }
   * {
     border-color: var(--outline-variant);
