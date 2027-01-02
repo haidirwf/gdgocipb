@@ -41,7 +41,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime, formatIDR } from "@/lib/utils";
 
-export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
+export function InventoryPage({
+  embedded = false,
+  activeTab,
+}: {
+  embedded?: boolean;
+  activeTab?: "catalog" | "movements";
+}) {
   const {
     dataset,
     state,
@@ -50,6 +56,9 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
     deleteProduct,
     adjustInventory,
   } = useOpsMate();
+
+  const [localTab, setLocalTab] = useState<"catalog" | "movements">("catalog");
+  const currentTab = activeTab ?? localTab;
 
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -154,59 +163,70 @@ export function InventoryPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          {!embedded && (
-            <h2 className="font-display text-[20px] font-bold">
-              Manajemen Inventory & Pergerakan Stok
-            </h2>
-          )}
-          <p className="text-[13px] text-[var(--on-surface-variant)]">
-            Valuasi total:{" "}
-            <span className="font-mono-data font-bold text-[var(--on-surface)]">
-              {formatIDR(totalValuation)}
-            </span>{" "}
-            • {dataset.products.length} produk aktif • {lowStockProducts.length} di
-            bawah batas minimum.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => setCatOpen(true)}>
-            <FolderPlus />
-            Tambah Kategori
-          </Button>
-          <Button onClick={() => setAddOpen(true)}>
-            <PackagePlus />
-            Tambah Produk
-          </Button>
-        </div>
-      </div>
-
-      {lowStockProducts.length > 0 && (
-        <Alert variant="warning">
-          <AlertTriangle />
-          <div>
-            <AlertTitle>
-              Peringatan Stok Rendah ({lowStockProducts.length} SKU)
-            </AlertTitle>
-            <AlertDescription>
-              {lowStockProducts
-                .map((p) => `${p.name} (sisa ${p.stockQty}/${p.minStockThreshold} ${p.unit})`)
-                .join(" • ")}
-            </AlertDescription>
+      {currentTab === "catalog" && (
+        <>
+          {/* Header Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              {!embedded && (
+                <h2 className="font-display text-[20px] font-bold">
+                  Manajemen Inventory & Pergerakan Stok
+                </h2>
+              )}
+              <p className="text-[13px] text-[var(--on-surface-variant)]">
+                Valuasi total:{" "}
+                <span className="font-mono-data font-bold text-[var(--on-surface)]">
+                  {formatIDR(totalValuation)}
+                </span>{" "}
+                • {dataset.products.length} produk aktif • {lowStockProducts.length} di
+                bawah batas minimum.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={() => setCatOpen(true)}>
+                <FolderPlus />
+                Tambah Kategori
+              </Button>
+              <Button onClick={() => setAddOpen(true)}>
+                <PackagePlus />
+                Tambah Produk
+              </Button>
+            </div>
           </div>
-        </Alert>
+
+          {lowStockProducts.length > 0 && (
+            <Alert variant="warning">
+              <AlertTriangle />
+              <div>
+                <AlertTitle>
+                  Peringatan Stok Rendah ({lowStockProducts.length} SKU)
+                </AlertTitle>
+                <AlertDescription>
+                  {lowStockProducts
+                    .map((p) => `${p.name} (sisa ${p.stockQty}/${p.minStockThreshold} ${p.unit})`)
+                    .join(" • ")}
+                </AlertDescription>
+              </div>
+            </Alert>
+          )}
+        </>
       )}
 
-      <Tabs defaultValue="catalog">
-        <TabsList>
-          <TabsTrigger value="catalog">Katalog & Stok</TabsTrigger>
-          <TabsTrigger value="movements">
-            <History className="size-3.5" />
-            Buku Besar Pergerakan ({dataset.stockMovements.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs
+        value={currentTab}
+        onValueChange={(v) => {
+          if (!activeTab) setLocalTab(v as "catalog" | "movements");
+        }}
+      >
+        {!activeTab && (
+          <TabsList>
+            <TabsTrigger value="catalog">Katalog & Stok</TabsTrigger>
+            <TabsTrigger value="movements">
+              <History className="size-3.5" />
+              Buku Besar Pergerakan ({dataset.stockMovements.length})
+            </TabsTrigger>
+          </TabsList>
+        )}
 
         <TabsContent value="catalog">
           <Card>
