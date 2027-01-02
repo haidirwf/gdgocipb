@@ -3,12 +3,12 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
-  ClipboardCheck,
   Package,
   ShieldCheck,
   Truck,
 } from "lucide-react";
 import { KeloolaMark } from "@/components/ui/KeloolaLogo";
+import { ScrollStoryShowcase } from "@/components/landing/ScrollStoryShowcase";
 import { Button } from "@/components/ui/button";
 
 interface LandingPageProps {
@@ -33,35 +33,6 @@ const CAPABILITIES = [
     title: "Laba & Arus Kas",
     desc: "Omzet, HPP, dan laba bersih real-time.",
   },
-];
-
-const FLOW_STEPS = [
-  {
-    num: "01",
-    title: "Tulis instruksi",
-    desc: "Pakai bahasa sehari-hari.",
-  },
-  {
-    num: "02",
-    title: "AI cek & hitung",
-    desc: "Baca stok & pilih supplier.",
-  },
-  {
-    num: "03",
-    title: "Setujui PO",
-    desc: "Atur jumlah sebelum kirim.",
-  },
-  {
-    num: "04",
-    title: "Stok sinkron",
-    desc: "Stok & laporan otomatis update.",
-  },
-];
-
-const HERO_TRACE_STEPS = [
-  { title: "Cek stok", detail: "3 produk kritis", pending: false },
-  { title: "Pilih supplier", detail: "Hemat Rp 75.400", pending: false },
-  { title: "Draft PO", detail: "Menunggu izin Anda", pending: true },
 ];
 
 export function LandingPage({ onOpenAuth }: LandingPageProps) {
@@ -89,11 +60,11 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
             aria-label="Navigasi utama"
             className="hidden items-center gap-8 text-[13.5px] font-medium text-[var(--on-surface-variant)] md:flex"
           >
-            <a href="#fitur" className="motion-state hover:text-[var(--on-surface)]">
-              Fitur
-            </a>
             <a href="#cara-kerja" className="motion-state hover:text-[var(--on-surface)]">
               Cara Kerja
+            </a>
+            <a href="#fitur" className="motion-state hover:text-[var(--on-surface)]">
+              Fitur
             </a>
             <a href="#kendali" className="motion-state hover:text-[var(--on-surface)]">
               Kontrol Pemilik
@@ -108,171 +79,85 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
       </motion.header>
 
       <main id="top">
-        {/* Hero */}
+        {/* Clean Editorial Hero (White) */}
         <section className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-            <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-              <div className="min-w-0 lg:col-span-7">
-                <motion.p
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, ease: EASE }}
-                  className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]"
-                >
-                  Asisten AI Operasional UMKM
-                </motion.p>
+          <div className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 sm:py-28 lg:px-8">
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]"
+            >
+              Asisten AI Operasional UMKM
+            </motion.p>
 
-                <motion.h1
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.42, delay: 0.06, ease: EASE }}
-                  className="font-display mt-4 text-[34px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[var(--on-surface)] sm:text-[48px]"
-                >
-                  Urus stok, supplier, dan PO{" "}
-                  <span className="text-[var(--primary)]">dalam satu kendali.</span>
-                </motion.h1>
+            <motion.h1
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.06, ease: EASE }}
+              className="font-display mx-auto mt-4 max-w-3xl text-[34px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[var(--on-surface)] sm:text-[52px]"
+            >
+              Urus stok, supplier, dan PO{" "}
+              <span className="text-[var(--primary)]">dalam satu kendali.</span>
+            </motion.h1>
 
-                <motion.p
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.42, delay: 0.12, ease: EASE }}
-                  className="mt-4 max-w-lg text-[16px] leading-relaxed text-[var(--on-surface-variant)]"
-                >
-                  AI siapkan pesanan otomatis,{" "}
-                  <strong className="font-semibold text-[var(--on-surface)]">
-                    Anda pegang persetujuan akhir.
-                  </strong>
-                </motion.p>
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.12, ease: EASE }}
+              className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-[var(--on-surface-variant)] sm:text-[17px]"
+            >
+              AI cek stok, pilih supplier, dan siapkan draft pesanan—tetap dengan{" "}
+              <strong className="font-semibold text-[var(--on-surface)]">
+                persetujuan akhir di tangan Anda
+              </strong>
+              .
+            </motion.p>
 
-                <motion.div
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.18, ease: EASE }}
-                  className="mt-8"
-                >
-                  <Button onClick={onOpenAuth} className="min-h-[46px] px-6 text-[14.5px]">
-                    Masuk / Daftar Akun
-                    <ArrowRight className="size-4" />
-                  </Button>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.45, delay: 0.24 }}
-                  className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[var(--on-surface-variant)]"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
-                    Stok &amp; PO terhubung
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
-                    100% kendali pemilik
-                  </span>
-                </motion.div>
-              </div>
-
-              {/* Stacked Product Preview (Crisp, Low-Text) */}
-              <motion.div
-                initial={{ opacity: 0, y: 20, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.5, delay: 0.18, ease: EASE }}
-                className="min-w-0 lg:col-span-5"
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.18, ease: EASE }}
+              className="mt-8 flex flex-wrap items-center justify-center gap-3"
+            >
+              <Button onClick={onOpenAuth} className="min-h-[46px] px-6 text-[14.5px]">
+                Masuk / Daftar Akun
+                <ArrowRight className="size-4" />
+              </Button>
+              <Button
+                variant="outline"
+                asChild
+                className="min-h-[46px] px-5 text-[14.5px]"
               >
-                <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface)] p-4 flex flex-col gap-3">
-                  <motion.div
-                    whileHover={{ y: -2 }}
-                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                    className="rounded-[12px] border border-[#F59E0B]/40 bg-[var(--surface-card)] p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-[13.5px] font-bold text-[var(--on-surface)]">
-                        Perlu persetujuan
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--warning-container)] px-2 py-0.5 text-[11px] font-semibold text-[var(--on-warning-container)] shrink-0">
-                        <ClipboardCheck className="size-3" />
-                        Menunggu
-                      </span>
-                    </div>
+                <a href="#cara-kerja">Lihat Cara Kerja</a>
+              </Button>
+            </motion.div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 text-[11.5px]">
-                      <div className="min-w-0">
-                        <div className="text-[var(--on-surface-variant)]">Produk</div>
-                        <div className="mt-0.5 font-semibold truncate">Susu UHT</div>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[var(--on-surface-variant)]">Jumlah</div>
-                        <div className="mt-0.5 font-semibold font-mono-data">58 L</div>
-                      </div>
-                      <div className="min-w-0 text-right">
-                        <div className="text-[var(--on-surface-variant)]">Total</div>
-                        <div className="mt-0.5 font-bold font-mono-data text-[var(--primary)]">
-                          Rp 1,03 jt
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-[var(--on-surface-variant)]">
-                      <span className="truncate">CV Sumber Dairy · 1 hari</span>
-                      <span className="font-code font-medium shrink-0">PO-1EY3</span>
-                    </div>
-                  </motion.div>
-
-                  <motion.div
-                    whileHover={{ y: -2 }}
-                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                    className="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-card)] p-4"
-                  >
-                    <div className="font-display text-[13px] font-bold text-[var(--on-surface)]">
-                      Langkah Asisten
-                    </div>
-                    <ol className="mt-2.5 space-y-2 text-[12px]">
-                      {HERO_TRACE_STEPS.map((item, idx) => (
-                        <motion.li
-                          key={item.title}
-                          initial={{ opacity: 0, x: -8 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{
-                            duration: 0.3,
-                            delay: 0.34 + idx * 0.1,
-                            ease: EASE,
-                          }}
-                          className="flex items-center justify-between gap-2"
-                        >
-                          <span className="inline-flex items-center gap-2 min-w-0">
-                            {item.pending ? (
-                              <ClipboardCheck className="size-3.5 shrink-0 text-[var(--warning)]" />
-                            ) : (
-                              <CheckCircle2 className="size-3.5 shrink-0 text-[var(--secondary)]" />
-                            )}
-                            <span
-                              className={
-                                item.pending
-                                  ? "font-semibold text-[var(--warning)] truncate"
-                                  : "font-semibold text-[var(--on-surface)] truncate"
-                              }
-                            >
-                              {item.title}
-                            </span>
-                          </span>
-                          <span className="text-[11.5px] text-[var(--on-surface-variant)] shrink-0">
-                            {item.detail}
-                          </span>
-                        </motion.li>
-                      ))}
-                    </ol>
-                  </motion.div>
-                </div>
-              </motion.div>
-            </div>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.45, delay: 0.24 }}
+              className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] text-[var(--on-surface-variant)]"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
+                Stok &amp; PO terhubung
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
+                100% kendali pemilik
+              </span>
+            </motion.div>
           </div>
         </section>
 
-        {/* Capabilities (Gray) */}
+        {/* Interactive Scroll-Driven Story Showcase (Gray) */}
+        <ScrollStoryShowcase onOpenAuth={onOpenAuth} />
+
+        {/* Capabilities (White) */}
         <section
           id="fitur"
-          className="border-b border-[var(--outline-variant)] bg-[var(--surface)]"
+          className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]"
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <motion.h2
@@ -319,58 +204,6 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
                   </motion.div>
                 );
               })}
-            </div>
-          </div>
-        </section>
-
-        {/* How It Works (White) */}
-        <section
-          id="cara-kerja"
-          className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]"
-        >
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <div className="grid gap-10 lg:grid-cols-12">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.4, ease: EASE }}
-                className="lg:col-span-4"
-              >
-                <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
-                  Cara Kerja
-                </p>
-                <h2 className="font-display mt-2 text-[24px] font-bold leading-[1.24] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
-                  4 langkah dari stok tipis ke barang tiba.
-                </h2>
-              </motion.div>
-
-              <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:col-span-8">
-                {FLOW_STEPS.map((step, idx) => (
-                  <motion.div
-                    key={step.num}
-                    initial={{ opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{
-                      duration: 0.36,
-                      delay: idx * 0.06,
-                      ease: EASE,
-                    }}
-                    className="border-t border-[var(--outline-variant)] pt-4"
-                  >
-                    <span className="font-code text-[12px] font-semibold text-[var(--primary)]">
-                      LANGKAH {step.num}
-                    </span>
-                    <h3 className="font-display mt-1.5 text-[15.5px] font-bold text-[var(--on-surface)]">
-                      {step.title}
-                    </h3>
-                    <p className="mt-1 text-[13.5px] text-[var(--on-surface-variant)]">
-                      {step.desc}
-                    </p>
-                  </motion.div>
-                ))}
-              </div>
             </div>
           </div>
         </section>
