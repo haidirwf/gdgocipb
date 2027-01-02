@@ -110,14 +110,14 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
       ref={sectionRef}
       className="relative border-b border-[var(--outline-variant)] bg-[var(--surface)] h-[260vh]"
     >
-      <div className="sticky top-16 flex min-h-[calc(100dvh-4rem)] items-center py-10 sm:py-14">
+      <div className="sticky top-14 flex min-h-[calc(100dvh-3.5rem)] items-center py-5 sm:top-16 sm:min-h-[calc(100dvh-4rem)] sm:py-12">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
           {/* Header Row */}
-          <div className="mb-6 sm:mb-8">
+          <div className="mb-4 sm:mb-8">
             <p className="font-code text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--primary)]">
               Cara Kerja
             </p>
-            <h2 className="font-display mt-1.5 text-[24px] sm:text-[30px] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--on-surface)]">
+            <h2 className="font-display mt-1.5 text-[21px] sm:text-[30px] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--on-surface)]">
               Dari pesan singkat ke pesanan siap kirim.
             </h2>
           </div>
@@ -187,11 +187,12 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
             <div className="min-w-0 lg:col-span-7">
               <div className="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-card)] overflow-hidden">
                 {/* Mock App Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] px-4 py-3 bg-[var(--surface)]/70">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[var(--surface)]/70">
                   <div className="flex items-center gap-2 min-w-0">
                     <Bot className="size-4 text-[var(--primary)] shrink-0" />
-                    <span className="font-display text-[13px] font-bold text-[var(--on-surface)] truncate">
-                      Keloola AI Agent · Kopi &amp; Roastery Nusantara
+                    <span className="font-display text-[12.5px] sm:text-[13px] font-bold text-[var(--on-surface)] truncate">
+                      Keloola AI Agent
+                      <span className="hidden sm:inline"> · Kopi &amp; Roastery Nusantara</span>
                     </span>
                   </div>
                   <span className="font-code text-[11px] font-semibold text-[var(--primary)] shrink-0">
@@ -200,7 +201,7 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                 </div>
 
                 {/* Mock App Canvas */}
-                <div className="p-4 sm:p-6 min-h-[340px] sm:min-h-[370px] flex flex-col justify-between gap-4 bg-[var(--surface)]/35">
+                <div className="p-3 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 bg-[var(--surface)]/35">
                   {/* Persistent User Chat Bubble */}
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
@@ -208,7 +209,7 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                     transition={{ duration: 0.35, ease: EASE }}
                     className="flex justify-end"
                   >
-                    <div className="max-w-[88%] rounded-[12px] bg-[var(--primary)] px-4 py-2.5 text-[13.5px] leading-snug text-white flex items-start gap-2">
+                    <div className="max-w-[92%] sm:max-w-[88%] rounded-[12px] bg-[var(--primary)] px-3 py-2 sm:px-4 sm:py-2.5 text-[12.5px] sm:text-[13.5px] leading-snug text-white flex items-start gap-2">
                       <MessageSquareText className="size-4 shrink-0 mt-0.5 opacity-85" />
                       <span>
                         “Urus stok operasional 10 hari ke depan dan carikan supplier terbaik.”
@@ -217,7 +218,7 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                   </motion.div>
 
                   {/* Dynamic Stage Content (Fixed-height, top-anchored cross-dissolve) */}
-                  <div className="relative h-[300px] sm:h-[286px] flex flex-col justify-start">
+                  <div className="relative h-[288px] sm:h-[286px] flex flex-col justify-start">
                     <AnimatePresence initial={false}>
                       {activeStep === 0 && (
                         <motion.div
@@ -226,13 +227,13 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.42, ease: EASE }}
-                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-2.5"
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-3.5 sm:p-5 flex flex-col gap-2"
                         >
                           <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[var(--primary)]">
                             <Bot className="size-4" />
                             Instruksi diterima
                           </div>
-                          <p className="text-[13.5px] text-[var(--on-surface)] leading-relaxed">
+                          <p className="text-[13px] sm:text-[13.5px] text-[var(--on-surface)] leading-relaxed">
                             Asisten memecah perintah Anda menjadi 3 tahap otomatis: periksa stok
                             kritis, bandingkan penawaran supplier, lalu siapkan draft PO untuk
                             Anda tinjau.
@@ -247,14 +248,14 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.42, ease: EASE }}
-                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-3"
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-3 sm:p-5 flex flex-col gap-2.5 sm:gap-3"
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--primary)]">
-                              <Loader2 className="size-4 animate-spin" />
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="inline-flex items-center gap-2 text-[12px] sm:text-[13px] font-semibold text-[var(--primary)]">
+                              <Loader2 className="size-4 animate-spin shrink-0" />
                               Memeriksa stok &amp; pola jual 10 hari...
                             </span>
-                            <span className="text-[11.5px] font-semibold text-[var(--error)]">
+                            <span className="text-[11px] sm:text-[11.5px] font-semibold text-[var(--error)]">
                               3 produk kritis
                             </span>
                           </div>
@@ -270,12 +271,12 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                                 initial={{ opacity: 0, x: -8 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 transition={{ duration: 0.28, delay: i * 0.08, ease: EASE }}
-                                className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px]"
+                                className="px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 text-[12px] sm:text-[12.5px]"
                               >
                                 <span className="font-semibold text-[var(--on-surface)] truncate">
                                   {item.name}
                                 </span>
-                                <span className="font-mono-data text-[12px] shrink-0">
+                                <span className="font-mono-data text-[11.5px] sm:text-[12px] shrink-0">
                                   <span className="text-[var(--on-surface-variant)]">{item.stock} · </span>
                                   <strong className="text-[var(--primary)]">{item.need}</strong>
                                 </span>
@@ -292,19 +293,19 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.42, ease: EASE }}
-                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-4 sm:p-5 flex flex-col gap-3"
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[var(--outline-variant)] bg-white p-3 sm:p-5 flex flex-col gap-2.5 sm:gap-3"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--on-surface)]">
-                              <Scale className="size-4 text-[var(--primary)]" />
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-bold text-[var(--on-surface)]">
+                              <Scale className="size-4 text-[var(--primary)] shrink-0" />
                               Pilih Supplier · Susu UHT (58 L)
                             </span>
-                            <span className="rounded-[6px] border border-[#0D9488]/25 bg-[#F0FDFA] px-2 py-0.5 text-[11px] font-semibold text-[#003732]">
+                            <span className="rounded-[6px] border border-[#0D9488]/25 bg-[#F0FDFA] px-2 py-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#003732]">
                               Hemat Rp 75.400
                             </span>
                           </div>
 
-                          <div className="flex flex-col gap-2">
+                          <div className="flex flex-col gap-1.5 sm:gap-2">
                             {SUPPLIER_OPTIONS.map((sup, i) => (
                               <motion.div
                                 key={sup.name}
@@ -312,7 +313,7 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.26, delay: i * 0.08, ease: EASE }}
                                 className={cn(
-                                  "rounded-[10px] border px-3.5 py-2.5 flex items-center justify-between gap-3",
+                                  "rounded-[10px] border px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2",
                                   sup.winner
                                     ? "border-[var(--primary)] bg-[var(--primary-container)]/40"
                                     : "border-[var(--outline-variant)] bg-[var(--surface)]/50"
@@ -320,20 +321,20 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                               >
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-[12.5px] font-semibold text-[var(--on-surface)] truncate">
+                                    <span className="text-[12px] sm:text-[12.5px] font-semibold text-[var(--on-surface)] truncate">
                                       {sup.name}
                                     </span>
                                     {sup.winner && (
-                                      <span className="rounded-[5px] bg-[var(--primary)] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                                      <span className="rounded-[5px] bg-[var(--primary)] px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-white shrink-0">
                                         Terbaik
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-[11.5px] text-[var(--on-surface-variant)] font-mono-data">
+                                  <p className="text-[10.5px] sm:text-[11.5px] text-[var(--on-surface-variant)] font-mono-data truncate">
                                     {sup.meta}
                                   </p>
                                 </div>
-                                <span className="font-mono-data text-[13px] font-bold text-[var(--on-surface)] shrink-0">
+                                <span className="font-mono-data text-[12px] sm:text-[13px] font-bold text-[var(--on-surface)] shrink-0 whitespace-nowrap">
                                   {sup.total}
                                 </span>
                               </motion.div>
@@ -349,46 +350,46 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.42, ease: EASE }}
-                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[#F59E0B]/50 bg-white p-4 sm:p-5 flex flex-col gap-3"
+                          className="absolute inset-x-0 top-0 rounded-[12px] border border-[#F59E0B]/50 bg-white p-3.5 sm:p-5 flex flex-col gap-2.5 sm:gap-3"
                         >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
                               <span className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--warning-container)] px-2 py-0.5 text-[11px] font-bold text-[var(--on-warning-container)]">
                                 <ClipboardCheck className="size-3.5" />
                                 Menunggu Izin Pemilik
                               </span>
-                              <p className="font-display text-[15px] font-bold text-[var(--on-surface)] mt-1.5">
+                              <p className="font-display text-[14px] sm:text-[15px] font-bold text-[var(--on-surface)] mt-1.5">
                                 Draft PO · CV Sumber Dairy Nusantara
                               </p>
                             </div>
-                            <span className="font-code text-[11px] text-[var(--outline)]">
+                            <span className="font-code text-[11px] text-[var(--outline)] shrink-0">
                               PO-1EY3
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-3 gap-2 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 text-[12px]">
+                          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface)] p-2.5 text-[11.5px] sm:text-[12px]">
                             <div className="min-w-0">
                               <p className="text-[11px] text-[var(--on-surface-variant)]">Produk</p>
                               <p className="font-semibold truncate">Susu UHT 1L</p>
                             </div>
                             <div className="min-w-0">
                               <p className="text-[11px] text-[var(--on-surface-variant)]">Jumlah</p>
-                              <p className="font-mono-data font-bold">58 Liter</p>
+                              <p className="font-mono-data font-bold truncate">58 Liter</p>
                             </div>
                             <div className="min-w-0 text-right">
                               <p className="text-[11px] text-[var(--on-surface-variant)]">Total</p>
-                              <p className="font-mono-data font-bold text-[var(--primary)]">
+                              <p className="font-mono-data font-bold text-[var(--primary)] whitespace-nowrap">
                                 Rp 1.032.400
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-col gap-2.5 pt-0.5 sm:flex-row sm:items-center sm:justify-between sm:pt-1">
                             <span className="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--on-surface-variant)]">
-                              <Lock className="size-3.5 text-[var(--secondary)]" />
+                              <Lock className="size-3.5 text-[var(--secondary)] shrink-0" />
                               Rincian pesanan terkunci aman
                             </span>
-                            <Button size="sm" onClick={onOpenAuth}>
+                            <Button size="sm" onClick={onOpenAuth} className="w-full sm:w-auto">
                               Masuk &amp; Coba
                               <ArrowRight className="size-3.5" />
                             </Button>
@@ -399,7 +400,7 @@ export function ScrollStoryShowcase({ onOpenAuth }: ScrollStoryShowcaseProps) {
                   </div>
 
                   {/* Mock Bottom Input Bar */}
-                  <div className="rounded-[10px] border border-[var(--outline-variant)] bg-white px-3.5 py-2 flex items-center justify-between text-[12px] text-[var(--outline)]">
+                  <div className="rounded-[10px] border border-[var(--outline-variant)] bg-white px-3 py-2 sm:px-3.5 flex items-center justify-between text-[11.5px] sm:text-[12px] text-[var(--outline)]">
                     <span className="truncate">
                       Ketik instruksi operasional berikutnya...
                     </span>

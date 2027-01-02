@@ -45,7 +45,7 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
         transition={{ duration: 0.35, ease: EASE }}
         className="sticky top-0 z-30 border-b border-[var(--outline-variant)] bg-[var(--surface-card)]/95 backdrop-blur-sm"
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-8">
           <a href="#top" className="group flex items-center gap-2.5 shrink-0">
             <KeloolaMark
               size="md"
@@ -81,7 +81,7 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
       <main id="top">
         {/* Clean Editorial Hero (White) */}
         <section className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]">
-          <div className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 sm:py-28 lg:px-8">
+          <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 sm:py-28 lg:px-8">
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -95,7 +95,7 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.42, delay: 0.06, ease: EASE }}
-              className="font-display mx-auto mt-4 max-w-3xl text-[34px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[var(--on-surface)] sm:text-[52px]"
+              className="font-display mx-auto mt-4 max-w-3xl text-[28px] font-extrabold leading-[1.16] tracking-[-0.025em] text-[var(--on-surface)] sm:text-[52px] sm:leading-[1.13]"
             >
               Urus stok, supplier, dan PO{" "}
               <span className="text-[var(--primary)]">dalam satu kendali.</span>
@@ -105,7 +105,7 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.42, delay: 0.12, ease: EASE }}
-              className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-[var(--on-surface-variant)] sm:text-[17px]"
+              className="mx-auto mt-4 max-w-xl text-[14.5px] leading-relaxed text-[var(--on-surface-variant)] sm:mt-5 sm:text-[17px]"
             >
               AI cek stok, pilih supplier, dan siapkan draft pesanan—tetap dengan{" "}
               <strong className="font-semibold text-[var(--on-surface)]">
@@ -118,16 +118,16 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.18, ease: EASE }}
-              className="mt-8 flex flex-wrap items-center justify-center gap-3"
+              className="mt-7 flex flex-col items-stretch justify-center gap-2.5 sm:mt-8 sm:flex-row sm:items-center sm:gap-3"
             >
-              <Button onClick={onOpenAuth} className="min-h-[46px] px-6 text-[14.5px]">
+              <Button onClick={onOpenAuth} className="min-h-[46px] w-full px-6 text-[14.5px] sm:w-auto">
                 Masuk / Daftar Akun
                 <ArrowRight className="size-4" />
               </Button>
               <Button
                 variant="outline"
                 asChild
-                className="min-h-[46px] px-5 text-[14.5px]"
+                className="min-h-[46px] w-full px-5 text-[14.5px] sm:w-auto"
               >
                 <a href="#cara-kerja">Lihat Cara Kerja</a>
               </Button>
@@ -137,7 +137,7 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.45, delay: 0.24 }}
-              className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] text-[var(--on-surface-variant)]"
+              className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[12px] text-[var(--on-surface-variant)]"
             >
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="size-3.5 text-[var(--secondary)]" />
@@ -159,18 +159,18 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
           id="fitur"
           className="border-b border-[var(--outline-variant)] bg-[var(--surface-card)]"
         >
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
             <motion.h2
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.4, ease: EASE }}
-              className="font-display max-w-md text-[24px] font-bold leading-[1.24] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]"
+              className="font-display max-w-md text-[22px] font-bold leading-[1.24] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]"
             >
               Semua modul operasional dalam satu layar.
             </motion.h2>
 
-            <div className="mt-10 grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[var(--outline-variant)]">
+            <div className="mt-7 grid divide-y divide-[var(--outline-variant)] sm:mt-10 md:grid-cols-3 md:divide-x md:divide-y-0">
               {CAPABILITIES.map((item, idx) => {
                 const Icon = item.icon;
                 return (
@@ -186,21 +186,23 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
                     }}
                     className={
                       idx === 0
-                        ? "md:pr-8"
+                        ? "flex items-start gap-3.5 py-4 first:pt-0 last:pb-0 md:block md:py-0 md:pr-8"
                         : idx === 1
-                          ? "md:px-8"
-                          : "md:pl-8"
+                          ? "flex items-start gap-3.5 py-4 first:pt-0 last:pb-0 md:block md:px-8 md:py-0"
+                          : "flex items-start gap-3.5 py-4 first:pt-0 last:pb-0 md:block md:py-0 md:pl-8"
                     }
                   >
-                    <div className="inline-flex size-10 items-center justify-center rounded-[10px] bg-[var(--primary-container)] text-[var(--primary)]">
+                    <div className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--primary-container)] text-[var(--primary)] md:size-10">
                       <Icon className="size-5" />
                     </div>
-                    <h3 className="font-display mt-4 text-[16px] font-bold text-[var(--on-surface)]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--on-surface-variant)]">
-                      {item.desc}
-                    </p>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-[15px] font-bold text-[var(--on-surface)] md:mt-4 md:text-[16px]">
+                        {item.title}
+                      </h3>
+                      <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--on-surface-variant)] md:mt-1.5 md:text-[13.5px]">
+                        {item.desc}
+                      </p>
+                    </div>
                   </motion.div>
                 );
               })}
@@ -210,7 +212,7 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
 
         {/* Closing CTA (Gray) */}
         <section id="kendali" className="bg-[var(--surface)]">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -223,12 +225,12 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
                   <ShieldCheck className="size-4" />
                   Kendali Penuh Pemilik
                 </div>
-                <h2 className="font-display mt-2 text-[24px] font-bold leading-[1.24] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
+                <h2 className="font-display mt-2 text-[22px] font-bold leading-[1.24] tracking-[-0.02em] text-[var(--on-surface)] sm:text-[30px]">
                   AI bekerja cepat, keputusan tetap milik Anda.
                 </h2>
               </div>
 
-              <Button onClick={onOpenAuth} className="min-h-[46px] shrink-0 px-6 text-[14.5px]">
+              <Button onClick={onOpenAuth} className="min-h-[46px] w-full shrink-0 px-6 text-[14.5px] sm:w-auto">
                 Masuk / Daftar Akun
                 <ArrowRight className="size-4" />
               </Button>
@@ -239,7 +241,7 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
 
       {/* Footer (White) */}
       <footer className="border-t border-[var(--outline-variant)] bg-[var(--surface-card)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-6 text-[12.5px] text-[var(--on-surface-variant)] sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-5 text-[12.5px] text-[var(--on-surface-variant)] sm:px-6 sm:py-6 lg:px-8">
           <div className="flex items-center gap-2">
             <KeloolaMark size="sm" />
             <span className="font-display font-bold text-[var(--on-surface)]">Keloola</span>
